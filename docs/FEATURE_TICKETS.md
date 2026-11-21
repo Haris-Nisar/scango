@@ -40,7 +40,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Business Value**: Establishes reliable server baseline for all subsequent backend tickets.
 - **User Story**: As a developer, I need a standardized Node.js backend skeleton to implement REST APIs cleanly.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: None
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 - **Implementation Steps**:
   1. Initialize `package.json` with Express, dotenv, cors, helmet, morgan, winston.
   2. Implement `src/app.js` and `server.js`.
@@ -55,7 +55,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Business Value**: Provides core identity and persistent storage capabilities.
 - **User Story**: As an architect, I need Firebase provisioned to support authentication and real-time database synchronization.
 - **Priority**: P0 | **Component**: Database / Backend | **Dependencies**: SG-001
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 - **Implementation Steps**:
   1. Download service account JSON securely into local dev environment.
   2. Implement `src/config/firebase.js` initializing `admin.initializeApp()`.
