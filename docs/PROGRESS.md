@@ -1,0 +1,163 @@
+# Development Progress & Task Tracking
+## Scan&Go: Integrated Self-Checkout & Queue Elimination System for Pakistan's Retail Sector
+
+---
+
+## 1. Project Information
+- **Project Name**: Scan&Go - Integrated Self-Checkout & Queue Elimination System for Pakistan's Retail Sector
+- **Repository Location**: `c:\FYP\Haris_FYP\scango`
+- **Current Milestone**: Phase 0 Complete (Requirements & System Architecture Frozen) -> Entering Phase 1 (Foundation)
+- **Report Date**: November 22, 2026
+- **Tracking Lead**: Lead Technical Architect & Project Documentation Engineer
+
+---
+
+## 2. Current Project Status Summary
+
+```
++--------------------------------------------------------------------------------------------------+
+|                                    CURRENT PROJECT HEALTH: GREEN                                 |
++--------------------------------------------------------------------------------------------------+
+| Overall Completion       : 1.9% (Application Codebase: 1/54 Tickets) / 100% (Architecture)       |
+| Current Phase            : Phase 1 (Foundation & Project Setup)                                  |
+| Blockers                 : 0 Active Blockers                                                     |
+| Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
+| Active Development Track : Sprint 1 (EPIC-01: Foundation & Project Scaffolding)                  |
++--------------------------------------------------------------------------------------------------+
+```
+
+---
+
+## 3. Module-by-Module Progress Summary
+
+| Module | Architectural Spec | Code Implementation | Automated Tests | Current Status | Completion % |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Documentation & System Architecture** | Complete | Complete | N/A | Completed | 100% |
+| **Project Setup & Base Infrastructure** | Complete | In Progress | Passed (Health API) | In Progress | 25% |
+| **Authentication & User Management** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Role-Based Access Control (RBAC)** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Customer Mobile Application (Shell)**| Complete | Not Started | Not Started | Not Started | 0% |
+| **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
+| **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Online Payment (JazzCash/EasyPaisa)** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Cash Checkout & OTP Verification** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Cryptographic QR Receipt Service** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Cashier Workstation Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Gate Guard Verification Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Store Manager Operations Dashboard** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Real-Time Synchronization Engine** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Audit Logging & Security Alerting** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Multi-User Load Testing (50 Users)** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Cloud Deployment & CI/CD** | Complete | Not Started | Not Started | Not Started | 0% |
+
+---
+
+## 4. Work History Log
+
+### 4.1 Completed Work
+- **Phase 0: Discovery & Architecture**:
+  - Examined the FYP-I proposal document and 37+ UI mockups.
+  - Authored all 6 Single Source of Truth specification documents (`PRD.md`, `TECHNICAL_ARCHITECTURE.md`, `SECURITY_AND_ACCESS.md`, `FRONTEND_SPEC.md`, `FEATURE_TICKETS.md`, `PROGRESS.md`).
+  - Restructured monorepo into `reference/`, `docs/`, `frontend/`, and `backend/`.
+- **Sprint 1 (EPIC-01: Foundation)**:
+  - **SG-001 Completed**: Initialized Node.js LTS v20.x + Express.js backend API Gateway with Clean Architecture, Winston logger, Helmet security headers, CORS, standardized API response mappers, 404 handler, and `GET /api/v1/health` endpoint verified by automated test suite `tests/health.test.js`.
+
+### 4.2 Work in Progress
+- Preparing **SG-002: Configure Firebase Project, Auth & Firestore** in `backend/`.
+
+### 4.3 Blocked Tasks
+- *None. No blocking issues identified.*
+
+---
+
+## 5. Technical Decisions Record (ADR Summary)
+
+| Decision ID | Decision Title | Status | Rationale |
+|---|---|---|---|
+| **ADR-001** | Retain Three-Tier Architecture (Flutter + Node.js/Express + Firebase) | **Approved** | Mandated by approved FYP proposal baseline; provides optimal balance of mobile performance and cloud synchronization. |
+| **ADR-002** | Single-Use Server Token for Exit QR Receipts | **Approved** | Prevents screenshot sharing and receipt reuse without requiring fragile client-side screenshot blocking. |
+| **ADR-003** | Server-Side Authority on Product Pricing | **Approved** | Client devices are untrusted; all cart math and tax calculations occur server-side to prevent tampering. |
+| **ADR-004** | Unified Multi-Platform Flutter Codebase for Staff Views | **Proposed** | Enables 90% code reuse between mobile customer app, cashier workstation, and guard tablet. |
+| **ADR-005** | Fallback Numeric Keypad for Barcode Scanner | **Approved** | Protects customer experience against wrinkled or scratched physical retail barcodes in store. |
+
+---
+
+## 6. Detailed Task Tracking Table
+
+| Ticket ID | Epic | Task Description | Priority | Component | Complexity | Status | Notes / Blockers |
+|---|---|---|:---:|:---:|:---:|:---:|---|
+| **SG-001** | EPIC-01 | Initialize Node.js/Express Project with Clean Architecture | P0 | Backend | S | Completed | Backend initialized, Winston logger, /api/v1/health operational and tested |
+| **SG-002** | EPIC-01 | Configure Firebase Project, Auth & Firestore | P0 | Database | S | Not Started | Requires service account |
+| **SG-003** | EPIC-01 | Scaffold Multi-Platform Flutter Project with Design System | P0 | Flutter | M | Not Started | First mobile task |
+| **SG-004** | EPIC-01 | Establish GitHub Repository & CI Linter Workflow | P1 | DevOps | S | Not Started | - |
+| **SG-005** | EPIC-02 | User Registration & Profile Initialization Endpoint | P0 | Backend | M | Not Started | Depends on SG-002 |
+| **SG-006** | EPIC-02 | Implement Customer Auth Screens (Login, Signup, Reset) | P0 | Flutter | L | Not Started | Matches Figma mockups |
+| **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Not Started | - |
+| **SG-008** | EPIC-02 | Administrative CLI Script for Staff User Seeding | P0 | Backend | S | Not Started | Seeds Cashier & Guard |
+| **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Not Started | Essential for API security |
+| **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Not Started | Depends on SG-009 |
+| **SG-011** | EPIC-03 | Author & Deploy Declarative Firestore Security Rules | P0 | Security | M | Not Started | Deployed to Firebase |
+| **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Not Started | Realistic Pakistani items |
+| **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Not Started | Sub-100ms lookup |
+| **SG-014** | EPIC-04 | Implement Product Search & Category Filtering API | P1 | Backend | M | Not Started | - |
+| **SG-015** | EPIC-04 | Build Mobile Home Catalog Screen (`Home.png`) | P0 | Flutter | L | Not Started | Promo banner & categories |
+| **SG-016** | EPIC-05 | Implement Customer Main Navigation Shell (Bottom Bar) | P0 | Flutter | M | Not Started | 5-tab navigation |
+| **SG-017** | EPIC-05 | Build Customer Profile & Purchase History Screen | P2 | Flutter | M | Not Started | - |
+| **SG-018** | EPIC-06 | Implement `POST /api/v1/sessions/start` Endpoint | P0 | Backend | M | Not Started | Session uniqueness rule |
+| **SG-019** | EPIC-06 | Session Inactivity Timeout & Cancellation Engine | P1 | Backend | M | Not Started | 90-minute sweeper |
+| **SG-020** | EPIC-06 | Implement Session Start Modal & Home State in Flutter | P0 | Flutter | M | Not Started | Modal pop-up |
+| **SG-021** | EPIC-07 | Integrate `mobile_scanner` in Scan View (`Scan.png`) | P0 | Flutter | L | Not Started | Google ML Kit camera |
+| **SG-022** | EPIC-07 | Implement Manual Barcode Keypad Modal (`Scan manually.png`) | P0 | Flutter | M | Not Started | Numeric pad fallback |
+| **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Not Started | Connects scan to modal |
+| **SG-024** | EPIC-08 | Implement `POST /api/v1/sessions/:id/items` Endpoint | P0 | Backend | M | Not Started | Authoritative price math |
+| **SG-025** | EPIC-08 | Implement `PATCH /api/v1/sessions/:id/items/:barcode` | P0 | Backend | M | Not Started | Quantity steppers |
+| **SG-026** | EPIC-08 | Implement `Cart.png`, `Add to Cart.png`, & Item Summary | P0 | Flutter | L | Not Started | In-session cart card |
+| **SG-027** | EPIC-08 | Implement `Checkout.png` Basket Screen | P0 | Flutter | L | Not Started | Cart review & delete |
+| **SG-028** | EPIC-09 | Server-Side Cart Freeze & Validation Endpoint | P0 | Backend | M | Not Started | Locks session prices |
+| **SG-029** | EPIC-09 | Implement Pre-Payment Thermal Bill Slip (`Receipt.png`) | P0 | Flutter | M | Not Started | Pre-payment summary |
+| **SG-030** | EPIC-10 | Implement `Payment Method.png` Screen in Flutter | P0 | Flutter | M | Not Started | Dual pathway chooser |
+| **SG-031** | EPIC-10 | JazzCash / EasyPaisa API Integration | P0 | Backend | L | Not Started | Merchant API webhooks |
+| **SG-032** | EPIC-10 | Mock Payment Gateway Sandbox Adapter for Testing | P0 | Backend | S | Not Started | For academic demos |
+| **SG-033** | EPIC-11 | Implement `POST /api/v1/payments/cash/request-otp` | P0 | Backend | M | Not Started | 10-min salted OTP |
+| **SG-034** | EPIC-11 | Display Cash OTP & Instructions in Customer App | P0 | Flutter | M | Not Started | 4-digit code display |
+| **SG-035** | EPIC-11 | Implement `POST /api/v1/cashier/verify-payment` | P0 | Backend | M | Not Started | Cashier confirmation |
+| **SG-036** | EPIC-12 | Server-Side HMAC-SHA256 Receipt Signing Service | P0 | Backend | M | Not Started | Cryptographic QR signer |
+| **SG-037** | EPIC-12 | Render Digital Vector QR Receipt (`qr_flutter`) | P0 | Flutter | M | Not Started | Customer exit receipt |
+| **SG-038** | EPIC-13 | Build Cashier Session ID / OTP Search Screen | P0 | Flutter/Web | M | Not Started | `UI/Cashier/Home.png` |
+| **SG-039** | EPIC-13 | Implement Cashier Credentials & Final Status Views | P0 | Flutter/Web | M | Not Started | `Related Credentials.png` |
+| **SG-040** | EPIC-14 | Implement Gate Guard Real-Time Activity Feed | P0 | Flutter/Tablet | L | Not Started | 4 KPI cards & stream |
+| **SG-041** | EPIC-14 | Gate Guard Camera Scanner Integration (`Scan.png`) | P0 | Flutter/Tablet | M | Not Started | Decodes receipt QR |
+| **SG-042** | EPIC-14 | Render Verified PAID Exit Slip (`Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Green slip with items |
+| **SG-043** | EPIC-14 | Render Security Alert UNPAID Slip (`Unpaid Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Red alert warning |
+| **SG-044** | EPIC-14 | Implement `POST /api/v1/gate/clear-exit` Endpoint | P0 | Backend | M | Not Started | Permanently redeems token|
+| **SG-045** | EPIC-15 | Aggregated Floor Metrics API for Store Manager | P1 | Backend | M | Not Started | Floor telemetry |
+| **SG-046** | EPIC-15 | Responsive Store Manager Executive Dashboard View | P1 | Flutter/Web | L | Not Started | Manager web UI |
+| **SG-047** | EPIC-16 | Real-Time Firestore Snapshot Listener for Customer App | P0 | Flutter | M | Not Started | Auto-displays receipt |
+| **SG-048** | EPIC-16 | Real-Time Firestore Stream for Guard Terminal | P0 | Flutter | M | Not Started | Streaming session list |
+| **SG-049** | EPIC-17 | Implement Centralized Backend Audit Logging Service | P0 | Backend | M | Not Started | Immutable audit records |
+| **SG-050** | EPIC-17 | Security Anomaly Detection & Dashboard Alerts | P1 | Backend | M | Not Started | Flags unpaid exits |
+| **SG-051** | EPIC-18 | End-to-End Automated Integration Test Suite | P0 | Testing | L | Not Started | Full shopping flow |
+| **SG-052** | EPIC-18 | 50 Concurrent Sessions Simulation (Artillery) | P1 | Testing | M | Not Started | Academic load benchmark |
+| **SG-053** | EPIC-19 | Backend Containerization & Cloud Deployment | P1 | DevOps | M | Not Started | Render / Railway host |
+| **SG-054** | EPIC-19 | Web Interfaces Hosting (Firebase Hosting) | P1 | DevOps | M | Not Started | Cashier & Guard web host |
+
+---
+
+## 7. Upcoming Milestones & Next Steps
+
+```
++--------------------------------------------------------------------------------------------------+
+|                                    NEXT RECOMMENDED ACTIONS                                      |
++--------------------------------------------------------------------------------------------------+
+| 1. Finalize the 5 open project decisions documented in PRD Section 28.                          |
+| 2. Execute Ticket SG-001: Initialize the Node.js/Express backend foundation.                    |
+| 3. Execute Ticket SG-002: Connect the Firebase Admin SDK and test Cloud Firestore connectivity.  |
+| 4. Execute Ticket SG-003: Configure Flutter dependencies, AppTheme, and core widgets.           |
++--------------------------------------------------------------------------------------------------+
+```
+
+---
+*End of PROGRESS.md*
