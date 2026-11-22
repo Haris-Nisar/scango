@@ -2,8 +2,10 @@ const admin = require('firebase-admin');
 const path = require('path');
 const fs = require('fs');
 const logger = require('./logger');
+const { MockFirestore, MockAuth } = require('./mockFirebase');
 
 let initialized = false;
+let isMockMode = false;
 
 function initializeFirebase() {
   if (initialized || admin.apps.length > 0) {
@@ -51,6 +53,9 @@ function initializeFirebase() {
         projectId,
       });
       initialized = true;
+      if (!process.env.FIRESTORE_EMULATOR_HOST) {
+        isMockMode = true;
+      }
     }
 
     logger.info('✅ Firebase Admin SDK successfully initialized.');
@@ -64,14 +69,21 @@ function initializeFirebase() {
 // Ensure initialized
 initializeFirebase();
 
-const db = admin.firestore();
-const auth = admin.auth();
+let db;
+let auth;
 
-// Configure Firestore settings if needed
-try {
-  db.settings({ ignoreUndefinedProperties: true });
-} catch (e) {
-  // Settings can only be set once
+if (!isMockMode && process.env.USE_MOCK_DB !== 'true') {
+  db = admin.firestore();
+  auth = admin.auth();
+  try {
+    db.settings({ ignoreUndefinedProperties: true });
+  } catch (e) {
+    // Settings can only be set once
+  }
+} else {
+  logger.info('⚡ Using in-memory mock Firestore & Auth provider for offline / test execution.');
+  db = new MockFirestore();
+  auth = new MockAuth();
 }
 
 module.exports = {
@@ -79,4 +91,5 @@ module.exports = {
   db,
   auth,
   firestore: admin.firestore,
+  isMockMode,
 };

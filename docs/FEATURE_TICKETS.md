@@ -97,7 +97,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Business Value**: Onboards customers and establishes role binding.
 - **User Story**: As a new customer, I want to create an account so I can start shopping.
 - **Priority**: P0 | **Component**: Backend / Database | **Dependencies**: SG-002
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 - **Acceptance Criteria**: Valid payload creates document in `/users/{uid}` with default role `CUSTOMER`.
 - **Testing Requirements**: Postman integration test asserting 201 Created and schema conformity.
 
