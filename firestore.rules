@@ -1,0 +1,124 @@
+rules_version = '2';
+
+/**
+ * Scan&Go: Integrated Self-Checkout & Queue Elimination System
+ * Declarative Cloud Firestore Security Rules (SG-011)
+ *
+ * Security Architecture:
+ * - Default Deny: All operations not explicitly permitted are rejected.
+ * - RBAC: Roles derived exclusively from trusted Firebase Auth custom claims (request.auth.token.role).
+ * - Immutability: System audit logs and shopping session documents cannot be deleted.
+ * - Privilege Escalation Prevention: User profiles prevent client-side modifications to the 'role' field.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+
+    /**
+     * Checks if the incoming request is authenticated.
+     */
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user possesses the specified custom claim role.
+     * Roles: 'CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER'
+     */
+    function hasRole(role) {
+      return isAuthenticated() && request.auth.token.role == role;
+    }
+
+    /**
+     * Checks if the authenticated user is the resource owner by UID.
+     */
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // =========================================================================
+    // 1. USERS COLLECTION (/users/{userId})
+    // =========================================================================
+    // Document ID: Firebase Auth UID
+    // - Read: Owner or Store Manager
+    // - Create: Owner only
+    // - Update: Owner (strictly prohibited from modifying 'role' claim/field) or Store Manager
+    // - Delete: Forbidden (accounts cannot be deleted directly from client SDKs)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || hasRole('STORE_MANAGER');
+
+      allow create: if isOwner(userId);
+
+      allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+                    || hasRole('STORE_MANAGER');
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. PRODUCTS COLLECTION (/products/{barcode})
+    // =========================================================================
+    // Document ID: Barcode (e.g. '91234567899')
+    // - Read: Authenticated users (customers & store staff)
+    // - Write (Create, Update, Delete): Store Manager only
+    match /products/{barcode} {
+      allow read: if isAuthenticated();
+
+      allow write: if hasRole('STORE_MANAGER');
+    }
+
+    // =========================================================================
+    // 3. SHOPPING SESSIONS COLLECTION (/shopping_sessions/{sessionId})
+    // =========================================================================
+    // Document ID: Session ID (e.g. 'SE-233689-AU')
+    // - Read: Customer owner OR store staff (Cashier, Gate Guard, Store Manager)
+    // - Create: Customer owner with initial status == 'ACTIVE'
+    // - Update:
+    //     - Customer owner if session status == 'ACTIVE' (cart item adjustments)
+    //     - Cashier (for cash payment verification & marking PAID)
+    //     - Gate Guard (for exit verification & approval)
+    //     - Store Manager (supervisory adjustments)
+    // - Delete: Forbidden (sessions are permanent transactional audit records)
+    match /shopping_sessions/{sessionId} {
+      allow read: if isAuthenticated() && (
+        resource.data.customer_uid == request.auth.uid ||
+        hasRole('CASHIER') ||
+        hasRole('GATE_GUARD') ||
+        hasRole('STORE_MANAGER')
+      );
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.customer_uid == request.auth.uid &&
+        request.resource.data.status == 'ACTIVE';
+
+      allow update: if isAuthenticated() && (
+        (resource.data.customer_uid == request.auth.uid && resource.data.status == 'ACTIVE') ||
+        hasRole('CASHIER') ||
+        hasRole('GATE_GUARD') ||
+        hasRole('STORE_MANAGER')
+      );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 4. AUDIT LOGS COLLECTION (/audit_logs/{logId})
+    // =========================================================================
+    // Document ID: Auto-generated Log ID / UUID
+    // - Read: Store Manager only
+    // - Create: Authenticated users/services (append-only security event trail)
+    // - Update: Forbidden (logs are strictly immutable)
+    // - Delete: Forbidden (tampering/erasure prevention)
+    match /audit_logs/{logId} {
+      allow read: if hasRole('STORE_MANAGER');
+
+      allow create: if isAuthenticated();
+
+      allow update, delete: if false;
+    }
+  }
+}

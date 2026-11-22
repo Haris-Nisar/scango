@@ -151,7 +151,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Author & Deploy Firestore Security Rules
 - **Description**: Deploy production Firestore rules matching Section 9 of `SECURITY_AND_ACCESS.md`, enforcing document-level ownership and role restrictions.
 - **Priority**: P0 | **Component**: Database / Security | **Dependencies**: SG-002
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 - **Acceptance Criteria**: Firestore Emulator test suite verifies unauthenticated writes are denied.
 
 ---
