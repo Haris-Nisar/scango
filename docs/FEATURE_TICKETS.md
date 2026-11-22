@@ -170,7 +170,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `GET /api/v1/products/:barcode`
 - **Description**: Build high-performance lookup endpoint fetching product metadata, validating `is_active == true`, and returning 404 for unrecognized barcodes.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-012
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 - **Acceptance Criteria**: Valid barcode returns product JSON with latency < 100ms on server.
 
 #### SG-014: Product Search & Category Filtering API

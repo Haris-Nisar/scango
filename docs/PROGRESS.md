@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 22.2% (Application Codebase: 12/54 Tickets) / 100% (Architecture)     |
+| Overall Completion       : 24.1% (Application Codebase: 13/54 Tickets) / 100% (Architecture)     |
 | Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Product Catalog)     |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -36,7 +36,7 @@
 | **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
 | **Authentication & User Management** | Complete | Complete | Passed (Auth API, Screens, Staff Seeding) | Completed | 100% |
 | **Role-Based Access Control (RBAC)** | Complete | Complete | Passed (Auth, Role Guard & Firestore Rules) | Completed | 100% |
-| **Product Catalog & Barcode Service** | Complete | In Progress | Passed (25 Pakistani Items Seeded) | In Progress | 25% |
+| **Product Catalog & Barcode Service** | Complete | In Progress | Passed (25 Seeded + Barcode API) | In Progress | 50% |
 | **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
@@ -81,9 +81,10 @@
 
 - **Sprint 4 (EPIC-04: Product Catalog & Inventory - In Progress)**:
   - **SG-012 Completed**: Built CLI script `backend/scripts/seedProducts.js` (`npm run seed:products`) provisioning 25 realistic Pakistani retail products across 7 categories (Spices, Condiments, Dairy, Beverages, Snacks, Pantry, Personal Care) with valid 13-digit EAN-13 barcodes, GST tax rates, stock counts, units, and images into Firestore `/products/{barcode}`. Verified via automated test suite `tests/seedProducts.test.js` (5/5 tests passed including EAN-13 format validation, schema compliance, and idempotency).
+  - **SG-013 Completed**: Implemented Product Barcode Lookup Endpoint `GET /api/v1/products/:barcode` with service-layer caching, `is_active` validation, 404 handling (`PRODUCT_NOT_FOUND`, `PRODUCT_INACTIVE`), and input validation. Verified via test suite `tests/product.test.js` (6/6 tests passed with latency < 50ms satisfying sub-100ms criteria).
 
 ### 4.2 Work in Progress
-- Preparing **SG-013: Product Barcode Lookup Endpoint (`GET /api/v1/products/:barcode`)** (Sprint 4 / EPIC-04: Product Catalog & Inventory).
+- Preparing **SG-014: Product Search & Category Filtering API (`GET /api/v1/products/search`)** (Sprint 4 / EPIC-04: Product Catalog & Inventory).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -118,7 +119,7 @@
 | **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Completed | Role guard middleware built, multi-role & 403 forbidden enforced, tested (6/6 tests passed) |
 | **SG-011** | EPIC-03 | Author & Deploy Declarative Firestore Security Rules | P0 | Security | M | Completed | Production firestore.rules authored, ownership & immutability enforced, tested (7/7 test suites passed) |
 | **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Completed | CLI seeder (scripts/seedProducts.js) seeded 25 Pakistani grocery items with EAN-13 barcodes (5/5 tests passed) |
-| **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Not Started | Sub-100ms lookup |
+| **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Completed | Sub-100ms lookup endpoint tested (6/6 tests passed, latency < 50ms, 404/inactive handled) |
 | **SG-014** | EPIC-04 | Implement Product Search & Category Filtering API | P1 | Backend | M | Not Started | - |
 | **SG-015** | EPIC-04 | Build Mobile Home Catalog Screen (`Home.png`) | P0 | Flutter | L | Not Started | Promo banner & categories |
 | **SG-016** | EPIC-05 | Implement Customer Main Navigation Shell (Bottom Bar) | P0 | Flutter | M | Not Started | 5-tab navigation |
