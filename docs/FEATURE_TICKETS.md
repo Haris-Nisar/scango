@@ -186,7 +186,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Build Mobile Home Screen (`Home.png`)
 - **Description**: Implement Happy Mart header, promotional banner carousel, 6 category cards, and product grid matching `UI/Mobile/Home.png`.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-003, SG-014
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
+- **Acceptance Criteria**: Renders Happy Mart header with Sector F-7 Islamabad location badge, interactive search bar, promotional banner carousel with dot indicators, scrollable category selector chips, and 2-column PKR product card grid with quick-add actions and pull-to-refresh.
 
 ---
 

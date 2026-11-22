@@ -7,14 +7,18 @@ import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/catalog/data/repositories/product_repository.dart';
+import 'features/catalog/presentation/screens/home_screen.dart';
 
 /// Global Application Root
 class ScanGoApp extends StatelessWidget {
   final AuthRepository? authRepository;
+  final ProductRepository? productRepository;
 
   const ScanGoApp({
     super.key,
     this.authRepository,
+    this.productRepository,
   });
 
   @override
@@ -31,7 +35,7 @@ class ScanGoApp extends StatelessWidget {
         title: 'Scan&Go',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: const WelcomeScreen(),
+        home: WelcomeScreen(productRepository: productRepository),
       ),
     );
   }
@@ -40,7 +44,12 @@ class ScanGoApp extends StatelessWidget {
 /// Initial Design System Preview / Welcome Screen
 /// Verifies theme application and design tokens
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  final ProductRepository? productRepository;
+
+  const WelcomeScreen({
+    super.key,
+    this.productRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +109,22 @@ class WelcomeScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              PrimaryButton(
+                label: 'Browse Store Catalog',
+                isOutlined: true,
+                backgroundColor: AppColors.textWhite,
+                textColor: AppColors.textWhite,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => HomeScreen(productRepository: productRepository),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
               PrimaryButton(
                 label: 'Staff Portal',
                 isOutlined: true,

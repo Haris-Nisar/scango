@@ -13,8 +13,9 @@ void main() {
       expect(find.text('HAPPY MART'), findsOneWidget);
       expect(find.text('Scan&Go Retail Automation'), findsOneWidget);
       expect(find.text('Get Started'), findsOneWidget);
+      expect(find.text('Browse Store Catalog'), findsOneWidget);
       expect(find.text('Staff Portal'), findsOneWidget);
-      expect(find.byType(PrimaryButton), findsNWidgets(2));
+      expect(find.byType(PrimaryButton), findsNWidgets(3));
     });
 
     testWidgets('CustomTextField renders label, hint, and accepts input',
