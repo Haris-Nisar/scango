@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_model.dart';
 
 /// Abstract Authentication Repository Contract
@@ -17,6 +18,8 @@ abstract class AuthRepository {
 
   Future<void> sendPasswordResetEmail(String email);
 
+  Future<UserModel> signInWithGoogle();
+
   Future<void> logout();
 
   Future<UserModel?> getCurrentUser();
@@ -24,10 +27,11 @@ abstract class AuthRepository {
 
 /// In-Memory & API-connected Authentication Repository Implementation
 class DefaultAuthRepository implements AuthRepository {
+  final GoogleSignIn? googleSignIn;
   UserModel? _currentUser;
   final Map<String, _StoredUser> _usersDb = {};
 
-  DefaultAuthRepository() {
+  DefaultAuthRepository({this.googleSignIn}) {
     // Seed test customer account for offline/development testing
     _usersDb['test@example.com'] = _StoredUser(
       password: 'password123',
@@ -96,6 +100,40 @@ class DefaultAuthRepository implements AuthRepository {
       throw Exception('Please provide a valid email address.');
     }
     // Simulation: Password reset email sent
+  }
+
+  @override
+  Future<UserModel> signInWithGoogle() async {
+    if (googleSignIn != null) {
+      try {
+        final account = await googleSignIn!.signIn();
+        if (account == null) {
+          throw Exception('Google sign-in was canceled.');
+        }
+        final user = UserModel(
+          uid: 'google_${account.id}',
+          fullName: account.displayName ?? 'Google User',
+          email: account.email,
+          role: 'CUSTOMER',
+        );
+        _currentUser = user;
+        return user;
+      } catch (e) {
+        if (e is Exception) rethrow;
+        throw Exception('Failed to sign in with Google: $e');
+      }
+    }
+
+    // Default simulation / test environment flow
+    await Future.delayed(const Duration(milliseconds: 300));
+    const googleUser = UserModel(
+      uid: 'google_usr_10928374',
+      fullName: 'Salman Ahmad (Google)',
+      email: 'salman.google@gmail.com',
+      role: 'CUSTOMER',
+    );
+    _currentUser = googleUser;
+    return googleUser;
   }
 
   @override

@@ -90,6 +90,19 @@ void main() {
       );
     });
 
+    test('Google Sign-In emits [AuthLoading, AuthAuthenticated]', () async {
+      final expectedStates = [
+        const AuthLoading(),
+        isA<AuthAuthenticated>()
+            .having((s) => s.user.email, 'email', 'salman.google@gmail.com')
+            .having((s) => s.user.role, 'role', 'CUSTOMER'),
+      ];
+
+      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+
+      authBloc.add(const AuthGoogleSignInRequested());
+    });
+
     test('Logout emits [AuthLoading, AuthUnauthenticated]', () async {
       final expectedStates = [
         const AuthLoading(),

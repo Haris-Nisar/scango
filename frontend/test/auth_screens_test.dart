@@ -49,6 +49,19 @@ void main() {
       expect(find.text('Please enter your password'), findsOneWidget);
     });
 
+    testWidgets('LoginScreen tapping Google Sign In triggers authentication flow', (tester) async {
+      await tester.pumpWidget(createTestWidget(const LoginScreen()));
+
+      final googleBtn = find.text('Sign in with Google');
+      expect(googleBtn, findsOneWidget);
+
+      await tester.ensureVisible(googleBtn);
+      await tester.tap(googleBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome back, Salman Ahmad (Google)!'), findsOneWidget);
+    });
+
     testWidgets('RegisterScreen renders all fields and validates terms acceptance', (tester) async {
       await tester.pumpWidget(createTestWidget(const RegisterScreen()));
 

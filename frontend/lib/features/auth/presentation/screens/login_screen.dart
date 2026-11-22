@@ -263,32 +263,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: AppDimensions.space20),
 
-                    // Google Social Sign In Button (Placeholder for SG-007)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Google Sign-In will be active in SG-007'),
-                            behavior: SnackBarBehavior.floating,
+                    // Google Social Sign In Button
+                    BlocBuilder<AuthBloc, AuthState>(
+                      builder: (context, state) {
+                        final isLoading = state is AuthLoading;
+                        return OutlinedButton.icon(
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  context.read<AuthBloc>().add(const AuthGoogleSignInRequested());
+                                },
+                          icon: const Icon(Icons.g_mobiledata, size: 28, color: AppColors.textPrimary),
+                          label: const Text(
+                            'Sign in with Google',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: const BorderSide(color: AppColors.borderLight, width: 1.2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+                            ),
                           ),
                         );
                       },
-                      icon: const Icon(Icons.g_mobiledata, size: 26, color: AppColors.textPrimary),
-                      label: const Text(
-                        'Sign in with Google',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.borderLight, width: 1.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                        ),
-                      ),
                     ),
                     const SizedBox(height: AppDimensions.space32),
 

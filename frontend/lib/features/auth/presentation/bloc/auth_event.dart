@@ -56,6 +56,11 @@ class AuthForgotPasswordRequested extends AuthEvent {
   List<Object?> get props => [email];
 }
 
+/// Google One-Tap Social Sign-In Request
+class AuthGoogleSignInRequested extends AuthEvent {
+  const AuthGoogleSignInRequested();
+}
+
 /// Logout Request
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();

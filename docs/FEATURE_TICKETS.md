@@ -117,7 +117,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Google OAuth Integration on Mobile
 - **Description**: Configure `google_sign_in` package to allow one-tap Google login on the Sign In screen.
 - **Priority**: P1 | **Component**: Flutter | **Dependencies**: SG-006
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-008: Staff User Seeding & Role Assignment
 - **Epic**: EPIC-02

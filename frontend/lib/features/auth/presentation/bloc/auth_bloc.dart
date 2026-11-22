@@ -11,6 +11,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoginRequested>(_onAuthLoginRequested);
     on<AuthRegisterRequested>(_onAuthRegisterRequested);
     on<AuthForgotPasswordRequested>(_onAuthForgotPasswordRequested);
+    on<AuthGoogleSignInRequested>(_onAuthGoogleSignInRequested);
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
   }
 
@@ -74,6 +75,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await authRepository.sendPasswordResetEmail(event.email);
       emit(AuthPasswordResetSent(event.email));
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      emit(AuthFailure(msg));
+    }
+  }
+
+  Future<void> _onAuthGoogleSignInRequested(
+    AuthGoogleSignInRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      final user = await authRepository.signInWithGoogle();
+      emit(AuthAuthenticated(user));
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       emit(AuthFailure(msg));

@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 11.1% (Application Codebase: 6/54 Tickets) / 100% (Architecture)      |
+| Overall Completion       : 13.0% (Application Codebase: 7/54 Tickets) / 100% (Architecture)      |
 | Current Phase            : Phase 1 (Foundation Complete -> Auth & RBAC)                          |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -34,10 +34,10 @@
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Documentation & System Architecture** | Complete | Complete | N/A | Completed | 100% |
 | **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
-| **Authentication & User Management** | Complete | In Progress | Passed (Auth API & Flutter BLoC/Screens) | In Progress | 50% |
+| **Authentication & User Management** | Complete | In Progress | Passed (Auth API & Flutter BLoC/Google OAuth) | In Progress | 75% |
 | **Role-Based Access Control (RBAC)** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
-| **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 35% |
+| **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
 | **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -71,9 +71,10 @@
 - **Sprint 2 (EPIC-02: Authentication & User Management - In Progress)**:
   - **SG-005 Completed**: Implemented Customer Registration & Profile Initialization backend REST endpoint (`POST /api/v1/auth/register-profile` and `GET /api/v1/auth/profile/:uid`). Developed input validator (`src/utils/validator.js`) enforcing valid Pakistani mobile phone numbers (`03XX-XXXXXXX`), email formats, and preventing unauthorized privilege escalation to staff roles (`CASHIER`, `GATE_GUARD`, `STORE_MANAGER`). Developed `src/services/auth.service.js`, `src/controllers/auth.controller.js`, `src/routes/auth.routes.js`, and added high-fidelity offline/test in-memory mock store (`src/config/mockFirebase.js`). Verified via comprehensive automated integration tests in `tests/auth.test.js` (5/5 tests passed).
   - **SG-006 Completed**: Implemented Customer Auth Screens in Flutter (`LoginScreen`, `RegisterScreen`, `ForgotPasswordScreen`, `ForgotPasswordSuccessScreen`) matching Figma mockups (`login.png`, `login-7.png`, `login-3.png`, `login-5.png`). Built domain `UserModel`, repository interface `AuthRepository` with `DefaultAuthRepository`, BLoC state management (`AuthBloc`, `AuthEvent`, `AuthState`), and validation logic. Verified via automated unit and widget test suites with 100% pass (16/16 tests passing, zero analyzer issues).
+  - **SG-007 Completed**: Integrated Social Authentication via Google OAuth. Added `google_sign_in: ^6.2.1` to `frontend/pubspec.yaml`, created `AuthGoogleSignInRequested` BLoC event and state handler, implemented `signInWithGoogle()` in `AuthRepository` (supporting both real `GoogleSignIn` instance and headless simulation/test flow), and connected `LoginScreen` Google sign-in button. Verified via unit and widget tests (18/18 Flutter tests passing, zero analyzer warnings).
 
 ### 4.2 Work in Progress
-- Preparing **SG-007: Social Authentication (Google Sign-In)** (Sprint 2 / EPIC-02: Authentication & User Management).
+- Preparing **SG-008: Administrative CLI Script for Staff Seeding** (Sprint 2 / EPIC-02: Authentication & User Management).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -102,7 +103,7 @@
 | **SG-004** | EPIC-01 | Establish GitHub Repository & CI Linter Workflow | P1 | DevOps | S | Completed | Monorepo .gitignore configured, GitHub Actions CI workflow created (.github/workflows/ci.yml) and committed |
 | **SG-005** | EPIC-02 | User Registration & Profile Initialization Endpoint | P0 | Backend | M | Completed | Profile registration & lookup API tested (5/5 tests passed), role-escalation protected |
 | **SG-006** | EPIC-02 | Implement Customer Auth Screens (Login, Signup, Reset) | P0 | Flutter | L | Completed | Login, Register, Forgot Password screens built with BLoC & tested (16/16 tests passed) |
-| **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Not Started | - |
+| **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Completed | google_sign_in integrated, BLoC event wired & tested in LoginScreen (18/18 tests passed) |
 | **SG-008** | EPIC-02 | Administrative CLI Script for Staff User Seeding | P0 | Backend | S | Not Started | Seeds Cashier & Guard |
 | **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Not Started | Essential for API security |
 | **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Not Started | Depends on SG-009 |
