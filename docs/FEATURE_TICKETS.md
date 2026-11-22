@@ -70,7 +70,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Business Value**: Provides unified mobile and web frontend foundation for all roles.
 - **User Story**: As a frontend developer, I need a structured Flutter repository with established themes and networking to build screens rapidly.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: None
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 - **Implementation Steps**:
   1. Add dependencies to `pubspec.yaml` (`flutter_bloc`, `dio`, `shared_preferences`).
   2. Setup `lib/core/theme/app_theme.dart` with color palette and Poppins typography.

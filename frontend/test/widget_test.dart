@@ -1,30 +1,60 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:scango/main.dart';
+import 'package:scango/app.dart';
+import 'package:scango/core/widgets/primary_button.dart';
+import 'package:scango/core/widgets/custom_text_field.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Scan&Go App Scaffolding and Component Tests', () {
+    testWidgets('ScanGoApp renders WelcomeScreen with brand titles and buttons',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const ScanGoApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(find.text('HAPPY MART'), findsOneWidget);
+      expect(find.text('Scan&Go Retail Automation'), findsOneWidget);
+      expect(find.text('Get Started'), findsOneWidget);
+      expect(find.text('Staff Portal'), findsOneWidget);
+      expect(find.byType(PrimaryButton), findsNWidgets(2));
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    testWidgets('CustomTextField renders label, hint, and accepts input',
+        (WidgetTester tester) async {
+      final controller = TextEditingController();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CustomTextField(
+              label: 'Session ID',
+              hintText: 'Enter Session ID here...',
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Session ID'), findsOneWidget);
+      expect(find.text('Enter Session ID here...'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'SE-233689-AU');
+      expect(controller.text, 'SE-233689-AU');
+    });
+
+    testWidgets('PrimaryButton displays loading spinner when isLoading is true',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: PrimaryButton(
+              label: 'Proceed',
+              isLoading: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Proceed'), findsNothing);
+    });
   });
 }
