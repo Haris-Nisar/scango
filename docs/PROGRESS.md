@@ -18,11 +18,11 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 5.6% (Application Codebase: 3/54 Tickets) / 100% (Architecture)       |
-| Current Phase            : Phase 1 (Foundation & Project Setup)                                  |
+| Overall Completion       : 7.4% (Application Codebase: 4/54 Tickets) / 100% (Architecture)       |
+| Current Phase            : Phase 1 (Foundation Complete -> Auth & RBAC)                          |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
-| Active Development Track : Sprint 1 (EPIC-01: Foundation & Project Scaffolding)                  |
+| Active Development Track : Sprint 2 (EPIC-02: Authentication & User Management)                  |
 +--------------------------------------------------------------------------------------------------+
 ```
 
@@ -33,7 +33,7 @@
 | Module | Architectural Spec | Code Implementation | Automated Tests | Current Status | Completion % |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Documentation & System Architecture** | Complete | Complete | N/A | Completed | 100% |
-| **Project Setup & Base Infrastructure** | Complete | In Progress | Passed (Backend & Flutter) | In Progress | 75% |
+| **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
 | **Authentication & User Management** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Role-Based Access Control (RBAC)** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -62,13 +62,14 @@
   - Examined the FYP-I proposal document and 37+ UI mockups.
   - Authored all 6 Single Source of Truth specification documents (`PRD.md`, `TECHNICAL_ARCHITECTURE.md`, `SECURITY_AND_ACCESS.md`, `FRONTEND_SPEC.md`, `FEATURE_TICKETS.md`, `PROGRESS.md`).
   - Restructured monorepo into `reference/`, `docs/`, `frontend/`, and `backend/`.
-- **Sprint 1 (EPIC-01: Foundation)**:
+- **Sprint 1 (EPIC-01: Foundation Complete - 100%)**:
   - **SG-001 Completed**: Initialized Node.js LTS v20.x + Express.js backend API Gateway with Clean Architecture, Winston logger, Helmet security headers, CORS, standardized API response mappers, 404 handler, and `GET /api/v1/health` endpoint verified by automated test suite `tests/health.test.js`.
   - **SG-002 Completed**: Installed `firebase-admin` v12.1.0, configured multi-strategy Firebase initialization (Service Account file, inline environment credentials, and emulator/ADC fallback) in `src/config/firebase.js`, exported `admin`, `db`, `auth`, and `firestore` singletons, and verified via `tests/firebase.test.js`.
   - **SG-003 Completed**: Scaffolding of multi-platform Flutter project in `frontend/`, added dependencies (`flutter_bloc`, `dio`, `shared_preferences`, `intl`, `equatable`), configured `AppColors`, `AppDimensions`, `AppTheme` with Primary Navy `#1B365D`, created reusable components (`PrimaryButton`, `CustomTextField`, `StatusBadge`), and verified via automated test suites `test/theme_test.dart` and `test/widget_test.dart` (6/6 tests passed).
+  - **SG-004 Completed**: Authored monorepo `.gitignore` protecting secrets and build caches, configured GitHub Actions CI pipeline `.github/workflows/ci.yml` running Node.js tests and Flutter test/analyze jobs on push/PR, and established clean git commits.
 
 ### 4.2 Work in Progress
-- Preparing **SG-004: Establish GitHub Repository & CI Linter Workflow** or moving to **SG-005: User Registration & Profile Initialization Endpoint**.
+- Preparing **SG-005: User Registration & Profile Initialization Endpoint** in `backend/` (Sprint 2 / EPIC-02: Authentication & User Management).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -94,7 +95,7 @@
 | **SG-001** | EPIC-01 | Initialize Node.js/Express Project with Clean Architecture | P0 | Backend | S | Completed | Backend initialized, Winston logger, /api/v1/health operational and tested |
 | **SG-002** | EPIC-01 | Configure Firebase Project, Auth & Firestore | P0 | Database | S | Completed | Firebase Admin initialized, Cloud Firestore (db) and Auth singletons operational and tested |
 | **SG-003** | EPIC-01 | Scaffold Multi-Platform Flutter Project with Design System | P0 | Flutter | M | Completed | AppTheme (Navy), AppColors, AppDimensions, PrimaryButton, CustomTextField, StatusBadge implemented & tested (6/6 tests passed) |
-| **SG-004** | EPIC-01 | Establish GitHub Repository & CI Linter Workflow | P1 | DevOps | S | Not Started | - |
+| **SG-004** | EPIC-01 | Establish GitHub Repository & CI Linter Workflow | P1 | DevOps | S | Completed | Monorepo .gitignore configured, GitHub Actions CI workflow created (.github/workflows/ci.yml) and committed |
 | **SG-005** | EPIC-02 | User Registration & Profile Initialization Endpoint | P0 | Backend | M | Not Started | Depends on SG-002 |
 | **SG-006** | EPIC-02 | Implement Customer Auth Screens (Login, Signup, Reset) | P0 | Flutter | L | Not Started | Matches Figma mockups |
 | **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Not Started | - |

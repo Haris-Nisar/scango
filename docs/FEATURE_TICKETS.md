@@ -84,7 +84,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Description**: Setup Git repository with `main` and `dev` branches, configure `.gitignore` for Flutter/Node, and add GitHub Actions workflow for automated Dart and JavaScript linting.
 - **Business Value**: Guarantees code quality, prevents secret leakage, and simplifies team collaboration.
 - **Priority**: P1 | **Component**: Tooling | **Dependencies**: SG-001, SG-003
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 
 ---
 
