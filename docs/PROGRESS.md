@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 16.7% (Application Codebase: 9/54 Tickets) / 100% (Architecture)      |
+| Overall Completion       : 18.5% (Application Codebase: 10/54 Tickets) / 100% (Architecture)     |
 | Current Phase            : Phase 1 (Foundation Complete -> Auth Complete -> RBAC)                |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -35,7 +35,7 @@
 | **Documentation & System Architecture** | Complete | Complete | N/A | Completed | 100% |
 | **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
 | **Authentication & User Management** | Complete | Complete | Passed (Auth API, Screens, Staff Seeding) | Completed | 100% |
-| **Role-Based Access Control (RBAC)** | Complete | In Progress | Passed (verifyAuth Token Validation) | In Progress | 33% |
+| **Role-Based Access Control (RBAC)** | Complete | In Progress | Passed (verifyAuth & requireRole) | In Progress | 66% |
 | **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -76,9 +76,10 @@
 
 - **Sprint 3 (EPIC-03: Role-Based Access Control - In Progress)**:
   - **SG-009 Completed**: Implemented Express authentication middleware `backend/src/middlewares/auth.middleware.js` (`verifyAuth`). Validates `Authorization: Bearer <token>` against Firebase Admin Auth (`auth.verifyIdToken()`), handles missing headers (`AUTH_TOKEN_MISSING`), malformed headers (`AUTH_TOKEN_MALFORMED`), invalid tokens (`AUTH_TOKEN_INVALID`), and expired tokens (`AUTH_TOKEN_EXPIRED`), and attaches authenticated `req.user` (`uid`, `email`, `role`, custom claims) to the request context. Verified via automated test suite `tests/authMiddleware.test.js` (6/6 tests passed).
+  - **SG-010 Completed**: Implemented Role Verification Guard Middleware `backend/src/middlewares/role.middleware.js` (`requireRole`). Enforces strict role boundaries (`CUSTOMER`, `CASHIER`, `GATE_GUARD`, `STORE_MANAGER`), returns `401 UNAUTHENTICATED` when user context is missing, returns `403 FORBIDDEN_INSUFFICIENT_PERMISSIONS` on role mismatch, and supports multi-role arrays (e.g. `['CASHIER', 'STORE_MANAGER']`). Verified via comprehensive automated test suite `tests/roleMiddleware.test.js` (6/6 tests passed).
 
 ### 4.2 Work in Progress
-- Preparing **SG-010: Role Verification Middleware (`requireRole`)** (Sprint 3 / EPIC-03: Role-Based Access Control).
+- Preparing **SG-011: Declarative Cloud Firestore Security Rules** (Sprint 3 / EPIC-03: Role-Based Access Control).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -110,7 +111,7 @@
 | **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Completed | google_sign_in integrated, BLoC event wired & tested in LoginScreen (18/18 tests passed) |
 | **SG-008** | EPIC-02 | Administrative CLI Script for Staff User Seeding | P0 | Backend | S | Completed | CLI seeder (scripts/seedStaff.js) seeds Cashiers, Guards, Manager with verified claims (4/4 tests passed) |
 | **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Completed | JWT Bearer validation middleware built, req.user attached, tested (6/6 tests passed) |
-| **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Not Started | Depends on SG-009 |
+| **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Completed | Role guard middleware built, multi-role & 403 forbidden enforced, tested (6/6 tests passed) |
 | **SG-011** | EPIC-03 | Author & Deploy Declarative Firestore Security Rules | P0 | Security | M | Not Started | Deployed to Firebase |
 | **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Not Started | Realistic Pakistani items |
 | **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Not Started | Sub-100ms lookup |

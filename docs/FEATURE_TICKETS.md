@@ -143,7 +143,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Role Guard Middleware
 - **Description**: Create Express middleware accepting allowed role arrays (e.g. `['CASHIER', 'STORE_MANAGER']`) and verifying `req.user.role`.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-009
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 - **Acceptance Criteria**: Authenticated user with role `CUSTOMER` calling staff endpoint receives `403 Forbidden`.
 
 #### SG-011: Declarative Cloud Firestore Security Rules
