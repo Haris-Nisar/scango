@@ -178,7 +178,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `GET /api/v1/products/search`
 - **Description**: Endpoint allowing customers to search items by keyword and filter by category for in-store browsing.
 - **Priority**: P1 | **Component**: Backend | **Dependencies**: SG-012
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Search queries match product name (case-insensitive) or category; returns paginated array of active products with total count; categories list endpoint available.
 
 #### SG-015: Store Home Catalog View (Flutter)
 - **Epic**: EPIC-04

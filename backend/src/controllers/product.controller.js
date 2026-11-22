@@ -1,6 +1,6 @@
 /**
  * Product Controller
- * Handles incoming REST API requests for product catalog and barcode lookups.
+ * Handles incoming REST API requests for product catalog, search, and barcode lookups.
  */
 
 const productService = require('../services/product.service');
@@ -8,6 +8,80 @@ const { successResponse, errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
 
 class ProductController {
+  /**
+   * GET /api/v1/products/search
+   * Search active products by keyword and/or category filter with pagination
+   */
+  async search(req, res, next) {
+    const startTime = process.hrtime();
+    try {
+      const { q, query, category, limit, offset } = req.query;
+      const searchTerm = q !== undefined ? q : query;
+
+      // Validate limit if provided
+      let parsedLimit = 20;
+      if (limit !== undefined) {
+        parsedLimit = Number(limit);
+        if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
+          return errorResponse(
+            res,
+            'Query parameter "limit" must be an integer between 1 and 100.',
+            400,
+            'VALIDATION_FAILED',
+            { limit }
+          );
+        }
+      }
+
+      // Validate offset if provided
+      let parsedOffset = 0;
+      if (offset !== undefined) {
+        parsedOffset = Number(offset);
+        if (!Number.isInteger(parsedOffset) || parsedOffset < 0) {
+          return errorResponse(
+            res,
+            'Query parameter "offset" must be a non-negative integer.',
+            400,
+            'VALIDATION_FAILED',
+            { offset }
+          );
+        }
+      }
+
+      const result = await productService.searchProducts({
+        query: searchTerm,
+        category,
+        limit: parsedLimit,
+        offset: parsedOffset,
+      });
+
+      const diff = process.hrtime(startTime);
+      const latencyMs = parseFloat((diff[0] * 1000 + diff[1] / 1e6).toFixed(2));
+
+      return successResponse(res, {
+        ...result,
+        latency_ms: latencyMs,
+      });
+    } catch (error) {
+      logger.error(`ProductController.search failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/products/categories
+   * Retrieve all distinct categories with product counts
+   */
+  async getCategories(req, res, next) {
+    try {
+      const categories = await productService.getCategories();
+      return successResponse(res, { categories });
+    } catch (error) {
+      logger.error(`ProductController.getCategories failed: ${error.message}`);
+      next(error);
+    }
+  }
+
   /**
    * GET /api/v1/products/:barcode
    * Barcode lookup endpoint with sub-100ms response goal
@@ -54,12 +128,12 @@ class ProductController {
       }
 
       const diff = process.hrtime(startTime);
-      const latencyMs = (diff[0] * 1000 + diff[1] / 1e6).toFixed(2);
+      const latencyMs = parseFloat((diff[0] * 1000 + diff[1] / 1e6).toFixed(2));
       logger.debug(`Barcode lookup completed in ${latencyMs}ms for ${barcode}`);
 
       return successResponse(res, {
         product,
-        latency_ms: parseFloat(latencyMs),
+        latency_ms: latencyMs,
       });
     } catch (error) {
       logger.error(`lookupBarcode failed: ${error.message}`);
