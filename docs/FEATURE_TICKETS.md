@@ -163,7 +163,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Seed Retail Product Catalog in Firestore
 - **Description**: Create seed script populating 20+ Pakistani retail grocery items with realistic barcodes (EAN-13), names, prices in PKR, and categories.
 - **Priority**: P0 | **Component**: Database | **Dependencies**: SG-002
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 
 #### SG-013: Product Barcode Lookup Endpoint
 - **Epic**: EPIC-04

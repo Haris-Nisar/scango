@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 20.4% (Application Codebase: 11/54 Tickets) / 100% (Architecture)     |
+| Overall Completion       : 22.2% (Application Codebase: 12/54 Tickets) / 100% (Architecture)     |
 | Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Product Catalog)     |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -36,7 +36,7 @@
 | **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
 | **Authentication & User Management** | Complete | Complete | Passed (Auth API, Screens, Staff Seeding) | Completed | 100% |
 | **Role-Based Access Control (RBAC)** | Complete | Complete | Passed (Auth, Role Guard & Firestore Rules) | Completed | 100% |
-| **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Product Catalog & Barcode Service** | Complete | In Progress | Passed (25 Pakistani Items Seeded) | In Progress | 25% |
 | **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
@@ -79,8 +79,11 @@
   - **SG-010 Completed**: Implemented Role Verification Guard Middleware `backend/src/middlewares/role.middleware.js` (`requireRole`). Enforces strict role boundaries (`CUSTOMER`, `CASHIER`, `GATE_GUARD`, `STORE_MANAGER`), returns `401 UNAUTHENTICATED` when user context is missing, returns `403 FORBIDDEN_INSUFFICIENT_PERMISSIONS` on role mismatch, and supports multi-role arrays (e.g. `['CASHIER', 'STORE_MANAGER']`). Verified via comprehensive automated test suite `tests/roleMiddleware.test.js` (6/6 tests passed).
   - **SG-011 Completed**: Delegated declarative Cloud Firestore Security Rules authoring to specialist subagent `firestore-rules-author`. Created production rules `backend/firestore.rules` and root `firestore.rules` enforcing document-level ownership on `/users`, active session creation & updates on `/shopping_sessions`, Store Manager inventory restriction on `/products`, and append-only immutability on `/audit_logs`. Verified via automated syntax, parser, and permission matrix suite in `tests/firestoreRules.test.js`.
 
+- **Sprint 4 (EPIC-04: Product Catalog & Inventory - In Progress)**:
+  - **SG-012 Completed**: Built CLI script `backend/scripts/seedProducts.js` (`npm run seed:products`) provisioning 25 realistic Pakistani retail products across 7 categories (Spices, Condiments, Dairy, Beverages, Snacks, Pantry, Personal Care) with valid 13-digit EAN-13 barcodes, GST tax rates, stock counts, units, and images into Firestore `/products/{barcode}`. Verified via automated test suite `tests/seedProducts.test.js` (5/5 tests passed including EAN-13 format validation, schema compliance, and idempotency).
+
 ### 4.2 Work in Progress
-- Preparing **SG-012: Seed Retail Product Catalog in Firestore (20+ Items)** (Sprint 4 / EPIC-04: Product Catalog & Inventory).
+- Preparing **SG-013: Product Barcode Lookup Endpoint (`GET /api/v1/products/:barcode`)** (Sprint 4 / EPIC-04: Product Catalog & Inventory).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -114,7 +117,7 @@
 | **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Completed | JWT Bearer validation middleware built, req.user attached, tested (6/6 tests passed) |
 | **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Completed | Role guard middleware built, multi-role & 403 forbidden enforced, tested (6/6 tests passed) |
 | **SG-011** | EPIC-03 | Author & Deploy Declarative Firestore Security Rules | P0 | Security | M | Completed | Production firestore.rules authored, ownership & immutability enforced, tested (7/7 test suites passed) |
-| **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Not Started | Realistic Pakistani items |
+| **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Completed | CLI seeder (scripts/seedProducts.js) seeded 25 Pakistani grocery items with EAN-13 barcodes (5/5 tests passed) |
 | **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Not Started | Sub-100ms lookup |
 | **SG-014** | EPIC-04 | Implement Product Search & Category Filtering API | P1 | Backend | M | Not Started | - |
 | **SG-015** | EPIC-04 | Build Mobile Home Catalog Screen (`Home.png`) | P0 | Flutter | L | Not Started | Promo banner & categories |
