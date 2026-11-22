@@ -206,7 +206,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Build Customer Profile Screen
 - **Description**: Display user details, saved payment methods, and historical completed shopping receipts.
 - **Priority**: P2 | **Component**: Flutter | **Dependencies**: SG-016
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implements Profile, Receipts history, and Saved Payment tabs; digital thermal receipt detail modal with FBR GST math; logout confirmation dialog integrated with AuthBloc.
 
 ---
 

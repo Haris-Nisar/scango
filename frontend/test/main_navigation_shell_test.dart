@@ -4,6 +4,7 @@ import 'package:scango/features/catalog/data/models/product_model.dart';
 import 'package:scango/features/catalog/data/repositories/product_repository.dart';
 import 'package:scango/features/navigation/presentation/screens/main_navigation_shell.dart';
 import 'package:scango/features/navigation/presentation/screens/tab_screens.dart';
+import 'package:scango/features/profile/presentation/screens/profile_screen.dart';
 import 'package:scango/features/navigation/presentation/widgets/custom_bottom_nav_bar.dart';
 
 class MockNavProductRepository implements ProductRepository {
@@ -139,9 +140,9 @@ void main() {
       // 3. Switch to Profile Tab (index 4)
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      expect(find.byType(ProfilePreviewTabScreen), findsOneWidget);
-      expect(find.text('Account & Settings'), findsOneWidget);
-      expect(find.text('Muhammad Hayat'), findsOneWidget);
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.text('My Account & History'), findsOneWidget);
+      expect(find.text('Salman Ahmed'), findsOneWidget);
 
       // 4. Switch back to Home (index 0)
       await tester.tap(find.text('Home'));

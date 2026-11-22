@@ -6,6 +6,7 @@ import '../../../catalog/data/repositories/product_repository.dart';
 import '../../../catalog/presentation/screens/home_screen.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import 'tab_screens.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 
 /// Customer Main Navigation Shell (EPIC-05 / SG-016)
 /// Houses the 5-destination bottom navigation architecture with prominent center FAB.
@@ -90,7 +91,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         onStartSessionTap: _handleCenterAction,
       ),
       // 4: Profile & Account Settings
-      const ProfilePreviewTabScreen(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
