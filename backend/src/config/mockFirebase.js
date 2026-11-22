@@ -136,19 +136,59 @@ class MockAuth {
   }
 
   async getUser(uid) {
-    const claims = this.claims.get(uid) || {};
-    return {
+    const user = this.users.get(uid) || {
       uid,
       email: `${uid}@example.com`,
+    };
+    const claims = this.claims.get(uid) || {};
+    return {
+      ...user,
       customClaims: claims,
     };
   }
 
+  async getUserByEmail(email) {
+    for (const user of this.users.values()) {
+      if (user.email.toLowerCase() === email.toLowerCase()) {
+        const claims = this.claims.get(user.uid) || {};
+        return {
+          ...user,
+          customClaims: claims,
+        };
+      }
+    }
+    const err = new Error(`No user record found for email: ${email}`);
+    err.code = 'auth/user-not-found';
+    throw err;
+  }
+
+  async createUser(userData) {
+    const uid = userData.uid || `usr_${Date.now()}`;
+    const user = {
+      uid,
+      email: userData.email,
+      displayName: userData.displayName || '',
+      emailVerified: userData.emailVerified || false,
+      disabled: userData.disabled || false,
+    };
+    this.users.set(uid, user);
+    return user;
+  }
+
+  async updateUser(uid, userData) {
+    const existing = this.users.get(uid) || { uid };
+    const updated = { ...existing, ...userData };
+    this.users.set(uid, updated);
+    return updated;
+  }
+
   async verifyIdToken(token) {
+    const claims = this.claims.get(token) || { role: 'CUSTOMER' };
     return {
       uid: token.startsWith('mock_') ? token : 'test_uid',
       email: 'test@example.com',
-      role: 'CUSTOMER',
+      role: claims.role || 'CUSTOMER',
+      ...claims,
     };
   }
 }

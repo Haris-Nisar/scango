@@ -124,7 +124,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Administrative CLI Script for Staff Seeding
 - **Description**: Build Node.js CLI script `scripts/seedStaff.js` to create Cashier, Gate Guard, and Manager accounts with verified custom role claims.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-002
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 
 ---
 
