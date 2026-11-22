@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 27.8% (Application Codebase: 15/54 Tickets) / 100% (Architecture)     |
+| Overall Completion       : 29.6% (Application Codebase: 16/54 Tickets) / 100% (Architecture)     |
 | Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100%)       |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -37,7 +37,7 @@
 | **Authentication & User Management** | Complete | Complete | Passed (Auth API, Screens, Staff Seeding) | Completed | 100% |
 | **Role-Based Access Control (RBAC)** | Complete | Complete | Passed (Auth, Role Guard & Firestore Rules) | Completed | 100% |
 | **Product Catalog & Barcode Service** | Complete | Complete | Passed (25 Seeded + Search API + Home UI) | Completed | 100% |
-| **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
+| **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System, Auth UI & Navigation Shell) | In Progress | 70% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
 | **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -85,8 +85,11 @@
   - **SG-014 Completed**: Implemented Product Search & Category Filtering API `GET /api/v1/products/search` and `GET /api/v1/products/categories` with case-insensitive search across name/description/category/barcode, pagination (`limit`, `offset`), inactive item exclusion, and route order protection. Verified via automated test suite `tests/productSearch.test.js` (10/10 tests passed).
   - **SG-015 Completed**: Built Store Home & Catalog View in Flutter (`HomeScreen` matching `UI/Mobile/Home.png`). Implemented Happy Mart store header with location badge ("Sector F-7, Islamabad"), interactive search bar with query clearing, promotional banner carousel with dot indicators, scrollable category selector chips, and 2-column PKR product card grid with quick-add actions and pull-to-refresh. Verified via comprehensive automated test suite `test/home_catalog_test.dart` (8/8 tests passed, 0 analyzer issues). **EPIC-04 is 100% Complete.**
 
+- **Sprint 5 (EPIC-05: Customer Mobile Application Foundation - In Progress)**:
+  - **SG-016 Completed**: Implemented Customer Main Navigation Shell (`MainNavigationShell`) featuring a custom 5-destination bottom navigation architecture with persistent `IndexedStack` state preservation across Home, Messages, Cart, and Profile views. Engineered prominent center elevated notched FAB (Navy `#1B365D`) with QR scanner icon, dynamic unread messages & active cart badges, and built the Session Start modal bottom sheet (`_SessionStartModalSheet` matching `UI/Mobile/Session Pop-Up.png`). Verified via automated widget test suite `test/main_navigation_shell_test.dart` (5/5 tests passed, 0 analyzer warnings).
+
 ### 4.2 Work in Progress
-- Preparing **SG-016: Customer Main Navigation Shell (Bottom Bar)** (Sprint 5 / EPIC-05: Customer Mobile Application Foundation).
+- Preparing **SG-017: Customer Profile & Purchase History View** (Sprint 5 / EPIC-05: Customer Mobile Application Foundation).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -124,7 +127,7 @@
 | **SG-013** | EPIC-04 | Implement `GET /api/v1/products/:barcode` Endpoint | P0 | Backend | S | Completed | Sub-100ms lookup endpoint tested (6/6 tests passed, latency < 50ms, 404/inactive handled) |
 | **SG-014** | EPIC-04 | Implement Product Search & Category Filtering API | P1 | Backend | M | Completed | GET /products/search & /categories tested (10/10 tests passed: query, category, pagination, 400 validation) |
 | **SG-015** | EPIC-04 | Build Mobile Home Catalog Screen (`Home.png`) | P0 | Flutter | L | Completed | Store header, promo carousel, category chips, 2-col product grid tested (8/8 tests passed) |
-| **SG-016** | EPIC-05 | Implement Customer Main Navigation Shell (Bottom Bar) | P0 | Flutter | M | Not Started | 5-tab navigation |
+| **SG-016** | EPIC-05 | Implement Customer Main Navigation Shell (Bottom Bar) | P0 | Flutter | M | Completed | 5-tab navigation shell with persistent state, center elevated FAB & session modal tested (5/5 tests passed) |
 | **SG-017** | EPIC-05 | Build Customer Profile & Purchase History Screen | P2 | Flutter | M | Not Started | - |
 | **SG-018** | EPIC-06 | Implement `POST /api/v1/sessions/start` Endpoint | P0 | Backend | M | Not Started | Session uniqueness rule |
 | **SG-019** | EPIC-06 | Session Inactivity Timeout & Cancellation Engine | P1 | Backend | M | Not Started | 90-minute sweeper |

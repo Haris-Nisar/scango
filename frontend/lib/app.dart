@@ -8,7 +8,7 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/catalog/data/repositories/product_repository.dart';
-import 'features/catalog/presentation/screens/home_screen.dart';
+import 'features/navigation/presentation/screens/main_navigation_shell.dart';
 
 /// Global Application Root
 class ScanGoApp extends StatelessWidget {
@@ -119,7 +119,7 @@ class WelcomeScreen extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => HomeScreen(productRepository: productRepository),
+                      builder: (_) => MainNavigationShell(productRepository: productRepository),
                     ),
                   );
                 },

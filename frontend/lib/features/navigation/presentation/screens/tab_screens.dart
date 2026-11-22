@@ -1,0 +1,346 @@
+import 'package:flutter/material.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/primary_button.dart';
+
+/// Messages and Store Alerts Destination Screen (Index 1)
+class MessagesTabScreen extends StatelessWidget {
+  const MessagesTabScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final notifications = [
+      {
+        'title': 'Weekend Super Saver!',
+        'body': 'Get 15% instant cashback on Shan Masala & Dalda Cooking Oils.',
+        'time': '10 mins ago',
+        'icon': Icons.local_offer_rounded,
+        'unread': true,
+      },
+      {
+        'title': 'Queue-Free Shopping Live',
+        'body': 'Self-checkout lanes are now open at Happy Mart Islamabad Sector F-7.',
+        'time': '2 hours ago',
+        'icon': Icons.bolt_rounded,
+        'unread': true,
+      },
+      {
+        'title': 'Welcome to Scan&Go',
+        'body': 'Start your first digital shopping session by tapping the scan button below.',
+        'time': 'Yesterday',
+        'icon': Icons.shopping_bag_outlined,
+        'unread': false,
+      },
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text(
+          'Notifications & Messages',
+          style: TextStyle(
+            color: AppColors.primaryNavy,
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: AppColors.cardWhite,
+        elevation: 0.5,
+        centerTitle: false,
+      ),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+        itemCount: notifications.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppDimensions.space12),
+        itemBuilder: (context, index) {
+          final item = notifications[index];
+          final isUnread = item['unread'] as bool;
+
+          return Container(
+            padding: const EdgeInsets.all(AppDimensions.space16),
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+              border: Border.all(
+                color: isUnread ? AppColors.primaryNavy.withValues(alpha: 0.3) : AppColors.borderLight,
+                width: 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 6.0,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppDimensions.space8),
+                  decoration: BoxDecoration(
+                    color: isUnread
+                        ? AppColors.primaryNavy.withValues(alpha: 0.1)
+                        : AppColors.surfaceLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    item['icon'] as IconData,
+                    color: isUnread ? AppColors.primaryNavy : AppColors.textSecondary,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item['title'] as String,
+                              style: TextStyle(
+                                fontSize: 14.0,
+                                fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            item['time'] as String,
+                            style: const TextStyle(
+                              fontSize: 11.0,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimensions.space4),
+                      Text(
+                        item['body'] as String,
+                        style: const TextStyle(
+                          fontSize: 12.0,
+                          color: AppColors.textSecondary,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Cart Tab Destination Screen (Index 3)
+class CartTabScreen extends StatelessWidget {
+  final VoidCallback? onStartSessionTap;
+
+  const CartTabScreen({
+    super.key,
+    this.onStartSessionTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text(
+          'Active Shopping Cart',
+          style: TextStyle(
+            color: AppColors.primaryNavy,
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: AppColors.cardWhite,
+        elevation: 0.5,
+        centerTitle: false,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryNavy.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 52,
+                  color: AppColors.primaryNavy,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.space20),
+              const Text(
+                'Your Cart is Empty',
+                style: TextStyle(
+                  fontSize: 20.0,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.space8),
+              const Text(
+                'Start a shopping session and scan retail barcodes to add products to your basket.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.0,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.space24),
+              PrimaryButton(
+                label: 'Start Shopping Session',
+                icon: const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: AppColors.textWhite,
+                  size: 20,
+                ),
+                onPressed: onStartSessionTap ?? () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Profile Tab Destination Screen (Index 4) - Preview stub for SG-017
+class ProfilePreviewTabScreen extends StatelessWidget {
+  final VoidCallback? onEditProfileTap;
+  final VoidCallback? onLogoutTap;
+
+  const ProfilePreviewTabScreen({
+    super.key,
+    this.onEditProfileTap,
+    this.onLogoutTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text(
+          'Account & Settings',
+          style: TextStyle(
+            color: AppColors.primaryNavy,
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: AppColors.cardWhite,
+        elevation: 0.5,
+        centerTitle: false,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+        children: [
+          // User Card
+          Container(
+            padding: const EdgeInsets.all(AppDimensions.space16),
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+              border: Border.all(color: AppColors.borderLight),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: AppColors.primaryNavy,
+                  child: const Text(
+                    'HM',
+                    style: TextStyle(
+                      color: AppColors.textWhite,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppDimensions.space16),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Muhammad Hayat',
+                        style: TextStyle(
+                          fontSize: 16.0,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Customer • Sector F-7, Islamabad',
+                        style: TextStyle(
+                          fontSize: 12.0,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppDimensions.space16),
+
+          // Menu Options
+          _buildMenuSection([
+            _MenuItem(icon: Icons.history_rounded, title: 'Purchase History & Receipts'),
+            _MenuItem(icon: Icons.payment_rounded, title: 'Saved Payment Methods (JazzCash/EasyPaisa)'),
+            _MenuItem(icon: Icons.shield_outlined, title: 'Privacy & Security'),
+            _MenuItem(icon: Icons.help_outline_rounded, title: 'Help & Customer Support'),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenuSection(List<_MenuItem> items) {
+    return Material(
+      color: AppColors.cardWhite,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+      ),
+      child: Column(
+        children: items.map((item) {
+          return ListTile(
+            leading: Icon(item.icon, color: AppColors.primaryNavy, size: 22),
+            title: Text(
+              item.title,
+              style: const TextStyle(fontSize: 14.0, fontWeight: FontWeight.w500),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            onTap: () {},
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _MenuItem {
+  final IconData icon;
+  final String title;
+
+  _MenuItem({required this.icon, required this.title});
+}

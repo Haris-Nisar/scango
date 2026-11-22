@@ -198,7 +198,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Bottom Navigation Bar with Center Floating Button
 - **Description**: Build custom bottom bar with Home, Messages, Start Session (elevated center button), Cart, and Profile tabs.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-003
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: 5-destination bottom navigation architecture with persistent IndexedStack state, center elevated notched FAB with QR scanner icon, unread message & cart badges, and session start bottom sheet confirmation.
 
 #### SG-017: Customer Profile & History View
 - **Epic**: EPIC-05
