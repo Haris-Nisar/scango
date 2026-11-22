@@ -108,7 +108,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Business Value**: Customer onboarding interface matching supplied Figma mockups.
 - **User Story**: As a customer, I want to log in using my email and password with error feedback.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-003, SG-005
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
 - **Acceptance Criteria**: User can successfully register and log into the application; errors trigger intuitive snackbars.
 - **Testing Requirements**: Widget test checking form validation errors on invalid email and short password.
 

@@ -31,6 +31,14 @@ class AppColors {
 
   static const Color streamingGreen = Color(0xFF00E676);
 
+  // Semantic Aliases
+  static const Color success = successGreen;
+  static const Color error = alertRed;
+  static const Color warning = warningAmber;
+  static const Color backgroundWhite = Color(0xFFFFFFFF);
+  static const Color iconColor = textSecondary;
+  static const Color textTertiary = textMuted;
+
   // Borders & Dividers
   static const Color border = Color(0xFFCBD5E1);
   static const Color borderLight = Color(0xFFE2E8F0);

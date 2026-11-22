@@ -1,19 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_colors.dart';
 import 'core/widgets/primary_button.dart';
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
+import 'features/auth/presentation/screens/login_screen.dart';
 
 /// Global Application Root
 class ScanGoApp extends StatelessWidget {
-  const ScanGoApp({super.key});
+  final AuthRepository? authRepository;
+
+  const ScanGoApp({
+    super.key,
+    this.authRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Scan&Go',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const WelcomeScreen(),
+    final repository = authRepository ?? DefaultAuthRepository();
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(
+          create: (_) => AuthBloc(authRepository: repository)..add(const AuthCheckRequested()),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'Scan&Go',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const WelcomeScreen(),
+      ),
     );
   }
 }
@@ -39,7 +58,7 @@ class WelcomeScreen extends StatelessWidget {
                 width: 90,
                 height: 90,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.12),
+                  color: Colors.white.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -62,7 +81,7 @@ class WelcomeScreen extends StatelessWidget {
               Text(
                 'Scan&Go Retail Automation',
                 style: TextStyle(
-                  color: AppColors.textWhite.withOpacity(0.8),
+                  color: AppColors.textWhite.withValues(alpha: 0.8),
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -72,7 +91,14 @@ class WelcomeScreen extends StatelessWidget {
                 label: 'Get Started',
                 backgroundColor: AppColors.textWhite,
                 textColor: AppColors.primaryNavy,
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const LoginScreen(),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
               PrimaryButton(
@@ -80,7 +106,14 @@ class WelcomeScreen extends StatelessWidget {
                 isOutlined: true,
                 backgroundColor: AppColors.textWhite,
                 textColor: AppColors.textWhite,
-                onPressed: () {},
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Staff portal will be linked in SG-008 & SG-048'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 32),
             ],
