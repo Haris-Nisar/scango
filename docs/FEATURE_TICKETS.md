@@ -135,7 +135,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `verifyAuth` Middleware
 - **Description**: Create Express middleware validating incoming `Authorization: Bearer <token>` against Firebase Admin SDK and attaching `req.user` to request context.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-002
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
 - **Acceptance Criteria**: Requests with invalid or missing tokens return `401 Unauthorized`.
 
 #### SG-010: Role Verification Middleware (`requireRole`)

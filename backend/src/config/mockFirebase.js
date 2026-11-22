@@ -183,10 +183,33 @@ class MockAuth {
   }
 
   async verifyIdToken(token) {
-    const claims = this.claims.get(token) || { role: 'CUSTOMER' };
+    if (!token || token === 'invalid_token' || token === 'expired_token' || token === 'malformed') {
+      const err = new Error(
+        token === 'expired_token'
+          ? 'Firebase ID token has expired. Get a fresh ID token from your client app and try again.'
+          : 'Decoding Firebase ID token failed. Make sure you passed the entire string JWT which represents an ID token.'
+      );
+      err.code = token === 'expired_token' ? 'auth/id-token-expired' : 'auth/argument-error';
+      throw err;
+    }
+
+    let foundUser = this.users.get(token);
+    if (!foundUser) {
+      for (const u of this.users.values()) {
+        if (u.email === token || u.uid === token) {
+          foundUser = u;
+          break;
+        }
+      }
+    }
+
+    const uid = foundUser ? foundUser.uid : token;
+    const email = foundUser ? foundUser.email : `${uid}@scango.pk`;
+    const claims = this.claims.get(uid) || { role: 'CUSTOMER' };
+
     return {
-      uid: token.startsWith('mock_') ? token : 'test_uid',
-      email: 'test@example.com',
+      uid,
+      email,
       role: claims.role || 'CUSTOMER',
       ...claims,
     };

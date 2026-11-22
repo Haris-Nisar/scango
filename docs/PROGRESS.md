@@ -18,7 +18,7 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 14.8% (Application Codebase: 8/54 Tickets) / 100% (Architecture)      |
+| Overall Completion       : 16.7% (Application Codebase: 9/54 Tickets) / 100% (Architecture)      |
 | Current Phase            : Phase 1 (Foundation Complete -> Auth Complete -> RBAC)                |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
@@ -35,7 +35,7 @@
 | **Documentation & System Architecture** | Complete | Complete | N/A | Completed | 100% |
 | **Project Setup & Base Infrastructure** | Complete | Complete | Passed (Backend & Flutter & CI) | Completed | 100% |
 | **Authentication & User Management** | Complete | Complete | Passed (Auth API, Screens, Staff Seeding) | Completed | 100% |
-| **Role-Based Access Control (RBAC)** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Role-Based Access Control (RBAC)** | Complete | In Progress | Passed (verifyAuth Token Validation) | In Progress | 33% |
 | **Product Catalog & Barcode Service** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Customer Mobile Application (Shell)**| Complete | In Progress | Passed (Design System & Auth UI) | In Progress | 40% |
 | **Shopping Session Controller** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -74,8 +74,11 @@
   - **SG-007 Completed**: Integrated Social Authentication via Google OAuth. Added `google_sign_in: ^6.2.1` to `frontend/pubspec.yaml`, created `AuthGoogleSignInRequested` BLoC event and state handler, implemented `signInWithGoogle()` in `AuthRepository` (supporting both real `GoogleSignIn` instance and headless simulation/test flow), and connected `LoginScreen` Google sign-in button. Verified via unit and widget tests (18/18 Flutter tests passing, zero analyzer warnings).
   - **SG-008 Completed**: Implemented Administrative CLI Script `scripts/seedStaff.js` (`npm run seed:staff`) to provision default Cashier (`staff_cashier_01`, `staff_cashier_02`), Gate Guard (`staff_guard_01`, `staff_guard_02`), and Store Manager (`staff_manager_01`) accounts. Handled Firebase Auth account provisioning, setting RBAC custom claims (`{ role }`), and Firestore `/users/{uid}` persistence. Verified via comprehensive automated test suite `tests/seedStaff.test.js` (4/4 tests passed including idempotency).
 
+- **Sprint 3 (EPIC-03: Role-Based Access Control - In Progress)**:
+  - **SG-009 Completed**: Implemented Express authentication middleware `backend/src/middlewares/auth.middleware.js` (`verifyAuth`). Validates `Authorization: Bearer <token>` against Firebase Admin Auth (`auth.verifyIdToken()`), handles missing headers (`AUTH_TOKEN_MISSING`), malformed headers (`AUTH_TOKEN_MALFORMED`), invalid tokens (`AUTH_TOKEN_INVALID`), and expired tokens (`AUTH_TOKEN_EXPIRED`), and attaches authenticated `req.user` (`uid`, `email`, `role`, custom claims) to the request context. Verified via automated test suite `tests/authMiddleware.test.js` (6/6 tests passed).
+
 ### 4.2 Work in Progress
-- Preparing **SG-009: Firebase ID Token Verification Middleware (`verifyAuth`)** (Sprint 3 / EPIC-03: Role-Based Access Control).
+- Preparing **SG-010: Role Verification Middleware (`requireRole`)** (Sprint 3 / EPIC-03: Role-Based Access Control).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -106,7 +109,7 @@
 | **SG-006** | EPIC-02 | Implement Customer Auth Screens (Login, Signup, Reset) | P0 | Flutter | L | Completed | Login, Register, Forgot Password screens built with BLoC & tested (16/16 tests passed) |
 | **SG-007** | EPIC-02 | Google OAuth Integration on Mobile | P1 | Flutter | M | Completed | google_sign_in integrated, BLoC event wired & tested in LoginScreen (18/18 tests passed) |
 | **SG-008** | EPIC-02 | Administrative CLI Script for Staff User Seeding | P0 | Backend | S | Completed | CLI seeder (scripts/seedStaff.js) seeds Cashiers, Guards, Manager with verified claims (4/4 tests passed) |
-| **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Not Started | Essential for API security |
+| **SG-009** | EPIC-03 | Implement `verifyAuth` Middleware (JWT Validation) | P0 | Security | S | Completed | JWT Bearer validation middleware built, req.user attached, tested (6/6 tests passed) |
 | **SG-010** | EPIC-03 | Implement `requireRole` Middleware (RBAC) | P0 | Security | S | Not Started | Depends on SG-009 |
 | **SG-011** | EPIC-03 | Author & Deploy Declarative Firestore Security Rules | P0 | Security | M | Not Started | Deployed to Firebase |
 | **SG-012** | EPIC-04 | Seed Retail Product Catalog in Firestore (20+ Items) | P0 | Database | S | Not Started | Realistic Pakistani items |
