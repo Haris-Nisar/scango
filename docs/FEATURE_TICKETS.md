@@ -413,7 +413,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `Related Credentials.png` & `Final Status.png`
 - **Description**: Displays Session ID, Amount (Rs. 2530), End Time, and "Paid" confirmation button triggering API call.
 - **Priority**: P0 | **Component**: Flutter / Web | **Dependencies**: SG-035, SG-038
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 ---
 

@@ -6,6 +6,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/repositories/cashier_repository.dart';
+import 'cashier_verification_screen.dart';
 
 /// Cashier Lookup Home Screen (Screen CASH-01)
 /// Reference: docs/FRONTEND_SPEC.md Section B & reference/UI/cashier/Home.png
@@ -483,6 +484,23 @@ class _CashierHomeScreenState extends State<CashierHomeScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppDimensions.space16),
+          PrimaryButton(
+            key: const Key('proceed_to_verification_button'),
+            label: 'Verify Cash Settlement',
+            icon: const Icon(Icons.arrow_forward, size: 18),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CashierVerificationScreen(
+                    session: session,
+                    repository: _repository,
+                    counterId: widget.counterId,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
