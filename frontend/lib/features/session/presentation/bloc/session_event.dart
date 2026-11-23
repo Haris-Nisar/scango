@@ -43,3 +43,43 @@ class SessionUpdated extends SessionEvent {
   @override
   List<Object?> get props => [session];
 }
+
+/// Request to add an item to the session cart (SG-026)
+class SessionAddItemRequested extends SessionEvent {
+  final String sessionId;
+  final String barcode;
+  final int quantity;
+  final String? notes;
+  final String? productName;
+
+  const SessionAddItemRequested({
+    required this.sessionId,
+    required this.barcode,
+    this.quantity = 1,
+    this.notes,
+    this.productName,
+  });
+
+  @override
+  List<Object?> get props => [sessionId, barcode, quantity, notes, productName];
+}
+
+/// Request to modify an item quantity in session cart (SG-026)
+class SessionUpdateItemQuantityRequested extends SessionEvent {
+  final String sessionId;
+  final String barcode;
+  final int? quantity;
+  final int? delta;
+  final String? notes;
+
+  const SessionUpdateItemQuantityRequested({
+    required this.sessionId,
+    required this.barcode,
+    this.quantity,
+    this.delta,
+    this.notes,
+  });
+
+  @override
+  List<Object?> get props => [sessionId, barcode, quantity, delta, notes];
+}

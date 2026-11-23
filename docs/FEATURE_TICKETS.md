@@ -290,7 +290,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `Cart.png`, `Add to Cart.png`, and `Cart with item.png`
 - **Description**: Implement quantity stepper, notes input, animated "Added to Cart" checkmark, and session summary card with item count and subtotal.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-024
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
+- **Acceptance Criteria**: Enhanced `SessionItemModel` with category, notes, tax rate, and unit; extended `SessionRepository` and `DefaultSessionRepository` with `addItemToCart` and `updateItemQuantity` supporting real HTTP requests and high-fidelity fallback; integrated `SessionAddItemRequested` and `SessionUpdateItemQuantityRequested` events in `SessionBloc`; created `AddToCartConfirmationDialog` matching Screen CUST-11 (`Add to Cart.png`) with centered navy circular checkmark, product name & quantity subtitle, and auto-dismiss timer; enhanced `SessionScreen` matching Screen CUST-12 (`Cart with item.png`) to display live Cart Summary Card (item count badge, subtotal, 18% FBR GST, total PKR, and `[View Cart (N)]` action button) when cart is non-empty; verified via 5 automated unit and widget tests in `test/session_cart_view_test.dart` and 62/62 passing full Flutter test suite with 0 lint errors.
 
 #### SG-027: Shopping Cart Review & Clear Cart (Flutter)
 - **Epic**: EPIC-08

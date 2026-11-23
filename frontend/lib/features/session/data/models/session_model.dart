@@ -8,6 +8,10 @@ class SessionItemModel extends Equatable {
   final int quantity;
   final double totalPrice;
   final String? imageUrl;
+  final String? category;
+  final String? notes;
+  final double taxRate;
+  final String unit;
 
   const SessionItemModel({
     required this.barcode,
@@ -16,18 +20,32 @@ class SessionItemModel extends Equatable {
     required this.quantity,
     required this.totalPrice,
     this.imageUrl,
+    this.category,
+    this.notes,
+    this.taxRate = 0.18,
+    this.unit = 'piece',
   });
 
   factory SessionItemModel.fromJson(Map<String, dynamic> json) {
+    final unitPrice = (json['unit_price'] as num?)?.toDouble() ??
+        (json['price'] as num?)?.toDouble() ??
+        0.0;
+    final quantity = json['quantity'] as int? ?? 1;
+    final totalPrice = (json['line_total'] as num?)?.toDouble() ??
+        (json['total_price'] as num?)?.toDouble() ??
+        (unitPrice * quantity);
+
     return SessionItemModel(
       barcode: json['barcode'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      unitPrice: (json['unit_price'] as num?)?.toDouble() ??
-          (json['price'] as num?)?.toDouble() ??
-          0.0,
-      quantity: json['quantity'] as int? ?? 1,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0.0,
+      unitPrice: unitPrice,
+      quantity: quantity,
+      totalPrice: totalPrice,
       imageUrl: json['image_url'] as String?,
+      category: json['category'] as String?,
+      notes: json['notes'] as String?,
+      taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 0.18,
+      unit: json['unit'] as String? ?? 'piece',
     );
   }
 
@@ -37,11 +55,27 @@ class SessionItemModel extends Equatable {
         'unit_price': unitPrice,
         'quantity': quantity,
         'total_price': totalPrice,
+        'line_total': totalPrice,
         'image_url': imageUrl,
+        'category': category,
+        'notes': notes,
+        'tax_rate': taxRate,
+        'unit': unit,
       };
 
   @override
-  List<Object?> get props => [barcode, name, unitPrice, quantity, totalPrice, imageUrl];
+  List<Object?> get props => [
+        barcode,
+        name,
+        unitPrice,
+        quantity,
+        totalPrice,
+        imageUrl,
+        category,
+        notes,
+        taxRate,
+        unit,
+      ];
 }
 
 /// Master Retail Shopping Session Model (EPIC-06)

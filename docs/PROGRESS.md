@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 46.3% (Application Codebase: 25/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart In Progress) |
+| Overall Completion       : 48.1% (Application Codebase: 26/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 75%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 8 (EPIC-08: Shopping Cart & Price Computation)                 |
@@ -40,7 +40,7 @@
 | **Customer Mobile Application (Shell)**| Complete | Complete | Passed (Design System, Auth UI, Navigation & Profile) | Completed | 100% |
 | **Shopping Session Controller** | Complete | Complete | Passed (Start, Sweeper & Flutter UI) | Completed | 100% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Complete | Passed (Viewfinder, Reticle, Keypad & Add Modal) | Completed | 100% |
-| **Shopping Cart & Total Calculation** | Complete | In Progress | Passed (Add, Update Quantity & Remove Endpoints) | In Progress | 50% |
+| **Shopping Cart & Total Calculation** | Complete | In Progress | Passed (Add, Steppers, Confirmation & Summary View) | In Progress | 75% |
 | **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Online Payment (JazzCash/EasyPaisa)** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cash Checkout & OTP Verification** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -102,9 +102,10 @@
 - **Sprint 8 (EPIC-08: Shopping Cart & Price Computation - IN PROGRESS)**:
   - **SG-024 Completed**: Implemented Cart Item Insertion Backend Endpoint (`POST /api/v1/sessions/:id/items`). Configured JWT token verification and CUSTOMER role restriction. Enforced customer session ownership boundary (403 FORBIDDEN), session state validation rejecting additions to non-ACTIVE / locked sessions (400 CART_IMMUTABLE per BR-03), and authoritative product price resolution from `products` collection (BR-02). Handled duplicate barcode detection by merging and incrementing existing item quantities, verified inventory stock availability (400 INSUFFICIENT_STOCK), calculated item line totals, subtotal, FBR 18% GST tax, and total amount server-side, and persisted changes to Cloud Firestore with atomic timestamps. Verified via comprehensive automated test suite `tests/sessionCart.test.js` (13/13 tests passed) and full backend suite (13/13 test suites passing).
   - **SG-025 Completed**: Implemented Cart Quantity Modification & Removal Endpoints (`PATCH /api/v1/sessions/:id/items/:barcode` and convenience `DELETE /api/v1/sessions/:id/items/:barcode`). Validated customer session ownership (403), item existence in cart (404 ITEM_NOT_IN_CART), delta changes (`+1`, `-1`), absolute quantity assignments, and complete item removal on `quantity: 0`. Enforced inventory stock ceiling (400 INSUFFICIENT_STOCK), Cart Immutability on non-ACTIVE / locked sessions (400 CART_IMMUTABLE per BR-03), and recalculated line totals, subtotal, 18% FBR GST tax, and total amount with atomic persistence. Verified via automated test suite `tests/sessionCartUpdate.test.js` (12/12 tests passed) and full backend suite (14/14 test suites passing).
+  - **SG-026 Completed**: Built Add to Cart Confirmation Dialog & Session Cart View in Flutter (`Cart.png`, `Add to Cart.png`, `Cart with item.png` CUST-10, CUST-11, CUST-12). Extended `SessionItemModel` with category, notes, tax rate, unit, and line total parsing. Updated `SessionRepository` and `DefaultSessionRepository` with `addItemToCart` and `updateItemQuantity` supporting real HTTP requests and high-fidelity fallback. Added `SessionAddItemRequested` and `SessionUpdateItemQuantityRequested` events to `SessionBloc`. Created `AddToCartConfirmationDialog` matching Screen CUST-11 (`Add to Cart.png`) with animated scale entry, centered navy checkmark badge, formatted item subtitle, and auto-dismiss timer. Enhanced `SessionScreen` to render live Cart Summary Card matching Screen CUST-12 (`Cart with item.png`) with item count badge, subtotal, 18% FBR GST tax, total amount in PKR, and `[View Cart (N)]` primary action button. Verified via automated unit and widget test suite `test/session_cart_view_test.dart` (5/5 tests passed) and full Flutter test suite (62/62 tests passing, 0 analyzer issues).
 
 ### 4.2 Work in Progress
-- Ready for **SG-026: Add to Cart & Session Item View (Flutter - `Cart.png`, `Add to Cart.png`, `Cart with item.png`)** (Sprint 8 / EPIC-08: Shopping Cart & Price Computation).
+- Ready for **SG-027: Shopping Cart Review & Clear Cart (Flutter - `Checkout.png` CUST-13)** (Sprint 8 / EPIC-08: Shopping Cart & Price Computation - Final Ticket of Epic).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -152,7 +153,7 @@
 | **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Completed | Product lookup from scan/manual entry, AddToCartSheet (CUST-10), stepper & price math tested (6/6 tests passed) |
 | **SG-024** | EPIC-08 | Implement `POST /api/v1/sessions/:id/items` Endpoint | P0 | Backend | M | Completed | Authoritative price resolution, stock check, duplicate merge, 18% GST math tested (13/13 tests passed) |
 | **SG-025** | EPIC-08 | Implement `PATCH /api/v1/sessions/:id/items/:barcode` | P0 | Backend | M | Completed | Quantity steppers (+1, -1), absolute count, removal on 0 & DELETE alias tested (12/12 tests passed) |
-| **SG-026** | EPIC-08 | Implement `Cart.png`, `Add to Cart.png`, & Item Summary | P0 | Flutter | L | Not Started | In-session cart card |
+| **SG-026** | EPIC-08 | Implement `Cart.png`, `Add to Cart.png`, & Item Summary | P0 | Flutter | L | Completed | AddToCartConfirmationDialog (CUST-11), Cart Summary Card (CUST-12), SessionItemModel & BLoC tested (5/5 tests passed) |
 | **SG-027** | EPIC-08 | Implement `Checkout.png` Basket Screen | P0 | Flutter | L | Not Started | Cart review & delete |
 | **SG-028** | EPIC-09 | Server-Side Cart Freeze & Validation Endpoint | P0 | Backend | M | Not Started | Locks session prices |
 | **SG-029** | EPIC-09 | Implement Pre-Payment Thermal Bill Slip (`Receipt.png`) | P0 | Flutter | M | Not Started | Pre-payment summary |

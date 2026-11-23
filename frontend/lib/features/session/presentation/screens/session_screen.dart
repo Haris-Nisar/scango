@@ -9,6 +9,7 @@ import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
+import '../widgets/add_to_cart_confirmation_dialog.dart';
 
 /// Screen CUST-07: Active Shopping Session (UI/Mobile/Session Start.png)
 /// Primary in-store shopping dashboard displayed when customer begins a session.
@@ -132,7 +133,7 @@ class SessionScreen extends StatelessWidget {
                   const SizedBox(height: AppDimensions.space16),
 
                   // 2. Ready to Shop Card
-                  _buildReadyToShopCard(context),
+                  _buildReadyToShopCard(context, session),
 
                   const SizedBox(height: AppDimensions.space16),
 
@@ -274,7 +275,7 @@ class SessionScreen extends StatelessWidget {
   }
 
   /// Ready to Shop Card with primary Scan Action
-  Widget _buildReadyToShopCard(BuildContext context) {
+  Widget _buildReadyToShopCard(BuildContext context, SessionModel session) {
     return Container(
       padding: const EdgeInsets.all(AppDimensions.paddingLarge),
       decoration: BoxDecoration(
@@ -347,7 +348,26 @@ class SessionScreen extends StatelessWidget {
               } else {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => const ScanScreen(),
+                    builder: (scanCtx) => ScanScreen(
+                      onAddToCart: (product, quantity, notes) {
+                        try {
+                          context.read<SessionBloc>().add(
+                                SessionAddItemRequested(
+                                  sessionId: session.sessionId,
+                                  barcode: product.barcode,
+                                  quantity: quantity,
+                                  notes: notes,
+                                  productName: product.name,
+                                ),
+                              );
+                        } catch (_) {}
+                        AddToCartConfirmationDialog.show(
+                          scanCtx,
+                          productName: product.name,
+                          quantity: quantity,
+                        );
+                      },
+                    ),
                   ),
                 );
               }
@@ -423,7 +443,7 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
-  /// Cart Summary Card (When items exist in session)
+  /// Cart Summary Card (When items exist in session - UI/Mobile/Cart with item.png CUST-12)
   Widget _buildCartSummaryCard(BuildContext context, SessionModel session) {
     return Container(
       padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -431,6 +451,13 @@ class SessionScreen extends StatelessWidget {
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10.0,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,12 +465,86 @@ class SessionScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Cart Summary (${session.itemCount} items)',
-                style: const TextStyle(
+              const Text(
+                'Cart Summary',
+                style: TextStyle(
                   fontSize: 16.0,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryNavy.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+                ),
+                child: Text(
+                  '${session.itemCount} ${session.itemCount == 1 ? "Item" : "Items"}',
+                  style: const TextStyle(
+                    color: AppColors.primaryNavy,
+                    fontSize: 12.0,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppDimensions.space12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Subtotal',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
+              Text(
+                'PKR ${session.subtotal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'FBR GST (18%)',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
+              Text(
+                'PKR ${session.taxAmount.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
+                ),
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.0),
+            child: Divider(height: 1, color: AppColors.borderLight),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Total Amount',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 15.0,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
@@ -456,10 +557,14 @@ class SessionScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppDimensions.space12),
+          const SizedBox(height: AppDimensions.space16),
           PrimaryButton(
-            label: 'View Cart & Checkout',
-            icon: const Icon(Icons.shopping_bag_outlined, color: AppColors.textWhite, size: 18),
+            label: 'View Cart (${session.itemCount})',
+            icon: const Icon(
+              Icons.shopping_bag_outlined,
+              color: AppColors.textWhite,
+              size: 18,
+            ),
             onPressed: onViewCartTap,
           ),
         ],

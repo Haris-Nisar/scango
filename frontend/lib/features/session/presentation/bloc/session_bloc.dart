@@ -13,6 +13,8 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionStartRequested>(_onStartRequested);
     on<SessionCancelRequested>(_onCancelRequested);
     on<SessionUpdated>(_onSessionUpdated);
+    on<SessionAddItemRequested>(_onAddItemRequested);
+    on<SessionUpdateItemQuantityRequested>(_onUpdateItemQuantityRequested);
   }
 
   Future<void> _onCheckActiveRequested(
@@ -69,6 +71,41 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       emit(SessionActive(event.session));
     } else {
       emit(const SessionInactive());
+    }
+  }
+
+  Future<void> _onAddItemRequested(
+    SessionAddItemRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    try {
+      final updated = await sessionRepository.addItemToCart(
+        event.sessionId,
+        barcode: event.barcode,
+        quantity: event.quantity,
+        notes: event.notes,
+      );
+      emit(SessionActive(updated));
+    } catch (e) {
+      emit(SessionError('Failed to add item to cart: ${e.toString()}'));
+    }
+  }
+
+  Future<void> _onUpdateItemQuantityRequested(
+    SessionUpdateItemQuantityRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    try {
+      final updated = await sessionRepository.updateItemQuantity(
+        event.sessionId,
+        barcode: event.barcode,
+        quantity: event.quantity,
+        delta: event.delta,
+        notes: event.notes,
+      );
+      emit(SessionActive(updated));
+    } catch (e) {
+      emit(SessionError('Failed to update cart: ${e.toString()}'));
     }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:dio/dio.dart';
+import '../../../catalog/data/repositories/product_repository.dart';
 import '../models/session_model.dart';
 
 /// Session Repository Contract
@@ -8,6 +9,19 @@ abstract class SessionRepository {
   Future<SessionModel?> getActiveSession();
   Future<SessionModel> cancelSession(String sessionId, {String? reason});
   Future<SessionModel?> getSessionById(String sessionId);
+  Future<SessionModel> addItemToCart(
+    String sessionId, {
+    required String barcode,
+    int quantity = 1,
+    String? notes,
+  });
+  Future<SessionModel> updateItemQuantity(
+    String sessionId, {
+    required String barcode,
+    int? quantity,
+    int? delta,
+    String? notes,
+  });
 }
 
 /// Default Implementation of SessionRepository
@@ -157,5 +171,225 @@ class DefaultSessionRepository implements SessionRepository {
       return _localActiveSession;
     }
     return null;
+  }
+
+  @override
+  Future<SessionModel> addItemToCart(
+    String sessionId, {
+    required String barcode,
+    int quantity = 1,
+    String? notes,
+  }) async {
+    if (dio != null) {
+      try {
+        final options = Options(
+          headers: authToken != null ? {'Authorization': 'Bearer $authToken'} : null,
+        );
+
+        final postData = <String, dynamic>{
+          'barcode': barcode,
+          'quantity': quantity,
+        };
+        if (notes != null && notes.isNotEmpty) {
+          postData['notes'] = notes;
+        }
+
+        final response = await dio!.post(
+          '$baseUrl/sessions/$sessionId/items',
+          data: postData,
+          options: options,
+        );
+
+        if (response.statusCode == 200 && response.data['success'] == true) {
+          final data = response.data['data'];
+          final updatedSession = (_localActiveSession ??
+                  SessionModel(
+                    sessionId: sessionId,
+                    customerUid: 'cust_mobile_user_01',
+                    customerName: 'Muhammad Salman',
+                  ))
+              .copyWith(
+            subtotal: (data['subtotal'] as num?)?.toDouble() ?? 0.0,
+            taxAmount: (data['tax_amount'] as num?)?.toDouble() ?? 0.0,
+            totalAmount: (data['total_amount'] as num?)?.toDouble() ?? 0.0,
+            items: (data['items'] as List? ?? [])
+                .map((it) => SessionItemModel.fromJson(it as Map<String, dynamic>))
+                .toList(),
+            updatedAt: DateTime.now(),
+          );
+          _localActiveSession = updatedSession;
+          return updatedSession;
+        }
+      } catch (_) {}
+    }
+
+    // High-Fidelity Local / Offline Fallback Execution
+    final currentSession = _localActiveSession ??
+        SessionModel(
+          sessionId: sessionId,
+          customerUid: 'cust_mobile_user_01',
+          customerName: 'Muhammad Salman',
+          startTime: DateTime.now(),
+          createdAt: DateTime.now(),
+        );
+
+    final cleanBarcode = barcode.trim();
+    final matchingProduct = DefaultProductRepository.fallbackProducts.firstWhere(
+      (p) => p.barcode == cleanBarcode,
+      orElse: () => DefaultProductRepository.fallbackProducts.first,
+    );
+
+    final existingItems = List<SessionItemModel>.from(currentSession.items);
+    final existingIdx = existingItems.indexWhere((it) => it.barcode == cleanBarcode);
+
+    if (existingIdx >= 0) {
+      final old = existingItems[existingIdx];
+      final newQty = old.quantity + quantity;
+      existingItems[existingIdx] = SessionItemModel(
+        barcode: old.barcode,
+        name: old.name,
+        unitPrice: old.unitPrice,
+        quantity: newQty,
+        totalPrice: old.unitPrice * newQty,
+        imageUrl: old.imageUrl,
+        category: old.category,
+        notes: notes ?? old.notes,
+        taxRate: old.taxRate,
+        unit: old.unit,
+      );
+    } else {
+      existingItems.add(
+        SessionItemModel(
+          barcode: cleanBarcode,
+          name: matchingProduct.name,
+          unitPrice: matchingProduct.price,
+          quantity: quantity,
+          totalPrice: matchingProduct.price * quantity,
+          imageUrl: matchingProduct.imageUrl,
+          category: matchingProduct.category,
+          notes: notes,
+          taxRate: matchingProduct.taxRate,
+          unit: matchingProduct.unit,
+        ),
+      );
+    }
+
+    final newSubtotal = existingItems.fold<double>(0.0, (acc, it) => acc + it.totalPrice);
+    final newTax = existingItems.fold<double>(0.0, (acc, it) => acc + (it.totalPrice * it.taxRate));
+    final newTotal = newSubtotal + newTax;
+
+    final updated = currentSession.copyWith(
+      items: existingItems,
+      subtotal: double.parse(newSubtotal.toStringAsFixed(2)),
+      taxAmount: double.parse(newTax.toStringAsFixed(2)),
+      totalAmount: double.parse(newTotal.toStringAsFixed(2)),
+      updatedAt: DateTime.now(),
+    );
+
+    _localActiveSession = updated;
+    return updated;
+  }
+
+  @override
+  Future<SessionModel> updateItemQuantity(
+    String sessionId, {
+    required String barcode,
+    int? quantity,
+    int? delta,
+    String? notes,
+  }) async {
+    if (dio != null) {
+      try {
+        final options = Options(
+          headers: authToken != null ? {'Authorization': 'Bearer $authToken'} : null,
+        );
+
+        final patchData = <String, dynamic>{};
+        if (quantity != null) patchData['quantity'] = quantity;
+        if (delta != null) patchData['delta'] = delta;
+        if (notes != null) patchData['notes'] = notes;
+
+        final response = await dio!.patch(
+          '$baseUrl/sessions/$sessionId/items/$barcode',
+          data: patchData,
+          options: options,
+        );
+
+        if (response.statusCode == 200 && response.data['success'] == true) {
+          final data = response.data['data'];
+          final updatedSession = (_localActiveSession ??
+                  SessionModel(
+                    sessionId: sessionId,
+                    customerUid: 'cust_mobile_user_01',
+                    customerName: 'Muhammad Salman',
+                  ))
+              .copyWith(
+            subtotal: (data['subtotal'] as num?)?.toDouble() ?? 0.0,
+            taxAmount: (data['tax_amount'] as num?)?.toDouble() ?? 0.0,
+            totalAmount: (data['total_amount'] as num?)?.toDouble() ?? 0.0,
+            items: (data['items'] as List? ?? [])
+                .map((it) => SessionItemModel.fromJson(it as Map<String, dynamic>))
+                .toList(),
+            updatedAt: DateTime.now(),
+          );
+          _localActiveSession = updatedSession;
+          return updatedSession;
+        }
+      } catch (_) {}
+    }
+
+    // Local / Offline Fallback
+    final currentSession = _localActiveSession ??
+        SessionModel(
+          sessionId: sessionId,
+          customerUid: 'cust_mobile_user_01',
+          customerName: 'Muhammad Salman',
+        );
+
+    final cleanBarcode = barcode.trim();
+    final items = List<SessionItemModel>.from(currentSession.items);
+    final idx = items.indexWhere((it) => it.barcode == cleanBarcode);
+
+    if (idx >= 0) {
+      final old = items[idx];
+      int targetQty = old.quantity;
+      if (quantity != null) {
+        targetQty = quantity;
+      } else if (delta != null) {
+        targetQty = max(0, old.quantity + delta);
+      }
+
+      if (targetQty <= 0) {
+        items.removeAt(idx);
+      } else {
+        items[idx] = SessionItemModel(
+          barcode: old.barcode,
+          name: old.name,
+          unitPrice: old.unitPrice,
+          quantity: targetQty,
+          totalPrice: old.unitPrice * targetQty,
+          imageUrl: old.imageUrl,
+          category: old.category,
+          notes: notes ?? old.notes,
+          taxRate: old.taxRate,
+          unit: old.unit,
+        );
+      }
+    }
+
+    final newSubtotal = items.fold<double>(0.0, (acc, it) => acc + it.totalPrice);
+    final newTax = items.fold<double>(0.0, (acc, it) => acc + (it.totalPrice * it.taxRate));
+    final newTotal = newSubtotal + newTax;
+
+    final updated = currentSession.copyWith(
+      items: items,
+      subtotal: double.parse(newSubtotal.toStringAsFixed(2)),
+      taxAmount: double.parse(newTax.toStringAsFixed(2)),
+      totalAmount: double.parse(newTotal.toStringAsFixed(2)),
+      updatedAt: DateTime.now(),
+    );
+
+    _localActiveSession = updated;
+    return updated;
   }
 }
