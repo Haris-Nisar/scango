@@ -374,7 +374,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/cashier/verify-payment`
 - **Description**: Validates session ID and submitted OTP; checks expiration and attempt limits (< 3); transitions status to `PAID`.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-033
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `POST /api/v1/cashier/verify-payment` mounted at `/api/v1/cashier`; requires JWT Bearer authentication and RBAC `CASHIER` or `STORE_MANAGER` (supervisor override) roles; enforces authentication check (401), session existence (404 SESSION_NOT_FOUND), frozen cart pre-condition (400 SESSION_NOT_PAYABLE), non-empty active cash OTP presence (400 NO_ACTIVE_CASH_OTP), physical cash tender validation against payable total (400 INSUFFICIENT_CASH_AMOUNT), 10-minute TTL expiration (400 OTP_EXPIRED), single-use redemption replay protection (400 SESSION_ALREADY_PAID / OTP_ALREADY_REDEEMED), and 3-attempt brute-force rate limit with immediate 403 `OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED` and `OTP_BRUTE_FORCE` alert logging in `/audit_logs`; verifies submitted 4-digit numeric code against salted SHA-256 hash using timing-safe comparison; on verification match, atomically transitions session status to `PAID`, sets `payment_status: 'PAID'`, `payment_method: 'CASH'`, `amount_settled`, `cash_received`, `change_returned`, `cashier_uid`, and `cash_otp.is_redeemed = true`, and appends immutable `CASH_PAYMENT_VERIFIED` audit log; verified via 66 automated tests in `tests/cashierVerify.test.js` and all 19 backend test suites passing.
 
 ---
 

@@ -89,7 +89,23 @@ class MockFirestore {
               err.code = 5; // gRPC NOT_FOUND
               throw err;
             }
-            col.set(id, { ...col.get(id), ...data });
+            const current = JSON.parse(JSON.stringify(col.get(id)));
+            for (const [key, value] of Object.entries(data)) {
+              if (key.includes('.')) {
+                const parts = key.split('.');
+                let curr = current;
+                for (let i = 0; i < parts.length - 1; i++) {
+                  if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') {
+                    curr[parts[i]] = {};
+                  }
+                  curr = curr[parts[i]];
+                }
+                curr[parts[parts.length - 1]] = value;
+              } else {
+                current[key] = value;
+              }
+            }
+            col.set(id, current);
           },
           delete: async () => {
             col.delete(id);
