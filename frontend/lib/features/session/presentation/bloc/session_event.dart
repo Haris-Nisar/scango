@@ -83,3 +83,13 @@ class SessionUpdateItemQuantityRequested extends SessionEvent {
   @override
   List<Object?> get props => [sessionId, barcode, quantity, delta, notes];
 }
+
+/// Dispatched to empty all items from active cart (SG-027)
+class SessionClearCartRequested extends SessionEvent {
+  final String sessionId;
+
+  const SessionClearCartRequested({required this.sessionId});
+
+  @override
+  List<Object?> get props => [sessionId];
+}

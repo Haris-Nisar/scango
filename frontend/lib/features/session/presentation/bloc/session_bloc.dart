@@ -15,6 +15,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionUpdated>(_onSessionUpdated);
     on<SessionAddItemRequested>(_onAddItemRequested);
     on<SessionUpdateItemQuantityRequested>(_onUpdateItemQuantityRequested);
+    on<SessionClearCartRequested>(_onClearCartRequested);
   }
 
   Future<void> _onCheckActiveRequested(
@@ -106,6 +107,18 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       emit(SessionActive(updated));
     } catch (e) {
       emit(SessionError('Failed to update cart: ${e.toString()}'));
+    }
+  }
+
+  Future<void> _onClearCartRequested(
+    SessionClearCartRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    try {
+      final cleared = await sessionRepository.clearCart(event.sessionId);
+      emit(SessionActive(cleared));
+    } catch (e) {
+      emit(SessionError('Failed to clear cart: ${e.toString()}'));
     }
   }
 }

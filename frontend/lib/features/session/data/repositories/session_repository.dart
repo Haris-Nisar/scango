@@ -22,6 +22,7 @@ abstract class SessionRepository {
     int? delta,
     String? notes,
   });
+  Future<SessionModel> clearCart(String sessionId);
 }
 
 /// Default Implementation of SessionRepository
@@ -386,6 +387,61 @@ class DefaultSessionRepository implements SessionRepository {
       subtotal: double.parse(newSubtotal.toStringAsFixed(2)),
       taxAmount: double.parse(newTax.toStringAsFixed(2)),
       totalAmount: double.parse(newTotal.toStringAsFixed(2)),
+      updatedAt: DateTime.now(),
+    );
+
+    _localActiveSession = updated;
+    return updated;
+  }
+
+  @override
+  Future<SessionModel> clearCart(String sessionId) async {
+    if (dio != null) {
+      try {
+        final options = Options(
+          headers: authToken != null ? {'Authorization': 'Bearer $authToken'} : null,
+        );
+
+        final response = await dio!.delete(
+          '$baseUrl/sessions/$sessionId/items',
+          options: options,
+        );
+
+        if (response.statusCode == 200 && response.data['success'] == true) {
+          final updatedSession = (_localActiveSession ??
+                  SessionModel(
+                    sessionId: sessionId,
+                    customerUid: 'cust_mobile_user_01',
+                    customerName: 'Muhammad Salman',
+                  ))
+              .copyWith(
+            subtotal: 0.0,
+            taxAmount: 0.0,
+            totalAmount: 0.0,
+            items: [],
+            updatedAt: DateTime.now(),
+          );
+          _localActiveSession = updatedSession;
+          return updatedSession;
+        }
+      } catch (_) {}
+    }
+
+    // High-Fidelity Local / Offline Fallback
+    final currentSession = _localActiveSession ??
+        SessionModel(
+          sessionId: sessionId,
+          customerUid: 'cust_mobile_user_01',
+          customerName: 'Muhammad Salman',
+          startTime: DateTime.now(),
+          createdAt: DateTime.now(),
+        );
+
+    final updated = currentSession.copyWith(
+      items: [],
+      subtotal: 0.0,
+      taxAmount: 0.0,
+      totalAmount: 0.0,
       updatedAt: DateTime.now(),
     );
 

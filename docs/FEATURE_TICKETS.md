@@ -298,7 +298,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `Checkout.png` Basket Screen
 - **Description**: Itemized basket list with thumbnails, quantity steppers, item delete `(X)` icon, Clear Cart button, and Checkout action.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-025, SG-026
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
+- **Acceptance Criteria**: Implemented backend `DELETE /api/v1/sessions/:id/items` and service method `clearCart()` to empty items and zero totals while preserving session lifecycle boundaries (verified via backend Test 13); added `clearCart` in `SessionRepository`, `SessionClearCartRequested` event in `SessionEvent`, and state handler in `SessionBloc`; built `CartReviewScreen` matching Screen CUST-13 (`Checkout.png`, `Checkout-1.png` to `-4.png`) featuring product thumbnail cards, bold titles, unit prices, quantity stepper controls (`[-] [qty] [+]`), item removal `(X)` icon with confirmation dialog, order summary card with 18% FBR GST computation, `[Clear Cart]` action with confirmation alert, `[End Session]` action with cancellation prompt, empty cart view with scan trigger, and sticky bottom bar with `[Checkout (PKR {total})]` CTA; verified via 9 automated tests in `test/cart_review_screen_test.dart` and 71/71 passing full Flutter test suite with 0 analyzer issues. **EPIC-08 is 100% Complete.**
 
 ---
 

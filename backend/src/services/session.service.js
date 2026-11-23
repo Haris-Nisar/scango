@@ -693,6 +693,71 @@ class SessionService {
   }
 
   /**
+   * Clear all items from an active shopping cart (SG-027)
+   *
+   * @param {Object} params
+   * @param {string} params.sessionId - Shopping session ID
+   * @param {string} params.customerUid - Authenticated customer's UID
+   * @param {string} params.role - Authenticated user's role
+   * @returns {Promise<Object>} Cleared session cart summary
+   */
+  async clearCart({ sessionId, customerUid, role }) {
+    if (!sessionId) {
+      const err = new Error('Session ID is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    // 1. Fetch Session Document
+    const session = await this.getSessionById(sessionId);
+    if (!session) {
+      const err = new Error(`No session found matching ID "${sessionId}".`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+
+    // 2. Ownership Validation
+    if (role === 'CUSTOMER' && session.customer_uid !== customerUid) {
+      const err = new Error("Access forbidden: You cannot modify another customer's shopping cart.");
+      err.code = 'FORBIDDEN';
+      err.status = 403;
+      throw err;
+    }
+
+    // 3. State & Immutability Validation (BR-03)
+    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
+      const err = new Error(`Cannot clear cart: Shopping session is not active (current status: ${session.status}).`);
+      err.code = 'CART_IMMUTABLE';
+      err.status = 400;
+      throw err;
+    }
+
+    const now = new Date().toISOString();
+
+    // 4. Update Firestore Document with empty items and zeroed totals
+    await db.collection('shopping_sessions').doc(sessionId).update({
+      items: [],
+      subtotal: 0.0,
+      tax_amount: 0.0,
+      total_amount: 0.0,
+      updated_at: now,
+    });
+
+    logger.info(`Cleared all items in session [${sessionId}] by user [${customerUid}]`);
+
+    return {
+      session_id: sessionId,
+      items_count: 0,
+      subtotal: 0.0,
+      tax_amount: 0.0,
+      total_amount: 0.0,
+      items: [],
+    };
+  }
+
+  /**
    * Stop recurring background sweeper task
    */
   stopSweeper() {

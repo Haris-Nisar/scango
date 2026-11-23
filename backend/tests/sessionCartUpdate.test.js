@@ -355,8 +355,52 @@ async function runTests() {
     }
     console.log('✅ Test 12 PASSED: 400 CART_IMMUTABLE strictly enforced on non-ACTIVE session.');
 
+    // TEST 13: Clear Entire Cart via DELETE /api/v1/sessions/:id/items (SG-027)
+    console.log('[TEST] Test 13: Clear Entire Cart via DELETE /api/v1/sessions/:id/items (SG-027)');
+    const clearSessionId = 'SE-888888-AU';
+    await db.collection('shopping_sessions').doc(clearSessionId).set({
+      session_id: clearSessionId,
+      customer_uid: customerToken,
+      status: SESSION_STATUS.ACTIVE,
+      is_locked: false,
+      items: [
+        {
+          barcode: '8964000101114',
+          name: 'Shan Biryani Masala 50g',
+          unit_price: 130.0,
+          quantity: 2,
+          line_total: 260.0,
+        },
+        {
+          barcode: '8964000301019',
+          name: "Olper's Full Cream Milk 1L",
+          unit_price: 290.0,
+          quantity: 1,
+          line_total: 290.0,
+        },
+      ],
+      subtotal: 550.0,
+      tax_amount: 99.0,
+      total_amount: 649.0,
+    });
+
+    const res13 = await httpRequest({
+      port,
+      method: 'DELETE',
+      path: `/api/v1/sessions/${clearSessionId}/items`,
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    if (res13.status !== 200 || !res13.body.success) {
+      throw new Error(`Expected 200 for clear cart, got ${res13.status}: ${JSON.stringify(res13.body)}`);
+    }
+    const d13 = res13.body.data;
+    if (d13.items_count !== 0) throw new Error(`Expected items_count 0, got ${d13.items_count}`);
+    if (d13.items.length !== 0) throw new Error(`Expected items array length 0`);
+    if (d13.subtotal !== 0.0 || d13.total_amount !== 0.0) throw new Error(`Expected subtotal and total 0`);
+    console.log('✅ Test 13 PASSED: DELETE /items emptied all items and zeroed totals.');
+
     console.log('\n================================================================');
-    console.log('🎉 ALL SG-025 CART MODIFICATION & REMOVAL TESTS PASSED! (12/12)');
+    console.log('🎉 ALL SG-025 & SG-027 CART MODIFICATION & CLEAR TESTS PASSED! (13/13)');
     console.log('================================================================\n');
   } finally {
     server.close();

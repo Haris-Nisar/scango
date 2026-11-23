@@ -322,6 +322,50 @@ class SessionController {
     req.body = { ...(req.body || {}), quantity: 0 };
     return this.updateItemQuantity(req, res, next);
   }
+
+  /**
+   * DELETE /api/v1/sessions/:id/items
+   * Clear all items from active cart (SG-027)
+   */
+  async clearCart(req, res, next) {
+    try {
+      const { id } = req.params;
+      const customerUid = req.user && req.user.uid;
+      const role = req.user && req.user.role;
+
+      if (!customerUid) {
+        return errorResponse(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      }
+
+      if (!id) {
+        return errorResponse(res, 'Session ID parameter is required.', 400, 'VALIDATION_FAILED');
+      }
+
+      try {
+        const result = await sessionService.clearCart({
+          sessionId: id,
+          customerUid,
+          role,
+        });
+
+        return successResponse(res, result, 200);
+      } catch (err) {
+        if (err.code === 'SESSION_NOT_FOUND') {
+          return errorResponse(res, err.message, 404, err.code);
+        }
+        if (err.code === 'FORBIDDEN') {
+          return errorResponse(res, err.message, 403, err.code);
+        }
+        if (err.code === 'CART_IMMUTABLE' || err.code === 'VALIDATION_FAILED') {
+          return errorResponse(res, err.message, 400, err.code);
+        }
+        throw err;
+      }
+    } catch (error) {
+      logger.error(`clearCart failed: ${error.message}`);
+      next(error);
+    }
+  }
 }
 
 module.exports = new SessionController();

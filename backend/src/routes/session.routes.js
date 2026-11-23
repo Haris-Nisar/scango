@@ -43,6 +43,13 @@ router.patch(
   (req, res, next) => sessionController.updateItemQuantity(req, res, next)
 );
 
+// DELETE /api/v1/sessions/:id/items - Clear all items from cart (SG-027)
+router.delete(
+  '/:id/items',
+  requireRole(['CUSTOMER']),
+  (req, res, next) => sessionController.clearCart(req, res, next)
+);
+
 // DELETE /api/v1/sessions/:id/items/:barcode - Remove item from cart (SG-025)
 router.delete(
   '/:id/items/:barcode',

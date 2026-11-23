@@ -10,6 +10,7 @@ import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
 import '../widgets/add_to_cart_confirmation_dialog.dart';
+import 'cart_review_screen.dart';
 
 /// Screen CUST-07: Active Shopping Session (UI/Mobile/Session Start.png)
 /// Primary in-store shopping dashboard displayed when customer begins a session.
@@ -565,7 +566,20 @@ class SessionScreen extends StatelessWidget {
               color: AppColors.textWhite,
               size: 18,
             ),
-            onPressed: onViewCartTap,
+            onPressed: () {
+              if (onViewCartTap != null) {
+                onViewCartTap!();
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider.value(
+                      value: context.read<SessionBloc>(),
+                      child: CartReviewScreen(initialSession: session),
+                    ),
+                  ),
+                );
+              }
+            },
           ),
         ],
       ),
