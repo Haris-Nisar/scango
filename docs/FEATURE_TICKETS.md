@@ -246,8 +246,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Integrate `mobile_scanner` in Scan View (`Scan.png`)
 - **Description**: Build full-screen camera viewfinder with blue reticle overlay, torch toggle, and scan debounce logic (1.5-second cooldown).
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-003
-- **Complexity**: L | **Status**: Not Started
-- **Acceptance Criteria**: Barcodes detected in < 800ms; emits haptic feedback.
+- **Complexity**: L | **Status**: Completed
+- **Acceptance Criteria**: Hardware-accelerated camera viewfinder built with mobile_scanner 7.5.0, animated blue reticle overlay and laser line, flashlight torch toggle, camera switcher, Close button, manual entry trigger, 1.5-second debounce cooldown, and haptic feedback.
 
 #### SG-022: Manual Barcode Entry Fallback (Flutter)
 - **Epic**: EPIC-07

@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 37.0% (Application Codebase: 20/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100%) |
+| Overall Completion       : 38.8% (Application Codebase: 21/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning In Progress) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 7 (EPIC-07: Barcode Scanning Engine)                           |
@@ -39,7 +39,7 @@
 | **Product Catalog & Barcode Service** | Complete | Complete | Passed (25 Seeded + Search API + Home UI) | Completed | 100% |
 | **Customer Mobile Application (Shell)**| Complete | Complete | Passed (Design System, Auth UI, Navigation & Profile) | Completed | 100% |
 | **Shopping Session Controller** | Complete | Complete | Passed (Start, Sweeper & Flutter UI) | Completed | 100% |
-| **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
+| **Barcode Scanning Engine (Camera/Keypad)**| Complete | In Progress | Passed (Camera Viewfinder & Reticle) | In Progress | 33% |
 | **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Online Payment (JazzCash/EasyPaisa)** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -94,8 +94,11 @@
   - **SG-019 Completed**: Implemented Session Lifecycle & Inactivity Sweeper (`POST /api/v1/sessions/:id/cancel` and `POST /api/v1/sessions/sweep-abandoned`). Developed cancellation logic in `session.service.js` strictly enforcing state machine boundaries (rejecting cancellation on `PAID` / `EXIT_CLEARED` sessions, enforcing customer ownership isolation, and recording cancellation metadata). Integrated security anomaly detection flagging and persisting `HIGH_VALUE_CART_CANCEL` audit alerts when cancelled carts exceed PKR 10,000. Implemented BR-07 inactivity sweeper engine identifying sessions idle > 90 minutes and marking them `ABANDONED` with automated audit log records. Verified via automated test suite `tests/sessionLifecycle.test.js` (9/9 tests passed).
   - **SG-020 Completed**: Implemented Session Start Modal & Home State in Flutter (`Session Pop-Up.png` CUST-06 & `Session Start.png` CUST-07). Developed domain `SessionModel`, repository `SessionRepository` with `DefaultSessionRepository`, and `SessionBloc` state machine. Connected `MainNavigationShell` center notched FAB to display confirmation modal sheet; on confirmation, dispatches session start and transitions to in-store `SessionScreen`. Screen renders Navy Header Card with active session ID (`SE-XXXXXX-AU`), "Ready to Shop" scan trigger, empty cart illustration, and cancellation confirmation dialog with BLoC integration. Verified via automated test suite `test/session_screen_test.dart` (6/6 tests passed) and full Flutter suite (41/41 tests passing, 0 analyzer issues). **EPIC-06 is 100% Complete.**
 
+- **Sprint 7 (EPIC-07: Barcode Scanning Engine - IN PROGRESS)**:
+  - **SG-021 Completed**: Integrated `mobile_scanner` v7.5.0 in customer camera scan screen (`Scan.png` CUST-08). Configured hardware-accelerated camera viewfinder, animated blue corner-bracketed reticle overlay (`ReticleOverlay`) with dynamic vertical laser scanning beam, flashlight torch toggle with active visual feedback, camera facing switcher, Close `(X)` dismissal button, and manual barcode entry trigger. Engineered 1.5-second scan debounce logic preventing duplicate scans and triggered medium-impact haptic feedback on detection. Configured Android camera permissions (`android.permission.CAMERA`, `android.hardware.camera`) and iOS `NSCameraUsageDescription`. Verified via automated test suite `test/scanner_screen_test.dart` (5/5 tests passed) and full Flutter suite (46/46 tests passing, 0 analyzer issues).
+
 ### 4.2 Work in Progress
-- Preparing **SG-021: Camera Viewfinder with Hardware Acceleration (`mobile_scanner` in `Scan.png`)** (Sprint 7 / EPIC-07: Barcode Scanning Engine).
+- Preparing **SG-022: Manual Barcode Entry Fallback in Flutter (`Scan manually.png` CUST-09)** (Sprint 7 / EPIC-07: Barcode Scanning Engine).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -138,7 +141,7 @@
 | **SG-018** | EPIC-06 | Implement `POST /api/v1/sessions/start` Endpoint | P0 | Backend | M | Completed | Session uniqueness rule, SE-XXXXXX-AU ID generator, active session query tested (8/8 tests passed) |
 | **SG-019** | EPIC-06 | Session Inactivity Timeout & Cancellation Engine | P1 | Backend | M | Completed | Cancellation endpoint, state transition guards, >PKR 10k anomaly alert, 90-min sweeper tested (9/9 tests passed) |
 | **SG-020** | EPIC-06 | Implement Session Start Modal & Home State in Flutter | P0 | Flutter | M | Completed | Session Pop-Up (CUST-06) & Session Start (CUST-07) built with BLoC, empty cart state, tested (6/6 tests passed) |
-| **SG-021** | EPIC-07 | Integrate `mobile_scanner` in Scan View (`Scan.png`) | P0 | Flutter | L | Not Started | Google ML Kit camera |
+| **SG-021** | EPIC-07 | Integrate `mobile_scanner` in Scan View (`Scan.png`) | P0 | Flutter | L | Completed | Hardware viewfinder, animated blue reticle, torch toggle, 1.5s debounce tested (5/5 tests passed) |
 | **SG-022** | EPIC-07 | Implement Manual Barcode Keypad Modal (`Scan manually.png`) | P0 | Flutter | M | Not Started | Numeric pad fallback |
 | **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Not Started | Connects scan to modal |
 | **SG-024** | EPIC-08 | Implement `POST /api/v1/sessions/:id/items` Endpoint | P0 | Backend | M | Not Started | Authoritative price math |

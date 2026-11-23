@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
@@ -344,11 +345,9 @@ class SessionScreen extends StatelessWidget {
               if (onScanProductTap != null) {
                 onScanProductTap!();
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Opening Camera Scanner (SG-021)...'),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: AppColors.primaryNavy,
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ScanScreen(),
                   ),
                 );
               }
