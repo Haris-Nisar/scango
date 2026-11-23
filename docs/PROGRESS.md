@@ -18,11 +18,11 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 40.7% (Application Codebase: 22/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning In Progress) |
+| Overall Completion       : 42.6% (Application Codebase: 23/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
-| Active Development Track : Sprint 7 (EPIC-07: Barcode Scanning Engine)                           |
+| Active Development Track : Sprint 8 (EPIC-08: Shopping Cart & Price Computation)                 |
 +--------------------------------------------------------------------------------------------------+
 ```
 
@@ -39,7 +39,7 @@
 | **Product Catalog & Barcode Service** | Complete | Complete | Passed (25 Seeded + Search API + Home UI) | Completed | 100% |
 | **Customer Mobile Application (Shell)**| Complete | Complete | Passed (Design System, Auth UI, Navigation & Profile) | Completed | 100% |
 | **Shopping Session Controller** | Complete | Complete | Passed (Start, Sweeper & Flutter UI) | Completed | 100% |
-| **Barcode Scanning Engine (Camera/Keypad)**| Complete | In Progress | Passed (Camera Viewfinder, Reticle & Keypad) | In Progress | 66% |
+| **Barcode Scanning Engine (Camera/Keypad)**| Complete | Complete | Passed (Viewfinder, Reticle, Keypad & Add Modal) | Completed | 100% |
 | **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Online Payment (JazzCash/EasyPaisa)** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -94,12 +94,13 @@
   - **SG-019 Completed**: Implemented Session Lifecycle & Inactivity Sweeper (`POST /api/v1/sessions/:id/cancel` and `POST /api/v1/sessions/sweep-abandoned`). Developed cancellation logic in `session.service.js` strictly enforcing state machine boundaries (rejecting cancellation on `PAID` / `EXIT_CLEARED` sessions, enforcing customer ownership isolation, and recording cancellation metadata). Integrated security anomaly detection flagging and persisting `HIGH_VALUE_CART_CANCEL` audit alerts when cancelled carts exceed PKR 10,000. Implemented BR-07 inactivity sweeper engine identifying sessions idle > 90 minutes and marking them `ABANDONED` with automated audit log records. Verified via automated test suite `tests/sessionLifecycle.test.js` (9/9 tests passed).
   - **SG-020 Completed**: Implemented Session Start Modal & Home State in Flutter (`Session Pop-Up.png` CUST-06 & `Session Start.png` CUST-07). Developed domain `SessionModel`, repository `SessionRepository` with `DefaultSessionRepository`, and `SessionBloc` state machine. Connected `MainNavigationShell` center notched FAB to display confirmation modal sheet; on confirmation, dispatches session start and transitions to in-store `SessionScreen`. Screen renders Navy Header Card with active session ID (`SE-XXXXXX-AU`), "Ready to Shop" scan trigger, empty cart illustration, and cancellation confirmation dialog with BLoC integration. Verified via automated test suite `test/session_screen_test.dart` (6/6 tests passed) and full Flutter suite (41/41 tests passing, 0 analyzer issues). **EPIC-06 is 100% Complete.**
 
-- **Sprint 7 (EPIC-07: Barcode Scanning Engine - IN PROGRESS)**:
+- **Sprint 7 (EPIC-07: Barcode Scanning Engine - 100% COMPLETE)**:
   - **SG-021 Completed**: Integrated `mobile_scanner` v7.5.0 in customer camera scan screen (`Scan.png` CUST-08). Configured hardware-accelerated camera viewfinder, animated blue corner-bracketed reticle overlay (`ReticleOverlay`) with dynamic vertical laser scanning beam, flashlight torch toggle with active visual feedback, camera facing switcher, Close `(X)` dismissal button, and manual barcode entry trigger. Engineered 1.5-second scan debounce logic preventing duplicate scans and triggered medium-impact haptic feedback on detection. Configured Android camera permissions (`android.permission.CAMERA`, `android.hardware.camera`) and iOS `NSCameraUsageDescription`. Verified via automated test suite `test/scanner_screen_test.dart` (5/5 tests passed) and full Flutter suite (46/46 tests passing, 0 analyzer issues).
   - **SG-022 Completed**: Implemented Manual Barcode Entry Fallback modal sheet (`ManualBarcodeSheet` matching `UI/Mobile/Scan manually.png` CUST-09) and custom touch keypad (`NumericKeypad`). Built 0-9 numeric keys with Clear ('C') and Backspace ('⌫') actions, interactive haptic feedback, barcode string display box with dynamic 13-digit EAN-13 counter and validation badge, and primary action submit button. Wired `ScanScreen` "Enter Manually" trigger to launch the modal sheet and forward verified barcodes to the scanner callback. Verified via automated unit and widget test suite `test/manual_barcode_keypad_test.dart` (5/5 tests passed) and full Flutter suite (51/51 tests passing, 0 analyzer issues).
+  - **SG-023 Completed**: Implemented Product Lookup & Add to Cart Modal Transition (`AddToCartSheet` matching `UI/Mobile/Cart.png`, `Cart-1.png`, `Cart-2.png` CUST-10). Connected `ScanScreen` camera decoder and manual barcode entry flow to `ProductRepository.getProductByBarcode(barcode)`. Implemented asynchronous loading overlay indicator, hero product image preview card, category pill, name, barcode, in-stock badge, unit price, quantity stepper with dynamic PKR total computation, optional notes/instructions field, and primary Add to Cart trigger. Handled missing/unregistered barcodes with user-friendly "Product Not Found" alert dialog. Verified via automated test suite `test/product_lookup_modal_test.dart` (6/6 tests passed) and full Flutter suite (57/57 tests passing, 0 analyzer issues). **EPIC-07 is 100% Complete.**
 
 ### 4.2 Work in Progress
-- Ready for **SG-023: Product Lookup & Add Modal Transition (Flutter)** (Sprint 7 / EPIC-07: Barcode Scanning Engine).
+- Ready for **SG-024: Add Item to Session Cart Endpoint (Backend)** (Sprint 8 / EPIC-08: Shopping Cart & Price Computation).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -144,7 +145,7 @@
 | **SG-020** | EPIC-06 | Implement Session Start Modal & Home State in Flutter | P0 | Flutter | M | Completed | Session Pop-Up (CUST-06) & Session Start (CUST-07) built with BLoC, empty cart state, tested (6/6 tests passed) |
 | **SG-021** | EPIC-07 | Integrate `mobile_scanner` in Scan View (`Scan.png`) | P0 | Flutter | L | Completed | Hardware viewfinder, animated blue reticle, torch toggle, 1.5s debounce tested (5/5 tests passed) |
 | **SG-022** | EPIC-07 | Implement Manual Barcode Keypad Modal (`Scan manually.png`) | P0 | Flutter | M | Completed | Numeric pad fallback (0-9, C, ⌫), EAN-13 validation badge, scan screen integration tested (5/5 tests passed) |
-| **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Not Started | Connects scan to modal |
+| **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Completed | Product lookup from scan/manual entry, AddToCartSheet (CUST-10), stepper & price math tested (6/6 tests passed) |
 | **SG-024** | EPIC-08 | Implement `POST /api/v1/sessions/:id/items` Endpoint | P0 | Backend | M | Not Started | Authoritative price math |
 | **SG-025** | EPIC-08 | Implement `PATCH /api/v1/sessions/:id/items/:barcode` | P0 | Backend | M | Not Started | Quantity steppers |
 | **SG-026** | EPIC-08 | Implement `Cart.png`, `Add to Cart.png`, & Item Summary | P0 | Flutter | L | Not Started | In-session cart card |

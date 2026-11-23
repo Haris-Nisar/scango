@@ -4,12 +4,16 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../catalog/data/models/product_model.dart';
+import '../../../catalog/data/repositories/product_repository.dart';
+import '../widgets/add_to_cart_sheet.dart';
 import '../widgets/manual_barcode_sheet.dart';
 import '../widgets/reticle_overlay.dart';
 
 /// Screen CUST-08: Barcode Camera Scanner (UI/Mobile/Scan.png)
 /// Hardware-accelerated camera viewfinder with blue reticle overlay, torch toggle,
-/// haptic feedback, and 1.5-second debounce logic.
+/// haptic feedback, 1.5-second debounce logic, and seamless transition to product
+/// lookup and Add to Cart modal (CUST-10).
 class ScanScreen extends StatefulWidget {
   final ValueChanged<String>? onBarcodeScanned;
   final VoidCallback? onManualEntryTap;
@@ -18,6 +22,10 @@ class ScanScreen extends StatefulWidget {
   final bool animateLaser;
   final int debounceCooldownMs;
   final DateTime Function()? clock;
+  final ProductRepository? productRepository;
+  final void Function(ProductModel product, int quantity, String notes)? onAddToCart;
+  final void Function(ProductModel product)? onProductResolved;
+  final bool? autoLookupProduct;
 
   const ScanScreen({
     super.key,
@@ -28,6 +36,10 @@ class ScanScreen extends StatefulWidget {
     this.animateLaser = true,
     this.debounceCooldownMs = 1500,
     this.clock,
+    this.productRepository,
+    this.onAddToCart,
+    this.onProductResolved,
+    this.autoLookupProduct,
   });
 
   @override
@@ -36,7 +48,9 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   late final MobileScannerController _controller;
+  late final ProductRepository _productRepository;
   bool _isTorchOn = false;
+  bool _isLookingUp = false;
   DateTime? _lastScannedTime;
 
   @override
@@ -48,6 +62,7 @@ class _ScanScreenState extends State<ScanScreen> {
           facing: CameraFacing.back,
           torchEnabled: false,
         );
+    _productRepository = widget.productRepository ?? DefaultProductRepository();
   }
 
   @override
@@ -76,7 +91,16 @@ class _ScanScreenState extends State<ScanScreen> {
 
     if (widget.onBarcodeScanned != null) {
       widget.onBarcodeScanned!(cleanCode);
-    } else {
+    }
+
+    final shouldLookup = widget.autoLookupProduct ??
+        (widget.onAddToCart != null ||
+            widget.onProductResolved != null ||
+            widget.onBarcodeScanned == null);
+
+    if (shouldLookup) {
+      _lookupProductAndShowModal(cleanCode);
+    } else if (widget.onBarcodeScanned == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Scanned Barcode: $cleanCode'),
@@ -86,6 +110,97 @@ class _ScanScreenState extends State<ScanScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _lookupProductAndShowModal(String barcode) async {
+    setState(() {
+      _isLookingUp = true;
+    });
+
+    try {
+      final product = await _productRepository.getProductByBarcode(barcode);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLookingUp = false;
+      });
+
+      if (product != null) {
+        widget.onProductResolved?.call(product);
+
+        await AddToCartSheet.show(
+          context,
+          product: product,
+          onAddToCart: (prod, qty, notes) {
+            if (widget.onAddToCart != null) {
+              widget.onAddToCart!(prod, qty, notes);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Added ${qty}x ${prod.name} to cart'),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AppColors.primaryNavy,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            }
+          },
+        );
+      } else {
+        _showProductNotFoundDialog(barcode);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLookingUp = false;
+      });
+      _showProductNotFoundDialog(barcode);
+    }
+  }
+
+  void _showProductNotFoundDialog(String barcode) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.error_outline_rounded, color: AppColors.alertRed, size: 24),
+            SizedBox(width: AppDimensions.space8),
+            Text(
+              'Product Not Found',
+              style: TextStyle(
+                color: AppColors.primaryNavy,
+                fontSize: 18.0,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Barcode "$barcode" is not registered in the store catalog. Please ask store staff for assistance.',
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14.0,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'OK',
+              style: TextStyle(
+                color: AppColors.primaryNavy,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _toggleTorch() async {
@@ -253,6 +368,49 @@ class _ScanScreenState extends State<ScanScreen> {
               ),
             ),
           ),
+
+          // 5. Product Lookup Loading Overlay
+          if (_isLookingUp)
+            Container(
+              color: Colors.black54,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingLarge,
+                    vertical: AppDimensions.space20,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(
+                        color: AppColors.primaryNavy,
+                        strokeWidth: 3,
+                      ),
+                      SizedBox(height: AppDimensions.space16),
+                      Text(
+                        'Looking up product...',
+                        style: TextStyle(
+                          color: AppColors.primaryNavy,
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

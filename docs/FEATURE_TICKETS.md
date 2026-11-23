@@ -262,7 +262,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Connect Scanner to Product API & Launch Add Modal
 - **Description**: Successful decode triggers `GET /api/v1/products/:barcode` and opens `Cart.png` modal populated with product image, title, and price.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-013, SG-021
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Seamless transition from camera scanner decode or manual keypad entry to product lookup; asynchronous loading overlay; `AddToCartSheet` bottom modal matching CUST-10 (`Cart.png`, `Cart-1.png`, `Cart-2.png`) with product hero image, category pill, name, barcode, in-stock badge, unit price, quantity stepper with dynamic price math, optional notes field, and primary Add to Cart trigger; graceful fallback with Product Not Found alert dialog for unregistered barcodes. **EPIC-07 is 100% Complete.**
 
 ---
 
