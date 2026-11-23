@@ -89,6 +89,105 @@ function verifyCashOtp(candidateOtp, salt, storedHash) {
   }
 }
 
+/**
+ * Creates cryptographically signed Base64URL JWS token for exit QR receipts
+ * Format: [HEADER].[PAYLOAD].[HMAC-SHA256 SIGNATURE]
+ * Reference: docs/SECURITY_AND_ACCESS.md Section 13.1
+ * 
+ * @param {Object} params
+ * @param {string} params.sessionId
+ * @param {string} params.receiptNo
+ * @param {string} params.receiptToken UUID nonce
+ * @param {number} params.paidAmount
+ * @param {number} [params.paidTimestamp]
+ * @param {string} secret QR HMAC secret key
+ * @returns {string} Raw signed QR payload
+ */
+function createReceiptQrPayload({ sessionId, receiptNo, receiptToken, paidAmount, paidTimestamp }, secret) {
+  if (!sessionId || !receiptNo || !receiptToken || !secret) {
+    throw new Error('sessionId, receiptNo, receiptToken, and secret are required to generate QR payload');
+  }
+
+  const header = {
+    alg: 'HS256',
+    typ: 'JWT',
+  };
+
+  const ts = paidTimestamp || Math.floor(Date.now() / 1000);
+
+  const payload = {
+    sessionId,
+    receiptNo,
+    token: receiptToken,
+    nonce: receiptToken,
+    paidAmount: Number(paidAmount),
+    paidTimestamp: ts,
+    timestamp: ts,
+  };
+
+  const encodedHeader = Buffer.from(JSON.stringify(header), 'utf8').toString('base64url');
+  const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signingInput = `${encodedHeader}.${encodedPayload}`;
+
+  const signature = crypto.createHmac('sha256', secret).update(signingInput).digest('base64url');
+
+  return `${signingInput}.${signature}`;
+}
+
+/**
+ * Validates and decodes signed exit QR receipt payload using timing-safe signature comparison
+ * 
+ * @param {string} rawQrPayload
+ * @param {string} secret
+ * @returns {Object} { isValid: boolean, payload?: Object, error?: string }
+ */
+function verifyReceiptQrPayload(rawQrPayload, secret) {
+  if (!rawQrPayload || typeof rawQrPayload !== 'string' || !secret) {
+    return { isValid: false, error: 'MISSING_PAYLOAD_OR_SECRET' };
+  }
+
+  const parts = rawQrPayload.split('.');
+  if (parts.length !== 2 && parts.length !== 3) {
+    return { isValid: false, error: 'INVALID_PAYLOAD_FORMAT' };
+  }
+
+  try {
+    let signingInput, signature, payloadPart;
+    if (parts.length === 3) {
+      signingInput = `${parts[0]}.${parts[1]}`;
+      payloadPart = parts[1];
+      signature = parts[2];
+    } else {
+      signingInput = parts[0];
+      payloadPart = parts[0];
+      signature = parts[1];
+    }
+
+    const computedBase64Url = crypto.createHmac('sha256', secret).update(signingInput).digest('base64url');
+    const computedHex = crypto.createHmac('sha256', secret).update(signingInput).digest('hex');
+
+    const bufSig = Buffer.from(signature, 'utf8');
+    const bufComputed1 = Buffer.from(computedBase64Url, 'utf8');
+    const bufComputed2 = Buffer.from(computedHex, 'utf8');
+
+    let isValid = false;
+    if (bufSig.length === bufComputed1.length && crypto.timingSafeEqual(bufSig, bufComputed1)) {
+      isValid = true;
+    } else if (bufSig.length === bufComputed2.length && crypto.timingSafeEqual(bufSig, bufComputed2)) {
+      isValid = true;
+    }
+
+    if (!isValid) {
+      return { isValid: false, error: 'SIGNATURE_MISMATCH' };
+    }
+
+    const decodedPayload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
+    return { isValid: true, payload: decodedPayload };
+  } catch (err) {
+    return { isValid: false, error: 'MALFORMED_PAYLOAD', details: err.message };
+  }
+}
+
 module.exports = {
   createHmacSha256,
   verifyHmacSha256,
@@ -96,4 +195,6 @@ module.exports = {
   generate4DigitOtp,
   hashCashOtp,
   verifyCashOtp,
+  createReceiptQrPayload,
+  verifyReceiptQrPayload,
 };

@@ -386,7 +386,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Server-Side QR Receipt Token Generator
 - **Description**: Triggered upon session status = `PAID`; creates UUID token and HMAC-SHA256 signature containing session ID and amount; saves to Firestore.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-031, SG-035
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `ReceiptService` (`backend/src/services/receipt.service.js`), `ReceiptController`, and mounted routes at `/api/v1/receipts` (`POST /generate`, `GET /:sessionId`, `POST /verify`); automatically triggered upon payment confirmation in both `PaymentService` (online webhooks) and `CashierService` (cash verification); generates unique UUID v4 nonce token and receipt number `${cleanId}-SE`; constructs JWS token `[HEADER].[PAYLOAD].[HMAC-SHA256 SIGNATURE]` binding `sessionId`, `receiptNo`, `token`, `paidAmount`, and timestamps; signs with server-held `QR_HMAC_SECRET` using timing-safe comparison; updates `shopping_sessions` with `receipt` sub-document (`receipt_token`, `receipt_no`, `signature`, `raw_qr_payload`, `issued_at`, `is_redeemed: false`), writes archive document to `/receipts/{receiptNo}`, and records `QR_RECEIPT_GENERATED` audit log in `/audit_logs`; provides tamper-proof verification detecting payload alterations; verified via 67 automated integration tests in `tests/receiptSigning.test.js` and all 20 backend test suites passing.
 
 #### SG-037: Digital QR Receipt View (Flutter)
 - **Epic**: EPIC-12

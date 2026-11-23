@@ -2,6 +2,7 @@ const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const { verifyCashOtp } = require('../utils/cryptoHelper');
+const receiptService = require('./receipt.service');
 
 /**
  * Cashier Operations Service
@@ -254,6 +255,14 @@ class CashierService {
 
     logger.info(`[CashierService] Cash payment verified and settled for session [${sessionId}] by cashier [${cashierUid}]. Status: PAID.`);
 
+    // Auto-generate cryptographic QR receipt immediately upon payment confirmation (EPIC-12: SG-036)
+    let receiptData = null;
+    try {
+      receiptData = await receiptService.generateReceipt(sessionId);
+    } catch (receiptErr) {
+      logger.warn(`[CashierService] Receipt auto-generation deferred: ${receiptErr.message}`);
+    }
+
     return {
       session_id: sessionId,
       status: SESSION_STATUS.PAID,
@@ -262,6 +271,7 @@ class CashierService {
       change_returned: changeReturned,
       verified_by: cashierUid,
       paid_at: nowIso,
+      receipt: receiptData,
     };
   }
 }

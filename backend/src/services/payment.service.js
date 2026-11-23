@@ -1,6 +1,7 @@
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
+const receiptService = require('./receipt.service');
 const {
   createHmacSha256,
   verifyHmacSha256,
@@ -312,6 +313,13 @@ class PaymentService {
       });
 
       logger.info(`[PaymentService] Payment SUCCESS for session [${sessionId}]. Status transitioned to PAID via ${gateway}`);
+
+      // Auto-generate cryptographic QR receipt immediately upon payment confirmation (EPIC-12: SG-036)
+      try {
+        await receiptService.generateReceipt(sessionId);
+      } catch (receiptErr) {
+        logger.warn(`[PaymentService] Receipt auto-generation deferred: ${receiptErr.message}`);
+      }
 
       return {
         transaction_id: transactionId,
