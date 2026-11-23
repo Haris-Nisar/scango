@@ -394,7 +394,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Render Vector QR Receipt with `qr_flutter`
 - **Description**: High-density QR code display with receipt summary and instruction to present at exit gate.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-036
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Built `DigitalQrReceiptScreen` (Screen CUST-18) in `frontend/lib/features/receipt/presentation/screens/digital_qr_receipt_screen.dart`, domain model `QrReceiptModel`, and `ReceiptRepository` (`DefaultReceiptRepository`); added `qr_flutter: ^4.1.0` and renders high-density vector QR code via `QrImageView` with `QrErrorCorrectLevel.M`, Primary Navy styling, and embedded JWS HMAC-SHA256 signed payload; displays Happy Mart branding banner, PAID status badge (`StatusBadge`), receipt number (`233689-SE`), session ID (`SE-XXXXXX-AU`), payment channel, formatted date/time, grand total in bold PKR, masked UUID nonce token, and turnstile instructions ("Present this QR code to the Gate Guard at store exit"); includes expandable itemized bill breakdown showing product line-items and 18% FBR GST tax; provides action buttons `[Done / Exit Store]` and `[View Thermal Slip]`; wired default navigation from `CashCheckoutScreen`; verified via 9 automated tests in `test/digital_qr_receipt_screen_test.dart`, all 109 Flutter tests passing, and 0 analyzer warnings.
 
 ---
 

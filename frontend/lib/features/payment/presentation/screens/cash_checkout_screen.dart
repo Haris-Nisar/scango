@@ -5,6 +5,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/cash_otp_model.dart';
 import '../../data/repositories/payment_repository.dart';
+import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
 
 /// Screen SG-034: Customer Cash Checkout Screen (Flutter)
 /// Displays 4-digit Cash OTP, 10-minute countdown timer, total payable amount,
@@ -280,10 +281,11 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                 if (widget.onStatusConfirmed != null) {
                   widget.onStatusConfirmed!();
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Checking cash counter payment status...'),
-                      duration: Duration(seconds: 2),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => DigitalQrReceiptScreen(
+                        sessionId: widget.session.sessionId,
+                      ),
                     ),
                   );
                 }
