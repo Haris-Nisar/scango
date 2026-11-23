@@ -330,7 +330,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `Payment Method.png` Screen
 - **Description**: Radio-selection list supporting Saved JazzCash, Credit/Debit Card, EasyPaisa, HBL Bank, and Cash at Counter.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-029
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Built `PaymentMethodScreen` matching Screen CUST-16 (`Payment Method.png`, `Payment Method-1.png` to `-5.png`) featuring "Select Payment Method" header, secure checkout encryption badge, session summary banner (`SE-XXXXXX-AU` and PKR total due), Saved Payment Method card (JazzCash `0322 •••• 141` default wallet), interactive radio-selection list for all 5 payment channels (Saved JazzCash, Credit/Debit Card, EasyPaisa Mobile Account, HBL / 1Link Direct, and Cash at Counter), channel-specific contextual input forms with validation (wallet phone numbers, card details with CVV and expiry, bank account reference, Cash OTP counter instructions), Order Summary breakdown card calculating Subtotal, 18% FBR GST, free gateway fee, and PKR Total Amount, sticky bottom `[Activate & Pay (PKR {total})]` CTA bar, and seamless navigation from `PrePaymentReceiptScreen`; verified via 10 automated unit and widget tests in `test/payment_method_screen_test.dart` and 92/92 passing full Flutter test suite with 0 analyzer issues.
 
 #### SG-031: JazzCash / EasyPaisa API Integration
 - **Epic**: EPIC-10

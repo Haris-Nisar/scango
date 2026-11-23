@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_badge.dart';
+import '../../../payment/presentation/screens/payment_method_screen.dart';
 import '../../data/models/session_model.dart';
 
 /// Screen CUST-15: Pre-Payment Thermal Bill Slip View
@@ -497,11 +498,9 @@ class PrePaymentReceiptScreen extends StatelessWidget {
   }
 
   void _handleDefaultOnlinePay(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Navigating to Payment Method Chooser (SG-030)...'),
-        backgroundColor: AppColors.primaryNavy,
-        behavior: SnackBarBehavior.floating,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PaymentMethodScreen(session: session),
       ),
     );
   }
