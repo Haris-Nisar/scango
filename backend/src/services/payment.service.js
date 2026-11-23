@@ -1,16 +1,23 @@
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
-const { createHmacSha256, verifyHmacSha256, generateTxnRef } = require('../utils/cryptoHelper');
+const {
+  createHmacSha256,
+  verifyHmacSha256,
+  generateTxnRef,
+  generate4DigitOtp,
+  hashCashOtp,
+} = require('../utils/cryptoHelper');
 
 /**
- * Payment Service for Mobile Wallets (JazzCash / EasyPaisa) and Direct Debit
+ * Payment Service for Mobile Wallets (JazzCash / EasyPaisa), Direct Debit, and Cash OTP
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 11, 14 & 22
  */
 class PaymentService {
   constructor() {
     this.jazzcashSalt = process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182';
     this.easypaisaHashKey = process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026';
+    this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scango_cash_otp_salt_2026';
   }
 
   /**
@@ -390,6 +397,118 @@ class PaymentService {
       session_status: session ? session.status : null,
       paid_at: session ? session.paid_at : null,
       updated_at: transaction.updated_at,
+    };
+  }
+
+  /**
+   * Generates a secure, salted 4-digit Cash OTP for checkout counter settlement
+   * Reference: docs/FEATURE_TICKETS.md SG-033 & SECURITY_AND_ACCESS.md Section 12
+   * @param {Object} params
+   * @param {string} params.sessionId
+   * @param {string} params.customerUid
+   * @returns {Object} { session_id, otp_code, expires_at, expires_in_seconds, total_payable, instructions }
+   */
+  async requestCashOtp({ sessionId, customerUid }) {
+    if (!sessionId) {
+      const err = new Error('session_id is required to request Cash OTP');
+      err.code = 'VALIDATION_FAILED';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    // 1. Fetch shopping session
+    const sessionRef = db.collection('shopping_sessions').doc(sessionId);
+    const sessionSnap = await sessionRef.get();
+    if (!sessionSnap.exists) {
+      const err = new Error(`Shopping session [${sessionId}] not found`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const session = sessionSnap.data();
+
+    // 2. Validate customer session ownership
+    if (session.customer_uid !== customerUid) {
+      const err = new Error('Unauthorized to request Cash OTP for this shopping session');
+      err.code = 'FORBIDDEN_SESSION_ACCESS';
+      err.statusCode = 403;
+      throw err;
+    }
+
+    // 3. Enforce session state boundaries
+    if (session.status === SESSION_STATUS.PAID || session.status === SESSION_STATUS.EXIT_CLEARED) {
+      const err = new Error(`Session [${sessionId}] is already marked PAID`);
+      err.code = 'SESSION_ALREADY_PAID';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    // Must be in PENDING_PAYMENT with frozen cart (BR-03)
+    if (session.status !== SESSION_STATUS.PENDING_PAYMENT || !session.is_locked) {
+      const err = new Error('Cart must be frozen and validated prior to requesting Cash OTP (POST /checkout/validate)');
+      err.code = 'CART_NOT_FROZEN';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!session.items || session.items.length === 0) {
+      const err = new Error('Cannot request Cash OTP for an empty cart');
+      err.code = 'CART_EMPTY';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    // 4. Generate cryptographically secure 4-digit numeric OTP code
+    const otpCode = generate4DigitOtp();
+    const otpHash = hashCashOtp(otpCode, this.cashOtpSalt);
+    const ttlSeconds = 600; // 10 minutes
+    const now = Date.now();
+    const expiresAt = new Date(now + ttlSeconds * 1000).toISOString();
+    const nowIso = new Date(now).toISOString();
+
+    // 5. Store hash and metadata in session document (RAW OTP is NEVER persisted)
+    const cashOtpData = {
+      otp_hash: otpHash,
+      expires_at: expiresAt,
+      expires_in_seconds: ttlSeconds,
+      attempts: 0,
+      max_attempts: 3,
+      is_locked: false,
+      is_redeemed: false,
+      generated_at: nowIso,
+    };
+
+    await sessionRef.update({
+      cash_otp: cashOtpData,
+      payment_method_selected: 'CASH',
+      updated_at: nowIso,
+    });
+
+    // 6. Record audit log (raw OTP strictly omitted)
+    await db.collection('audit_logs').add({
+      log_id: `log_${now}_${Math.random().toString(36).substr(2, 6)}`,
+      session_id: sessionId,
+      action: 'CASH_OTP_GENERATED',
+      performed_by: customerUid,
+      user_role: 'CUSTOMER',
+      details: {
+        expires_at: expiresAt,
+        total_payable: session.total_amount,
+      },
+      timestamp: nowIso,
+    });
+
+    logger.info(`[PaymentService] Cash OTP generated for session [${sessionId}] (TTL: 10m, Total: PKR ${session.total_amount})`);
+
+    // 7. Return plaintext OTP to customer screen
+    return {
+      session_id: sessionId,
+      otp_code: otpCode,
+      expires_at: expiresAt,
+      expires_in_seconds: ttlSeconds,
+      total_payable: session.total_amount,
+      instructions: `Present code ${otpCode} and cash to any fast-track cashier counter.`,
     };
   }
 }

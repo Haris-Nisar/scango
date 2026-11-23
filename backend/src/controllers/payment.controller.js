@@ -106,6 +106,27 @@ class PaymentController {
       next(error);
     }
   }
+
+  /**
+   * POST /api/v1/payments/cash/request-otp
+   * Customer generates 10-minute Cash OTP for cashier counter settlement
+   * Reference: docs/FEATURE_TICKETS.md SG-033
+   */
+  async requestCashOtp(req, res, next) {
+    try {
+      const { session_id } = req.body;
+      const customerUid = req.user.uid;
+
+      const result = await paymentService.requestCashOtp({
+        sessionId: session_id,
+        customerUid,
+      });
+
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = new PaymentController();

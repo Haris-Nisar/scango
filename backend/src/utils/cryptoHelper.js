@@ -46,8 +46,54 @@ function generateTxnRef(gateway = 'JC') {
   return `TXN-${gateway.toUpperCase()}-${ts}-${rand}`;
 }
 
+/**
+ * Generates cryptographically secure 4-digit numeric OTP code
+ * Range: 1000 to 9999 inclusive
+ * Reference: docs/SECURITY_AND_ACCESS.md Section 12
+ * @returns {string} 4-digit OTP code string
+ */
+function generate4DigitOtp() {
+  return crypto.randomInt(1000, 10000).toString();
+}
+
+/**
+ * Computes salted SHA-256 hash of a Cash OTP code
+ * @param {string} otpCode 4-digit numeric code
+ * @param {string} salt Salt secret
+ * @returns {string} Hex encoded SHA-256 hash
+ */
+function hashCashOtp(otpCode, salt) {
+  if (!otpCode || !salt) {
+    throw new Error('Both otpCode and salt are required for OTP hashing');
+  }
+  return crypto.createHash('sha256').update(`${otpCode}:${salt}`).digest('hex');
+}
+
+/**
+ * Verifies candidate OTP code against stored salted hash using timing-safe comparison
+ * @param {string} candidateOtp Plaintext candidate code
+ * @param {string} salt Salt secret
+ * @param {string} storedHash Stored SHA-256 hash
+ * @returns {boolean} True if candidate matches hash
+ */
+function verifyCashOtp(candidateOtp, salt, storedHash) {
+  if (!candidateOtp || !salt || !storedHash) return false;
+  try {
+    const computed = hashCashOtp(candidateOtp, salt);
+    const bufA = Buffer.from(computed, 'utf8');
+    const bufB = Buffer.from(storedHash, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  } catch {
+    return false;
+  }
+}
+
 module.exports = {
   createHmacSha256,
   verifyHmacSha256,
   generateTxnRef,
+  generate4DigitOtp,
+  hashCashOtp,
+  verifyCashOtp,
 };

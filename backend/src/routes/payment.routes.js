@@ -45,4 +45,12 @@ router.post(
   paymentController.instantSandboxPay
 );
 
+// 6. Cash Checkout: Customer requests 10-minute Cash OTP (SG-033)
+router.post(
+  '/cash/request-otp',
+  verifyAuth,
+  requireRole(['CUSTOMER']),
+  paymentController.requestCashOtp
+);
+
 module.exports = router;

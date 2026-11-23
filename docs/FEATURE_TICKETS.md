@@ -358,7 +358,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/payments/cash/request-otp`
 - **Description**: Generates 4-digit numeric code, salts and hashes with SHA-256, stores in session document with `expires_at = Now + 10m`.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-028
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `POST /api/v1/payments/cash/request-otp` mounted at `/api/v1/payments`; requires JWT authentication and CUSTOMER role; validates customer session ownership (403), active session freeze check (400 CART_NOT_FROZEN per BR-03), non-empty cart check (400 CART_EMPTY), and already-paid rejection (400 SESSION_ALREADY_PAID); generates cryptographically pseudo-random 4-digit numeric code (`crypto.randomInt(1000, 10000)`), computes salted SHA-256 hash using `CASH_OTP_SALT`, and stores hash, expiration (`expires_at = Now + 10m`, `expires_in_seconds = 600`), attempt tracking (`attempts: 0`, `max_attempts: 3`), and `payment_method_selected: 'CASH'` in Firestore `shopping_sessions`; strictly omits raw plaintext OTP from persistent database and server logs; records `CASH_OTP_GENERATED` audit log in `/audit_logs`; supports client regeneration; verified via 28 automated integration tests in `tests/cashOtp.test.js` and all 18 backend test suites passing.
 
 #### SG-034: Customer Cash Checkout Screen (Flutter)
 - **Epic**: EPIC-11
