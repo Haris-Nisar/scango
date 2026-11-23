@@ -226,7 +226,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Session Timeout & Cancellation Engine
 - **Description**: Endpoint `POST /api/v1/sessions/:id/cancel` and scheduled task marking sessions idle > 90 minutes as `ABANDONED`.
 - **Priority**: P1 | **Component**: Backend | **Dependencies**: SG-018
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Cancellation endpoint sets CANCELLED status with audit metadata; rejects cancellation on PAID/EXIT_CLEARED sessions; flags HIGH_VALUE_CART_CANCEL when cart exceeds PKR 10,000; inactivity sweeper automatically marks idle sessions > 90 minutes as ABANDONED.
 
 #### SG-020: Session Start Modal & Home State (Flutter)
 - **Epic**: EPIC-06

@@ -154,6 +154,232 @@ class SessionService {
       throw error;
     }
   }
+
+  /**
+   * Cancel an active or pending shopping session
+   * Reference: docs/PRD.md Section 7 & docs/SECURITY_AND_ACCESS.md Section 11
+   *
+   * @param {Object} params
+   * @param {string} params.sessionId - Target session ID (SE-XXXXXX-AU)
+   * @param {string} params.customerUid - Requesting user UID
+   * @param {string} params.role - Requesting user role
+   * @param {string} [params.reason] - Cancellation reason
+   * @returns {Promise<Object>} Updated session document
+   */
+  async cancelSession({ sessionId, customerUid, role, reason }) {
+    if (!sessionId) {
+      const err = new Error('Session ID is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    const session = await this.getSessionById(sessionId);
+    if (!session) {
+      const err = new Error(`No session found matching ID "${sessionId}".`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+
+    // Role check: Customer can only cancel their OWN session; STORE_MANAGER can override
+    if (role === 'CUSTOMER' && session.customer_uid !== customerUid) {
+      const err = new Error("Access forbidden: You cannot cancel another customer's session.");
+      err.code = 'FORBIDDEN';
+      err.status = 403;
+      throw err;
+    }
+
+    // Status validation
+    if (session.status === SESSION_STATUS.CANCELLED) {
+      const err = new Error('Shopping session is already cancelled.');
+      err.code = 'SESSION_ALREADY_CANCELLED';
+      err.status = 400;
+      throw err;
+    }
+
+    if (session.status === SESSION_STATUS.ABANDONED) {
+      const err = new Error('Shopping session has already expired and was marked abandoned.');
+      err.code = 'SESSION_ABANDONED';
+      err.status = 400;
+      throw err;
+    }
+
+    if (session.status === SESSION_STATUS.PAID || session.status === SESSION_STATUS.EXIT_CLEARED) {
+      const err = new Error('Cannot cancel a shopping session that has already been paid or cleared for exit.');
+      err.code = 'SESSION_CANNOT_BE_CANCELLED';
+      err.status = 400;
+      throw err;
+    }
+
+    const now = new Date().toISOString();
+    const cancelReason = reason || (role === 'STORE_MANAGER' ? 'MANAGER_OVERRIDE_CANCEL' : 'USER_CANCELLED');
+
+    // Security check: High value cart cancellation anomaly alert (BR / SECURITY_AND_ACCESS >= Rs. 10,000)
+    if (session.total_amount && session.total_amount >= 10000) {
+      logger.warn(
+        `🚨 SECURITY ALERT [HIGH_VALUE_CART_CANCEL]: Session ${sessionId} with total PKR ${session.total_amount} was cancelled by ${customerUid}`
+      );
+      try {
+        await db.collection('audit_logs').add({
+          event_type: 'HIGH_VALUE_CART_CANCEL',
+          session_id: sessionId,
+          customer_uid: session.customer_uid,
+          cancelled_by: customerUid,
+          total_amount: session.total_amount,
+          items_count: (session.items || []).length,
+          severity: 'HIGH',
+          timestamp: now,
+          created_at: now,
+        });
+      } catch (logErr) {
+        logger.error(`Failed to record HIGH_VALUE_CART_CANCEL audit log: ${logErr.message}`);
+      }
+    }
+
+    // Record standard cancellation audit log
+    try {
+      await db.collection('audit_logs').add({
+        event_type: 'SESSION_CANCELLED',
+        session_id: sessionId,
+        customer_uid: session.customer_uid,
+        cancelled_by: customerUid,
+        reason: cancelReason,
+        timestamp: now,
+        created_at: now,
+      });
+    } catch (logErr) {
+      logger.error(`Failed to record SESSION_CANCELLED audit log: ${logErr.message}`);
+    }
+
+    // Update session record in Firestore
+    const updatedFields = {
+      status: SESSION_STATUS.CANCELLED,
+      cancelled_at: now,
+      cancelled_by: customerUid,
+      cancel_reason: cancelReason,
+      end_time: now,
+      updated_at: now,
+    };
+
+    await db.collection('shopping_sessions').doc(sessionId).update(updatedFields);
+
+    logger.info(`Session [${sessionId}] successfully cancelled by user [${customerUid}]. Reason: ${cancelReason}`);
+
+    return {
+      ...session,
+      ...updatedFields,
+    };
+  }
+
+  /**
+   * Inactivity Sweeper: Detects and marks idle shopping sessions as ABANDONED
+   * BR-07: Unpaid active sessions with zero scanning activity for > 90 minutes are marked ABANDONED
+   * Reference: docs/PRD.md Section 7 & Section 27.2
+   *
+   * @param {Object} [options]
+   * @param {number} [options.thresholdMinutes=90] - Minutes of inactivity before abandonment
+   * @returns {Promise<Object>} Summary of swept sessions
+   */
+  async sweepAbandonedSessions({ thresholdMinutes = 90 } = {}) {
+    try {
+      const nowMs = Date.now();
+      const cutoffMs = nowMs - thresholdMinutes * 60 * 1000;
+      const nowIso = new Date(nowMs).toISOString();
+
+      const snapshot = await db.collection('shopping_sessions').get();
+      const abandonedList = [];
+
+      for (const doc of snapshot.docs) {
+        const session = doc.data();
+        if (ACTIVE_STATUSES.includes(session.status)) {
+          // Check last recorded activity timestamp
+          const lastActivityIso = session.updated_at || session.start_time || session.created_at;
+          const lastActivityMs = lastActivityIso ? new Date(lastActivityIso).getTime() : 0;
+
+          if (lastActivityMs < cutoffMs) {
+            const inactiveMinutes = Math.round((nowMs - lastActivityMs) / 60000);
+            const updatedFields = {
+              status: SESSION_STATUS.ABANDONED,
+              abandoned_at: nowIso,
+              updated_at: nowIso,
+              end_time: nowIso,
+            };
+
+            await db.collection('shopping_sessions').doc(session.session_id).update(updatedFields);
+
+            logger.info(
+              `Session [${session.session_id}] marked ABANDONED (Inactive for ${inactiveMinutes}m > ${thresholdMinutes}m limit)`
+            );
+
+            try {
+              await db.collection('audit_logs').add({
+                event_type: 'SESSION_ABANDONED_TIMEOUT',
+                session_id: session.session_id,
+                customer_uid: session.customer_uid,
+                inactive_minutes: inactiveMinutes,
+                threshold_minutes: thresholdMinutes,
+                timestamp: nowIso,
+                created_at: nowIso,
+              });
+            } catch (auditErr) {
+              logger.error(`Failed to record SESSION_ABANDONED_TIMEOUT audit log: ${auditErr.message}`);
+            }
+
+            abandonedList.push({
+              session_id: session.session_id,
+              customer_uid: session.customer_uid,
+              inactive_minutes: inactiveMinutes,
+            });
+          }
+        }
+      }
+
+      return {
+        swept_count: abandonedList.length,
+        threshold_minutes: thresholdMinutes,
+        swept_sessions: abandonedList,
+        timestamp: nowIso,
+      };
+    } catch (error) {
+      logger.error(`Inactivity sweeper error: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Start recurring background sweeper task
+   * @param {Object} [options]
+   * @param {number} [options.intervalMs] - Default 15 minutes
+   * @param {number} [options.thresholdMinutes] - Default 90 minutes
+   */
+  startSweeper({ intervalMs = 15 * 60 * 1000, thresholdMinutes = 90 } = {}) {
+    if (this._sweeperInterval) {
+      clearInterval(this._sweeperInterval);
+    }
+    logger.info(`Starting session inactivity sweeper (interval: ${intervalMs / 60000}m, timeout: ${thresholdMinutes}m)`);
+    this._sweeperInterval = setInterval(async () => {
+      try {
+        await this.sweepAbandonedSessions({ thresholdMinutes });
+      } catch (err) {
+        logger.error(`Recurring sweeper iteration failed: ${err.message}`);
+      }
+    }, intervalMs);
+    if (this._sweeperInterval.unref) {
+      this._sweeperInterval.unref();
+    }
+  }
+
+  /**
+   * Stop recurring background sweeper task
+   */
+  stopSweeper() {
+    if (this._sweeperInterval) {
+      clearInterval(this._sweeperInterval);
+      this._sweeperInterval = null;
+      logger.info('Session inactivity sweeper stopped.');
+    }
+  }
 }
 
 module.exports = new SessionService();

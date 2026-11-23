@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 const sessionController = require('../controllers/session.controller');
 const { verifyAuth } = require('../middlewares/auth.middleware');
+const { requireRole } = require('../middlewares/role.middleware');
 
 // Protect all session endpoints with Firebase ID token verification
 router.use(verifyAuth);
@@ -18,7 +19,17 @@ router.post('/start', (req, res, next) => sessionController.startSession(req, re
 // GET /api/v1/sessions/active - Get authenticated customer's ongoing session
 router.get('/active', (req, res, next) => sessionController.getActiveSession(req, res, next));
 
+// POST /api/v1/sessions/sweep-abandoned - Administrative sweeper for expired/abandoned sessions (>90 min)
+router.post(
+  '/sweep-abandoned',
+  requireRole(['STORE_MANAGER']),
+  (req, res, next) => sessionController.sweepAbandoned(req, res, next)
+);
+
 // GET /api/v1/sessions/:id - Get session details by ID
 router.get('/:id', (req, res, next) => sessionController.getSessionById(req, res, next));
+
+// POST /api/v1/sessions/:id/cancel - Cancel active/unpaid shopping session
+router.post('/:id/cancel', (req, res, next) => sessionController.cancelSession(req, res, next));
 
 module.exports = router;

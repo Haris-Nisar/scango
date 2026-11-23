@@ -122,6 +122,82 @@ class SessionController {
       next(error);
     }
   }
+
+  /**
+   * POST /api/v1/sessions/:id/cancel
+   * Cancel an active or pending shopping session
+   * Reference: docs/PRD.md Section 7 & docs/TECHNICAL_ARCHITECTURE.md Section 14
+   */
+  async cancelSession(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (!id) {
+        return errorResponse(res, 'Session ID parameter is required.', 400, 'VALIDATION_FAILED');
+      }
+
+      const customerUid = req.user && req.user.uid;
+      const role = req.user && req.user.role;
+      if (!customerUid) {
+        return errorResponse(res, 'Unauthorized: Missing user authentication context.', 401, 'UNAUTHORIZED');
+      }
+
+      const { reason } = req.body || {};
+
+      try {
+        const updatedSession = await sessionService.cancelSession({
+          sessionId: id,
+          customerUid,
+          role,
+          reason,
+        });
+
+        return successResponse(res, {
+          session: updatedSession,
+          message: 'Shopping session cancelled successfully.',
+        });
+      } catch (err) {
+        if (err.status && err.code) {
+          return errorResponse(res, err.message, err.status, err.code);
+        }
+        throw err;
+      }
+    } catch (error) {
+      logger.error(`cancelSession failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/sessions/sweep-abandoned
+   * Admin / Manager endpoint to trigger inactivity sweep
+   * Reference: docs/PRD.md Section 27.2 (BR-07)
+   */
+  async sweepAbandoned(req, res, next) {
+    try {
+      const thresholdMinutes = req.body.threshold_minutes
+        ? parseInt(req.body.threshold_minutes, 10)
+        : 90;
+
+      if (isNaN(thresholdMinutes) || thresholdMinutes <= 0) {
+        return errorResponse(
+          res,
+          'threshold_minutes must be a positive integer.',
+          400,
+          'VALIDATION_FAILED'
+        );
+      }
+
+      const result = await sessionService.sweepAbandonedSessions({ thresholdMinutes });
+
+      return successResponse(res, {
+        ...result,
+        message: `Inactivity sweep completed. Marked ${result.swept_count} sessions as ABANDONED.`,
+      });
+    } catch (error) {
+      logger.error(`sweepAbandoned failed: ${error.message}`);
+      next(error);
+    }
+  }
 }
 
 module.exports = new SessionController();
