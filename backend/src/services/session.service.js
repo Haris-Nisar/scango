@@ -7,6 +7,7 @@
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus');
+const productService = require('./product.service');
 
 class SessionService {
   /**
@@ -368,6 +369,169 @@ class SessionService {
     if (this._sweeperInterval.unref) {
       this._sweeperInterval.unref();
     }
+  }
+
+  /**
+   * Add a scanned or manually entered item to the active session cart
+   * Authoritatively retrieves product details, checks stock and active status,
+   * handles existing cart item increments, recalculates subtotal, FBR 18% GST tax,
+   * and total amount.
+   *
+   * @param {Object} params
+   * @param {string} params.sessionId - Shopping session ID (SE-XXXXXX-AU)
+   * @param {string} params.customerUid - Authenticated customer's UID
+   * @param {string} params.role - Authenticated user's role
+   * @param {string} params.barcode - EAN/UPC product barcode
+   * @param {number} [params.quantity=1] - Quantity of product to add (positive integer)
+   * @param {string} [params.notes=''] - Optional shopper notes
+   * @returns {Promise<Object>} Updated session cart summary
+   */
+  async addItemToCart({ sessionId, customerUid, role, barcode, quantity = 1, notes = '' }) {
+    if (!sessionId) {
+      const err = new Error('Session ID is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    if (!barcode || String(barcode).trim() === '') {
+      const err = new Error('Barcode is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    const cleanBarcode = String(barcode).trim();
+    const numQty = parseInt(quantity, 10);
+    if (isNaN(numQty) || numQty < 1) {
+      const err = new Error('Quantity must be a positive integer greater than or equal to 1.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    // 1. Fetch Session Document
+    const session = await this.getSessionById(sessionId);
+    if (!session) {
+      const err = new Error(`No session found matching ID "${sessionId}".`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+
+    // 2. Ownership Validation: Customer can only modify their OWN session
+    if (role === 'CUSTOMER' && session.customer_uid !== customerUid) {
+      const err = new Error("Access forbidden: You cannot modify another customer's shopping cart.");
+      err.code = 'FORBIDDEN';
+      err.status = 403;
+      throw err;
+    }
+
+    // 3. State & Immutability Validation (BR-03)
+    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
+      const err = new Error(`Cannot add items: Shopping session is not active (current status: ${session.status}).`);
+      err.code = 'CART_IMMUTABLE';
+      err.status = 400;
+      throw err;
+    }
+
+    // 4. Authoritative Product Resolution (BR-02)
+    const product = await productService.getProductByBarcode(cleanBarcode);
+    if (!product) {
+      const err = new Error(`Product with barcode "${cleanBarcode}" was not found in store catalog.`);
+      err.code = 'PRODUCT_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+
+    if (product.isInactive || product.is_active === false) {
+      const err = new Error(`Product "${product.name}" is discontinued or inactive.`);
+      err.code = 'PRODUCT_INACTIVE';
+      err.status = 400;
+      throw err;
+    }
+
+    // 5. Stock Validation
+    const availableStock = typeof product.stock_quantity === 'number' ? product.stock_quantity : 999;
+    const items = Array.isArray(session.items) ? [...session.items] : [];
+    const existingIndex = items.findIndex((it) => String(it.barcode).trim() === cleanBarcode);
+
+    const currentQtyInCart = existingIndex >= 0 ? items[existingIndex].quantity : 0;
+    const newTotalQty = currentQtyInCart + numQty;
+
+    if (newTotalQty > availableStock) {
+      const err = new Error(`Insufficient stock for "${product.name}". Only ${availableStock} units available.`);
+      err.code = 'INSUFFICIENT_STOCK';
+      err.status = 400;
+      err.details = { available_stock: availableStock, requested_total: newTotalQty };
+      throw err;
+    }
+
+    // 6. Update Items Array
+    const unitPrice = Math.round(Number(product.price ?? product.unit_price ?? 0) * 100) / 100;
+    const taxRate = Number(product.tax_rate ?? 0.18);
+    const cleanNotes = typeof notes === 'string' ? notes.trim() : '';
+
+    let addedItem;
+    const now = new Date().toISOString();
+
+    if (existingIndex >= 0) {
+      items[existingIndex] = {
+        ...items[existingIndex],
+        quantity: newTotalQty,
+        line_total: Math.round(newTotalQty * unitPrice * 100) / 100,
+        notes: cleanNotes || items[existingIndex].notes || '',
+        updated_at: now,
+      };
+      addedItem = items[existingIndex];
+    } else {
+      const lineTotal = Math.round(numQty * unitPrice * 100) / 100;
+      const newItem = {
+        barcode: cleanBarcode,
+        name: product.name,
+        category: product.category || 'General',
+        unit_price: unitPrice,
+        quantity: numQty,
+        unit: product.unit || 'piece',
+        image_url: product.image_url || '',
+        tax_rate: taxRate,
+        notes: cleanNotes,
+        line_total: lineTotal,
+        added_at: now,
+      };
+      items.push(newItem);
+      addedItem = newItem;
+    }
+
+    // 7. Recalculate Cart Totals (Authoritative server-side FBR 18% GST calculation)
+    const subtotal = Math.round(items.reduce((sum, it) => sum + Number(it.line_total || 0), 0) * 100) / 100;
+    const taxAmount = Math.round(
+      items.reduce((sum, it) => sum + (Number(it.line_total || 0) * Number(it.tax_rate !== undefined ? it.tax_rate : 0.18)), 0) * 100
+    ) / 100;
+    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+
+    // 8. Update in Cloud Firestore
+    await db.collection('shopping_sessions').doc(sessionId).update({
+      items,
+      subtotal,
+      tax_amount: taxAmount,
+      total_amount: totalAmount,
+      updated_at: now,
+    });
+
+    logger.info(
+      `Added item [${cleanBarcode}] x${numQty} to session [${sessionId}] (Subtotal: PKR ${subtotal}, Total: PKR ${totalAmount})`
+    );
+
+    return {
+      session_id: sessionId,
+      items_count: items.reduce((acc, it) => acc + it.quantity, 0),
+      subtotal,
+      tax_amount: taxAmount,
+      total_amount: totalAmount,
+      added_item: addedItem,
+      items,
+    };
   }
 
   /**

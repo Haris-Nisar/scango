@@ -29,6 +29,13 @@ router.post(
 // GET /api/v1/sessions/:id - Get session details by ID
 router.get('/:id', (req, res, next) => sessionController.getSessionById(req, res, next));
 
+// POST /api/v1/sessions/:id/items - Add scanned item to cart (SG-024)
+router.post(
+  '/:id/items',
+  requireRole(['CUSTOMER']),
+  (req, res, next) => sessionController.addItemToCart(req, res, next)
+);
+
 // POST /api/v1/sessions/:id/cancel - Cancel active/unpaid shopping session
 router.post('/:id/cancel', (req, res, next) => sessionController.cancelSession(req, res, next));
 

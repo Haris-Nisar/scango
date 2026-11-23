@@ -274,7 +274,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/sessions/:id/items`
 - **Description**: Server retrieves authoritative item price from `products`, appends item to session array, recalculates subtotal, tax, and total.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-018
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `POST /api/v1/sessions/:id/items` requiring JWT authentication and CUSTOMER role; validates customer session ownership (403); enforces cart immutability on non-ACTIVE / locked sessions (400 CART_IMMUTABLE per BR-03); retrieves authoritative price from `products` catalog (BR-02); checks inventory stock limits; merges duplicate barcode entries by incrementing quantity; calculates line totals, subtotal, 18% FBR GST tax, and total amount server-side; verified via 13 automated test cases in `tests/sessionCart.test.js`.
 
 #### SG-025: Modify Item Quantity & Remove Endpoint
 - **Epic**: EPIC-08
