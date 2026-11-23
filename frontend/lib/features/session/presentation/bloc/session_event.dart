@@ -93,3 +93,13 @@ class SessionClearCartRequested extends SessionEvent {
   @override
   List<Object?> get props => [sessionId];
 }
+
+/// Dispatched to freeze cart and transition to PENDING_PAYMENT (SG-028/SG-029)
+class SessionCheckoutValidateRequested extends SessionEvent {
+  final String sessionId;
+
+  const SessionCheckoutValidateRequested({required this.sessionId});
+
+  @override
+  List<Object?> get props => [sessionId];
+}

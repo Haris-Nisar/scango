@@ -9,6 +9,7 @@ import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
 import '../widgets/add_to_cart_confirmation_dialog.dart';
+import 'pre_payment_receipt_screen.dart';
 
 /// Screen CUST-13: Shopping Cart / Checkout Review Screen
 /// (UI/Mobile/Checkout.png, Checkout-1.png to Checkout-4.png)
@@ -537,11 +538,9 @@ class CartReviewScreen extends StatelessWidget {
             if (onCheckout != null) {
               onCheckout!();
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Proceeding to checkout with PKR ${session.totalAmount.toStringAsFixed(0)}'),
-                  backgroundColor: AppColors.primaryNavy,
-                  behavior: SnackBarBehavior.floating,
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PrePaymentReceiptScreen(session: session),
                 ),
               );
             }

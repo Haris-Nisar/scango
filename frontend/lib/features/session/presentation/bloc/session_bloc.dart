@@ -16,6 +16,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionAddItemRequested>(_onAddItemRequested);
     on<SessionUpdateItemQuantityRequested>(_onUpdateItemQuantityRequested);
     on<SessionClearCartRequested>(_onClearCartRequested);
+    on<SessionCheckoutValidateRequested>(_onCheckoutValidateRequested);
   }
 
   Future<void> _onCheckActiveRequested(
@@ -119,6 +120,19 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       emit(SessionActive(cleared));
     } catch (e) {
       emit(SessionError('Failed to clear cart: ${e.toString()}'));
+    }
+  }
+
+  Future<void> _onCheckoutValidateRequested(
+    SessionCheckoutValidateRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    emit(const SessionLoading(message: 'Validating cart and locking prices...'));
+    try {
+      final validated = await sessionRepository.validateAndFreezeCart(event.sessionId);
+      emit(SessionActive(validated));
+    } catch (e) {
+      emit(SessionError('Checkout validation failed: ${e.toString()}'));
     }
   }
 }

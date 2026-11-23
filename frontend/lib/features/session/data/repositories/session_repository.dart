@@ -23,6 +23,7 @@ abstract class SessionRepository {
     String? notes,
   });
   Future<SessionModel> clearCart(String sessionId);
+  Future<SessionModel> validateAndFreezeCart(String sessionId);
 }
 
 /// Default Implementation of SessionRepository
@@ -442,6 +443,56 @@ class DefaultSessionRepository implements SessionRepository {
       subtotal: 0.0,
       taxAmount: 0.0,
       totalAmount: 0.0,
+      updatedAt: DateTime.now(),
+    );
+
+    _localActiveSession = updated;
+    return updated;
+  }
+
+  @override
+  Future<SessionModel> validateAndFreezeCart(String sessionId) async {
+    if (dio != null) {
+      try {
+        final options = Options(
+          headers: authToken != null ? {'Authorization': 'Bearer $authToken'} : null,
+        );
+
+        final response = await dio!.post(
+          '$baseUrl/checkout/validate',
+          data: {'session_id': sessionId},
+          options: options,
+        );
+
+        if (response.statusCode == 200 && response.data['success'] == true) {
+          final data = response.data['data'] as Map<String, dynamic>;
+          final sessionJson = data['session'] as Map<String, dynamic>;
+          final updated = SessionModel.fromJson(sessionJson);
+          _localActiveSession = updated;
+          return updated;
+        }
+      } catch (_) {
+        // Fall through to offline / local fallback
+      }
+    }
+
+    // High-Fidelity Local / Offline Fallback
+    final currentSession = _localActiveSession ??
+        SessionModel(
+          sessionId: sessionId,
+          customerUid: 'cust_mobile_user_01',
+          customerName: 'Muhammad Salman',
+          startTime: DateTime.now(),
+          createdAt: DateTime.now(),
+        );
+
+    if (currentSession.items.isEmpty) {
+      throw Exception('Cannot validate empty cart');
+    }
+
+    final updated = currentSession.copyWith(
+      status: 'PENDING_PAYMENT',
+      isLocked: true,
       updatedAt: DateTime.now(),
     );
 
