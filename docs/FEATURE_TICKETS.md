@@ -254,7 +254,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Manual Keypad Modal (`Scan manually.png`)
 - **Description**: Tap on "Enter Manually" opens custom bottom-docked numeric keypad allowing digit entry and submission.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-021
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Custom touch numeric keypad (`NumericKeypad`) with digits 0-9, Clear (C), and Backspace (⌫); `ManualBarcodeSheet` modal matching CUST-09 with barcode display box, EAN-13 dynamic digit counter and validation badge, keypad, and submit action; wired into `ScanScreen` for seamless camera scanner fallback.
 
 #### SG-023: Product Lookup & Add Modal Transition
 - **Epic**: EPIC-07

@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../widgets/manual_barcode_sheet.dart';
 import '../widgets/reticle_overlay.dart';
 
 /// Screen CUST-08: Barcode Camera Scanner (UI/Mobile/Scan.png)
@@ -244,13 +245,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       if (widget.onManualEntryTap != null) {
                         widget.onManualEntryTap!();
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Opening Manual Keypad (SG-022)...'),
-                            behavior: SnackBarBehavior.floating,
-                            backgroundColor: AppColors.primaryNavy,
-                          ),
-                        );
+                        _showManualEntryModal(context);
                       }
                     },
                   ),
@@ -259,6 +254,20 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showManualEntryModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ManualBarcodeSheet(
+        onBarcodeSubmitted: (barcode) {
+          Navigator.of(ctx).pop();
+          _handleBarcodeDetection(barcode);
+        },
       ),
     );
   }
