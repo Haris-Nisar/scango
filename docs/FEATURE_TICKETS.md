@@ -346,7 +346,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Mock Payment Gateway Adapter for Academic Testing
 - **Description**: Implement deterministic sandbox adapter allowing instant payment approval or simulated failure for academic demonstrations.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-031
-- **Complexity**: S | **Status**: Not Started
+- **Complexity**: S | **Status**: Completed
+- **Acceptance Criteria**: Implemented deterministic sandbox adapter `backend/src/services/sandboxPaymentAdapter.js` supporting test outcomes (`SUCCESS`, `INSUFFICIENT_FUNDS`, `INVALID_PIN`, `USER_CANCELLED`, `TIMEOUT`), test magic phone number evaluation rules (e.g. `999` for insufficient funds, `888` for timeout, `777` for invalid PIN, `000` for user cancellation), simulated cryptographic HMAC-SHA256 signed IPN callbacks (`simulateWebhookCallback`), and one-step atomic settlement (`instantPay`); mounted simulation endpoints `POST /api/v1/payments/sandbox/simulate-callback` and `POST /api/v1/payments/sandbox/instant-pay` with JWT authentication and RBAC CUSTOMER guards; verified via 20 automated tests in `tests/sandboxPayment.test.js` and all 17 backend test suites passing.
 
 ---
 

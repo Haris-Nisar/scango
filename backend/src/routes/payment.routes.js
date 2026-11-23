@@ -31,4 +31,18 @@ router.get(
   paymentController.getPaymentStatus
 );
 
+// 4. Academic Simulation: Deterministic IPN Webhook Callback Trigger
+router.post(
+  '/sandbox/simulate-callback',
+  paymentController.simulateSandboxCallback
+);
+
+// 5. Academic Simulation: One-Step Instant Pay Settlement
+router.post(
+  '/sandbox/instant-pay',
+  verifyAuth,
+  requireRole(['CUSTOMER']),
+  paymentController.instantSandboxPay
+);
+
 module.exports = router;

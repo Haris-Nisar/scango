@@ -163,7 +163,7 @@ class MockAuth {
   }
 
   async createUser(userData) {
-    const uid = userData.uid || `usr_${Date.now()}`;
+    const uid = userData.uid || `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
     const user = {
       uid,
       email: userData.email,

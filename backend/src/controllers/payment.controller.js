@@ -1,4 +1,5 @@
 const paymentService = require('../services/payment.service');
+const sandboxPaymentAdapter = require('../services/sandboxPaymentAdapter');
 const { successResponse } = require('../utils/apiResponse');
 
 /**
@@ -57,6 +58,48 @@ class PaymentController {
     try {
       const { transaction_id } = req.params;
       const result = await paymentService.getPaymentStatus(transaction_id, req.user);
+
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/payments/sandbox/simulate-callback
+   * Academic simulation endpoint for triggering IPN callbacks with signed HMAC
+   */
+  async simulateSandboxCallback(req, res, next) {
+    try {
+      const { transaction_id, outcome, gateway_ref } = req.body;
+      const result = await sandboxPaymentAdapter.simulateWebhookCallback({
+        transactionId: transaction_id,
+        outcome,
+        gatewayRef: gateway_ref,
+      });
+
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/payments/sandbox/instant-pay
+   * One-step atomic initiation and settlement for academic demonstrations
+   */
+  async instantSandboxPay(req, res, next) {
+    try {
+      const { session_id, gateway, mobile_number, outcome } = req.body;
+      const customerUid = req.user.uid;
+
+      const result = await sandboxPaymentAdapter.instantPay({
+        sessionId: session_id,
+        customerUid,
+        gateway,
+        mobileNumber: mobile_number,
+        outcome,
+      });
 
       return successResponse(res, result, 200);
     } catch (error) {
