@@ -234,7 +234,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `Session Pop-Up.png` and `Session Start.png`
 - **Description**: Tap on center navigation button launches confirmation pop-up; on confirmation, initializes session and routes to empty cart session screen.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-016, SG-018
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Tapping center navigation FAB opens Session Pop-Up (CUST-06); confirmation calls session service, sets active state, and navigates to Session Start screen (CUST-07) displaying session ID card, "Ready to Shop" scan trigger, empty cart graphic, and cancel/end session alert dialog.
 
 ---
 

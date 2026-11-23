@@ -18,11 +18,11 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 35.2% (Application Codebase: 19/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions In Progress) |
+| Overall Completion       : 37.0% (Application Codebase: 20/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
-| Active Development Track : Sprint 6 (EPIC-06: Shopping Session Management)                       |
+| Active Development Track : Sprint 7 (EPIC-07: Barcode Scanning Engine)                           |
 +--------------------------------------------------------------------------------------------------+
 ```
 
@@ -38,7 +38,7 @@
 | **Role-Based Access Control (RBAC)** | Complete | Complete | Passed (Auth, Role Guard & Firestore Rules) | Completed | 100% |
 | **Product Catalog & Barcode Service** | Complete | Complete | Passed (25 Seeded + Search API + Home UI) | Completed | 100% |
 | **Customer Mobile Application (Shell)**| Complete | Complete | Passed (Design System, Auth UI, Navigation & Profile) | Completed | 100% |
-| **Shopping Session Controller** | Complete | In Progress | Passed (Start Session & Lifecycle Sweeper APIs) | In Progress | 66% |
+| **Shopping Session Controller** | Complete | Complete | Passed (Start, Sweeper & Flutter UI) | Completed | 100% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Not Started | Not Started | Not Started | 0% |
 | **Shopping Cart & Total Calculation** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -89,12 +89,13 @@
   - **SG-016 Completed**: Implemented Customer Main Navigation Shell (`MainNavigationShell`) featuring a custom 5-destination bottom navigation architecture with persistent `IndexedStack` state preservation across Home, Messages, Cart, and Profile views. Engineered prominent center elevated notched FAB (Navy `#1B365D`) with QR scanner icon, dynamic unread messages & active cart badges, and built the Session Start modal bottom sheet (`_SessionStartModalSheet` matching `UI/Mobile/Session Pop-Up.png`). Verified via automated widget test suite `test/main_navigation_shell_test.dart` (5/5 tests passed, 0 analyzer warnings).
   - **SG-017 Completed**: Built Customer Profile & Purchase History View (`ProfileScreen` matching `UI/customer/Receipt.png` and `FRONTEND_SPEC.md`). Implemented 3 segmented tabs: Profile details (avatar, role badge, phone, home store, push/SMS preferences), Receipts history (past sessions with store, items count, PKR total, date, status, and itemized digital thermal bill receipt dialog with 18% GST tax math), and Saved Payment Methods (JazzCash, EasyPaisa, HBL Card). Connected logout confirmation with `AuthBloc`. Verified via automated widget test suite `test/profile_screen_test.dart` (4/4 tests passed, 0 analyzer warnings). **EPIC-05 is 100% Complete.**
 
-- **Sprint 6 (EPIC-06: Shopping Session Management - IN PROGRESS)**:
+- **Sprint 6 (EPIC-06: Shopping Session Management - 100% COMPLETE)**:
   - **SG-018 Completed**: Implemented Start Shopping Session backend REST endpoints (`POST /api/v1/sessions/start`, `GET /api/v1/sessions/active`, `GET /api/v1/sessions/:id`). Created canonical session status enumeration (`ACTIVE`, `PENDING_PAYMENT`, `PAID`, `EXIT_CLEARED`, `CANCELLED`, `ABANDONED`) in `backend/src/constants/sessionStatus.js`. Developed `backend/src/services/session.service.js` enforcing one active session per customer with concurrency check, generating standard session IDs (`SE-XXXXXX-AU`), and initializing canonical session document with items list, FBR tax totals (18% GST), and timestamps. Developed `backend/src/controllers/session.controller.js` and mounted at `backend/src/routes/session.routes.js`. Enforced customer identity matching (403 for unauthorized cross-session access). Verified via automated test suite `tests/sessionStart.test.js` (8/8 tests passed).
   - **SG-019 Completed**: Implemented Session Lifecycle & Inactivity Sweeper (`POST /api/v1/sessions/:id/cancel` and `POST /api/v1/sessions/sweep-abandoned`). Developed cancellation logic in `session.service.js` strictly enforcing state machine boundaries (rejecting cancellation on `PAID` / `EXIT_CLEARED` sessions, enforcing customer ownership isolation, and recording cancellation metadata). Integrated security anomaly detection flagging and persisting `HIGH_VALUE_CART_CANCEL` audit alerts when cancelled carts exceed PKR 10,000. Implemented BR-07 inactivity sweeper engine identifying sessions idle > 90 minutes and marking them `ABANDONED` with automated audit log records. Verified via automated test suite `tests/sessionLifecycle.test.js` (9/9 tests passed).
+  - **SG-020 Completed**: Implemented Session Start Modal & Home State in Flutter (`Session Pop-Up.png` CUST-06 & `Session Start.png` CUST-07). Developed domain `SessionModel`, repository `SessionRepository` with `DefaultSessionRepository`, and `SessionBloc` state machine. Connected `MainNavigationShell` center notched FAB to display confirmation modal sheet; on confirmation, dispatches session start and transitions to in-store `SessionScreen`. Screen renders Navy Header Card with active session ID (`SE-XXXXXX-AU`), "Ready to Shop" scan trigger, empty cart illustration, and cancellation confirmation dialog with BLoC integration. Verified via automated test suite `test/session_screen_test.dart` (6/6 tests passed) and full Flutter suite (41/41 tests passing, 0 analyzer issues). **EPIC-06 is 100% Complete.**
 
 ### 4.2 Work in Progress
-- Preparing **SG-020: Session Start Modal & Home State in Flutter (`Session Pop-Up.png`, `Session Start.png`)** (Sprint 6 / EPIC-06: Shopping Session Management).
+- Preparing **SG-021: Camera Viewfinder with Hardware Acceleration (`mobile_scanner` in `Scan.png`)** (Sprint 7 / EPIC-07: Barcode Scanning Engine).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -136,7 +137,7 @@
 | **SG-017** | EPIC-05 | Build Customer Profile & Purchase History Screen | P2 | Flutter | M | Completed | Profile card, receipts history, thermal bill modal & payment methods tested (4/4 tests passed) |
 | **SG-018** | EPIC-06 | Implement `POST /api/v1/sessions/start` Endpoint | P0 | Backend | M | Completed | Session uniqueness rule, SE-XXXXXX-AU ID generator, active session query tested (8/8 tests passed) |
 | **SG-019** | EPIC-06 | Session Inactivity Timeout & Cancellation Engine | P1 | Backend | M | Completed | Cancellation endpoint, state transition guards, >PKR 10k anomaly alert, 90-min sweeper tested (9/9 tests passed) |
-| **SG-020** | EPIC-06 | Implement Session Start Modal & Home State in Flutter | P0 | Flutter | M | Not Started | Modal pop-up |
+| **SG-020** | EPIC-06 | Implement Session Start Modal & Home State in Flutter | P0 | Flutter | M | Completed | Session Pop-Up (CUST-06) & Session Start (CUST-07) built with BLoC, empty cart state, tested (6/6 tests passed) |
 | **SG-021** | EPIC-07 | Integrate `mobile_scanner` in Scan View (`Scan.png`) | P0 | Flutter | L | Not Started | Google ML Kit camera |
 | **SG-022** | EPIC-07 | Implement Manual Barcode Keypad Modal (`Scan manually.png`) | P0 | Flutter | M | Not Started | Numeric pad fallback |
 | **SG-023** | EPIC-07 | Connect Scanner to Product API & Launch Add Modal | P0 | Flutter | M | Not Started | Connects scan to modal |

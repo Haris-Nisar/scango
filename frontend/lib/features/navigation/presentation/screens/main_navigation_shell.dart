@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -7,12 +8,20 @@ import '../../../catalog/presentation/screens/home_screen.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import 'tab_screens.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
+import '../../../session/data/models/session_model.dart';
+import '../../../session/data/repositories/session_repository.dart';
+import '../../../session/presentation/bloc/session_bloc.dart';
+import '../../../session/presentation/bloc/session_event.dart';
+import '../../../session/presentation/bloc/session_state.dart';
+import '../../../session/presentation/screens/session_screen.dart';
 
-/// Customer Main Navigation Shell (EPIC-05 / SG-016)
+/// Customer Main Navigation Shell (EPIC-05 / SG-016 & EPIC-06 / SG-020)
 /// Houses the 5-destination bottom navigation architecture with prominent center FAB.
 class MainNavigationShell extends StatefulWidget {
   final int initialIndex;
   final ProductRepository? productRepository;
+  final SessionRepository? sessionRepository;
+  final SessionBloc? sessionBloc;
   final VoidCallback? onStartSessionTap;
   final int cartBadgeCount;
   final int unreadMessagesCount;
@@ -21,6 +30,8 @@ class MainNavigationShell extends StatefulWidget {
     super.key,
     this.initialIndex = 0,
     this.productRepository,
+    this.sessionRepository,
+    this.sessionBloc,
     this.onStartSessionTap,
     this.cartBadgeCount = 0,
     this.unreadMessagesCount = 2,
@@ -32,11 +43,25 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  late final SessionBloc _sessionBloc;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _sessionBloc = widget.sessionBloc ??
+        SessionBloc(
+          sessionRepository: widget.sessionRepository ?? DefaultSessionRepository(),
+        );
+    _sessionBloc.add(const SessionCheckActiveRequested());
+  }
+
+  @override
+  void dispose() {
+    if (widget.sessionBloc == null) {
+      _sessionBloc.close();
+    }
+    super.dispose();
   }
 
   void _onTabSelected(int index) {
@@ -48,9 +73,26 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   void _handleCenterAction() {
     if (widget.onStartSessionTap != null) {
       widget.onStartSessionTap!();
+      return;
+    }
+
+    final currentState = _sessionBloc.state;
+    if (currentState is SessionActive) {
+      _navigateToSessionScreen(context, currentState.session);
     } else {
       _showStartSessionModal(context);
     }
+  }
+
+  void _navigateToSessionScreen(BuildContext context, SessionModel session) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: _sessionBloc,
+          child: SessionScreen(initialSession: session),
+        ),
+      ),
+    );
   }
 
   void _showStartSessionModal(BuildContext context) {
@@ -59,15 +101,25 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _SessionStartModalSheet(
-        onConfirm: () {
+        onConfirm: () async {
           Navigator.pop(ctx);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Starting Shopping Session... (SG-018 & SG-020)'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.primaryNavy,
-            ),
+          _sessionBloc.add(const SessionStartRequested());
+
+          final nextState = await _sessionBloc.stream.firstWhere(
+            (s) => s is SessionActive || s is SessionError,
           );
+
+          if (nextState is SessionActive && context.mounted) {
+            _navigateToSessionScreen(context, nextState.session);
+          } else if (nextState is SessionError && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(nextState.message),
+                backgroundColor: AppColors.alertRed,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         },
       ),
     );

@@ -1,0 +1,74 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../data/repositories/session_repository.dart';
+import 'session_event.dart';
+import 'session_state.dart';
+
+/// Shopping Session State Machine BLoC (EPIC-06)
+class SessionBloc extends Bloc<SessionEvent, SessionState> {
+  final SessionRepository sessionRepository;
+
+  SessionBloc({required this.sessionRepository})
+      : super(const SessionInitial()) {
+    on<SessionCheckActiveRequested>(_onCheckActiveRequested);
+    on<SessionStartRequested>(_onStartRequested);
+    on<SessionCancelRequested>(_onCancelRequested);
+    on<SessionUpdated>(_onSessionUpdated);
+  }
+
+  Future<void> _onCheckActiveRequested(
+    SessionCheckActiveRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    emit(const SessionLoading(message: 'Checking active session...'));
+    try {
+      final session = await sessionRepository.getActiveSession();
+      if (session != null && session.isActive) {
+        emit(SessionActive(session));
+      } else {
+        emit(const SessionInactive());
+      }
+    } catch (e) {
+      emit(SessionError(e.toString()));
+    }
+  }
+
+  Future<void> _onStartRequested(
+    SessionStartRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    emit(const SessionLoading(message: 'Starting shopping session...'));
+    try {
+      final session = await sessionRepository.startSession(storeId: event.storeId);
+      emit(SessionActive(session));
+    } catch (e) {
+      emit(SessionError('Failed to start session: ${e.toString()}'));
+    }
+  }
+
+  Future<void> _onCancelRequested(
+    SessionCancelRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    emit(const SessionLoading(message: 'Cancelling shopping session...'));
+    try {
+      final cancelled = await sessionRepository.cancelSession(
+        event.sessionId,
+        reason: event.reason,
+      );
+      emit(SessionInactive(message: 'Session ${cancelled.sessionId} cancelled.'));
+    } catch (e) {
+      emit(SessionError('Failed to cancel session: ${e.toString()}'));
+    }
+  }
+
+  void _onSessionUpdated(
+    SessionUpdated event,
+    Emitter<SessionState> emit,
+  ) {
+    if (event.session.isActive) {
+      emit(SessionActive(event.session));
+    } else {
+      emit(const SessionInactive());
+    }
+  }
+}
