@@ -338,7 +338,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Mobile Wallet Direct Debit Endpoints
 - **Description**: Initiate wallet charge request via backend merchant API; handle asynchronous IPN webhook callback; transition session to `PAID`.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-028
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
+- **Acceptance Criteria**: Implemented `POST /api/v1/payments/online/initiate`, `POST /api/v1/payments/online/webhook` (IPN callback), and `GET /api/v1/payments/status/:transaction_id`; requires JWT authentication and CUSTOMER role for initiation; enforces session ownership isolation (403), active session freeze check (400 CART_NOT_FROZEN per BR-03), non-empty cart check (400 CART_EMPTY), already-paid rejection (400 SESSION_ALREADY_PAID), and Pakistani mobile number validation (`03XXXXXXXXX`); generates unique transaction references (`TXN-JC-...` / `TXN-EP-...`) and cryptographic HMAC-SHA256 integrity signatures; persists transactions in `/transactions` and updates session with payment intent; verifies IPN webhook signatures against shared integrity secret (401 INVALID_SIGNATURE on tampering); atomically transitions session status to `PAID` with `payment_method`, `paid_at`, `transaction_id`, and `gateway_ref`; records `PAYMENT_INITIATED`, `PAYMENT_SUCCESS`, and `PAYMENT_FAILED` audit logs in `/audit_logs`; enforces idempotent duplicate webhook handling; verified via 13 automated tests in `tests/payment.test.js` and all 16 backend test suites passing.
 
 #### SG-032: Payment Gateway Simulation Adapter
 - **Epic**: EPIC-10

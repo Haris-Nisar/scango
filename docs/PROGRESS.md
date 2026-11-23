@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 55.6% (Application Codebase: 30/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 33%) |
+| Overall Completion       : 57.4% (Application Codebase: 31/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 66.7%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 10 (EPIC-10: Online Payment Gateways)                          |
@@ -42,7 +42,7 @@
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Complete | Passed (Viewfinder, Reticle, Keypad & Add Modal) | Completed | 100% |
 | **Shopping Cart & Total Calculation** | Complete | Complete | Passed (Add, Steppers, Confirmation, Review & Clear Cart) | Completed | 100% |
 | **Checkout & Cart Freeze Engine** | Complete | Complete | Passed (Cart Freeze API & Pre-Payment Bill Slip UI) | Completed | 100% |
-| **Online Payment (JazzCash/EasyPaisa)** | Complete | In Progress | Passed (Payment Method Chooser UI) | In Progress | 33% |
+| **Online Payment (JazzCash/EasyPaisa)** | Complete | In Progress | Passed (Payment Chooser UI & Wallet API/Webhooks) | In Progress | 66.7% |
 | **Cash Checkout & OTP Verification** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cryptographic QR Receipt Service** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cashier Workstation Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -111,9 +111,10 @@
 
 - **Sprint 10 (EPIC-10: Online Payment Gateways - IN PROGRESS)**:
   - **SG-030 Completed**: Built Payment Method Chooser in Flutter (`PaymentMethodScreen` matching Screen CUST-16 `Payment Method.png`, `Payment Method-1.png` to `-5.png`). Implemented header with 100% encrypted & secure checkout badge, active session metadata banner (`SE-XXXXXX-AU` and PKR total due), Saved Payment Method card (JazzCash `0322 •••• 141` default wallet), interactive radio-selection list for 5 channels (Saved JazzCash, Credit/Debit Card, EasyPaisa Mobile Account, HBL / 1Link Direct, and Cash at Counter), channel-specific contextual input forms with validation (wallet phone numbers, card details with CVV and expiry, bank account reference, Cash OTP counter instructions), Order Summary breakdown card calculating Subtotal, 18% FBR GST, free gateway fee, and PKR Total Amount, sticky bottom `[Activate & Pay (PKR {total})]` CTA bar, and connected navigation from `PrePaymentReceiptScreen`. Verified via 10 automated unit and widget tests in `test/payment_method_screen_test.dart` and full Flutter suite (92/92 tests passing, 0 analyzer issues).
+  - **SG-031 Completed**: Implemented JazzCash / EasyPaisa Mobile Wallet Direct Debit Endpoints and IPN Webhooks (`POST /api/v1/payments/online/initiate`, `POST /api/v1/payments/online/webhook`, `GET /api/v1/payments/status/:transaction_id`). Requires JWT authentication and CUSTOMER role; validates customer ownership (403), active session freeze check (400 CART_NOT_FROZEN), empty cart check (400 CART_EMPTY), already-paid rejection (400 SESSION_ALREADY_PAID), and Pakistani mobile number format (`03XXXXXXXXX`); generates unique transaction references (`TXN-JC-...` / `TXN-EP-...`) and HMAC-SHA256 integrity signatures; persists transactions in `/transactions` and updates session with payment intent; validates webhook cryptographic signatures against shared integrity secret (401 INVALID_SIGNATURE on tampering); atomically transitions session status to `PAID` with `payment_method`, `paid_at`, `transaction_id`, and `gateway_ref`; records `PAYMENT_INITIATED`, `PAYMENT_SUCCESS`, and `PAYMENT_FAILED` audit logs in `/audit_logs`; provides idempotent duplicate webhook response without data drift. Verified via 13 automated tests in `tests/payment.test.js` and all 16 backend test suites passing.
 
 ### 4.2 Work in Progress
-- Ready for **SG-031: JazzCash / EasyPaisa API Integration (Backend - Direct debit & IPN webhooks)** (Sprint 10 / EPIC-10: Online Payment Gateways).
+- Ready for **SG-032: Payment Gateway Simulation Adapter (Backend - Mock Payment Gateway for Academic Testing)** (Sprint 10 / EPIC-10: Online Payment Gateways - Final Ticket of Epic).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -166,7 +167,7 @@
 | **SG-028** | EPIC-09 | Server-Side Cart Freeze & Validation Endpoint | P0 | Backend | M | Completed | POST /api/v1/checkout/validate, stock checks, PENDING_PAYMENT lock, BR-03 immutability, CHECKOUT_INIT audit log tested (12/12 tests passed) |
 | **SG-029** | EPIC-09 | Implement Pre-Payment Thermal Bill Slip (`Receipt.png`) | P0 | Flutter | M | Completed | PrePaymentReceiptScreen (CUST-15), thermal slip layout, itemized table, 18% GST math, dual CTAs [Online Pay] & [Hand Cash] tested (11/11 tests passed) |
 | **SG-030** | EPIC-10 | Implement `Payment Method.png` Screen in Flutter | P0 | Flutter | M | Completed | PaymentMethodScreen (CUST-16), saved JazzCash, 5 channels, dynamic input forms, 18% GST math, [Activate & Pay] CTA tested (10/10 tests passed) |
-| **SG-031** | EPIC-10 | JazzCash / EasyPaisa API Integration | P0 | Backend | L | Not Started | Merchant API webhooks |
+| **SG-031** | EPIC-10 | JazzCash / EasyPaisa API Integration | P0 | Backend | L | Completed | Direct debit initiation, IPN webhook, HMAC-SHA256 signature, session transition to PAID & audit logging tested (13/13 tests passed) |
 | **SG-032** | EPIC-10 | Mock Payment Gateway Sandbox Adapter for Testing | P0 | Backend | S | Not Started | For academic demos |
 | **SG-033** | EPIC-11 | Implement `POST /api/v1/payments/cash/request-otp` | P0 | Backend | M | Not Started | 10-min salted OTP |
 | **SG-034** | EPIC-11 | Display Cash OTP & Instructions in Customer App | P0 | Flutter | M | Not Started | 4-digit code display |
