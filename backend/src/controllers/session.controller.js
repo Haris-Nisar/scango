@@ -255,6 +255,73 @@ class SessionController {
       next(error);
     }
   }
+
+  /**
+   * PATCH /api/v1/sessions/:id/items/:barcode
+   * Update item quantity (+1, -1, specific count, or 0 to remove) in active cart
+   */
+  async updateItemQuantity(req, res, next) {
+    try {
+      const { id, barcode } = req.params;
+      const { quantity, delta, notes } = req.body || {};
+      const customerUid = req.user && req.user.uid;
+      const role = req.user && req.user.role;
+
+      if (!customerUid) {
+        return errorResponse(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      }
+
+      if (!id || !barcode) {
+        return errorResponse(
+          res,
+          'Session ID and Barcode path parameters are required.',
+          400,
+          'VALIDATION_FAILED'
+        );
+      }
+
+      try {
+        const result = await sessionService.updateItemQuantity({
+          sessionId: id,
+          customerUid,
+          role,
+          barcode,
+          quantity,
+          delta,
+          notes,
+        });
+
+        return successResponse(res, result, 200);
+      } catch (err) {
+        if (err.code === 'SESSION_NOT_FOUND' || err.code === 'ITEM_NOT_IN_CART') {
+          return errorResponse(res, err.message, 404, err.code);
+        }
+        if (err.code === 'FORBIDDEN') {
+          return errorResponse(res, err.message, 403, err.code);
+        }
+        if (
+          err.code === 'CART_IMMUTABLE' ||
+          err.code === 'INSUFFICIENT_STOCK' ||
+          err.code === 'VALIDATION_FAILED'
+        ) {
+          return errorResponse(res, err.message, 400, err.code, err.details);
+        }
+        throw err;
+      }
+    } catch (error) {
+      logger.error(`updateItemQuantity failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/sessions/:id/items/:barcode
+   * Remove item completely from cart (convenience alias)
+   */
+  async removeItemFromCart(req, res, next) {
+    req.body = { ...(req.body || {}), quantity: 0 };
+    return this.updateItemQuantity(req, res, next);
+  }
 }
 
 module.exports = new SessionController();

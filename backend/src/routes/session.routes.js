@@ -36,6 +36,20 @@ router.post(
   (req, res, next) => sessionController.addItemToCart(req, res, next)
 );
 
+// PATCH /api/v1/sessions/:id/items/:barcode - Modify item quantity in cart (SG-025)
+router.patch(
+  '/:id/items/:barcode',
+  requireRole(['CUSTOMER']),
+  (req, res, next) => sessionController.updateItemQuantity(req, res, next)
+);
+
+// DELETE /api/v1/sessions/:id/items/:barcode - Remove item from cart (SG-025)
+router.delete(
+  '/:id/items/:barcode',
+  requireRole(['CUSTOMER']),
+  (req, res, next) => sessionController.removeItemFromCart(req, res, next)
+);
+
 // POST /api/v1/sessions/:id/cancel - Cancel active/unpaid shopping session
 router.post('/:id/cancel', (req, res, next) => sessionController.cancelSession(req, res, next));
 

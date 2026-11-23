@@ -535,6 +535,164 @@ class SessionService {
   }
 
   /**
+   * Modify quantity of an item in the active session cart or remove it completely
+   *
+   * @param {Object} params
+   * @param {string} params.sessionId - Shopping session ID
+   * @param {string} params.customerUid - Authenticated customer's UID
+   * @param {string} params.role - Authenticated user's role
+   * @param {string} params.barcode - EAN/UPC product barcode
+   * @param {number} [params.quantity] - Explicit target quantity (0 to remove)
+   * @param {number} [params.delta] - Delta change (+1 / -1)
+   * @param {string} [params.notes] - Updated notes
+   * @returns {Promise<Object>} Updated session cart summary
+   */
+  async updateItemQuantity({ sessionId, customerUid, role, barcode, quantity, delta, notes }) {
+    if (!sessionId) {
+      const err = new Error('Session ID is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    if (!barcode || String(barcode).trim() === '') {
+      const err = new Error('Barcode is required.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    const cleanBarcode = String(barcode).trim();
+
+    // 1. Fetch Session Document
+    const session = await this.getSessionById(sessionId);
+    if (!session) {
+      const err = new Error(`No session found matching ID "${sessionId}".`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+
+    // 2. Ownership Validation
+    if (role === 'CUSTOMER' && session.customer_uid !== customerUid) {
+      const err = new Error("Access forbidden: You cannot modify another customer's shopping cart.");
+      err.code = 'FORBIDDEN';
+      err.status = 403;
+      throw err;
+    }
+
+    // 3. State & Immutability Validation (BR-03)
+    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
+      const err = new Error(`Cannot modify cart: Shopping session is not active (current status: ${session.status}).`);
+      err.code = 'CART_IMMUTABLE';
+      err.status = 400;
+      throw err;
+    }
+
+    // 4. Find Item in Session Cart
+    const items = Array.isArray(session.items) ? [...session.items] : [];
+    const itemIndex = items.findIndex((it) => String(it.barcode).trim() === cleanBarcode);
+
+    if (itemIndex === -1) {
+      const err = new Error(`Item with barcode "${cleanBarcode}" was not found in this shopping cart.`);
+      err.code = 'ITEM_NOT_IN_CART';
+      err.status = 404;
+      throw err;
+    }
+
+    const existingItem = items[itemIndex];
+    let newQuantity;
+
+    if (quantity !== undefined && quantity !== null) {
+      const parsedQty = parseInt(quantity, 10);
+      if (isNaN(parsedQty) || parsedQty < 0) {
+        const err = new Error('Quantity must be a non-negative integer (0 to remove).');
+        err.code = 'VALIDATION_FAILED';
+        err.status = 400;
+        throw err;
+      }
+      newQuantity = parsedQty;
+    } else if (delta !== undefined && delta !== null) {
+      const parsedDelta = parseInt(delta, 10);
+      if (isNaN(parsedDelta)) {
+        const err = new Error('Delta must be an integer.');
+        err.code = 'VALIDATION_FAILED';
+        err.status = 400;
+        throw err;
+      }
+      newQuantity = Math.max(0, existingItem.quantity + parsedDelta);
+    } else {
+      const err = new Error('Either quantity or delta must be provided in request body.');
+      err.code = 'VALIDATION_FAILED';
+      err.status = 400;
+      throw err;
+    }
+
+    let action;
+    let modifiedItem = null;
+    const now = new Date().toISOString();
+
+    if (newQuantity === 0) {
+      // Remove item completely from cart
+      items.splice(itemIndex, 1);
+      action = 'REMOVED';
+      logger.info(`Removed item [${cleanBarcode}] from session [${sessionId}]`);
+    } else {
+      // Check stock availability
+      const product = await productService.getProductByBarcode(cleanBarcode);
+      const availableStock = product && typeof product.stock_quantity === 'number' ? product.stock_quantity : 999;
+      if (newQuantity > availableStock) {
+        const err = new Error(`Insufficient stock for "${existingItem.name}". Only ${availableStock} units available.`);
+        err.code = 'INSUFFICIENT_STOCK';
+        err.status = 400;
+        err.details = { available_stock: availableStock, requested_quantity: newQuantity };
+        throw err;
+      }
+
+      const unitPrice = Number(existingItem.unit_price || (product ? product.price : 0));
+      const lineTotal = Math.round(newQuantity * unitPrice * 100) / 100;
+
+      items[itemIndex] = {
+        ...existingItem,
+        quantity: newQuantity,
+        line_total: lineTotal,
+        notes: notes !== undefined ? String(notes).trim() : existingItem.notes,
+        updated_at: now,
+      };
+      modifiedItem = items[itemIndex];
+      action = 'UPDATED';
+      logger.info(`Updated item [${cleanBarcode}] quantity to ${newQuantity} in session [${sessionId}]`);
+    }
+
+    // 5. Recalculate Totals
+    const subtotal = Math.round(items.reduce((sum, it) => sum + Number(it.line_total || 0), 0) * 100) / 100;
+    const taxAmount = Math.round(
+      items.reduce((sum, it) => sum + (Number(it.line_total || 0) * Number(it.tax_rate !== undefined ? it.tax_rate : 0.18)), 0) * 100
+    ) / 100;
+    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+
+    // 6. Update Firestore Document
+    await db.collection('shopping_sessions').doc(sessionId).update({
+      items,
+      subtotal,
+      tax_amount: taxAmount,
+      total_amount: totalAmount,
+      updated_at: now,
+    });
+
+    return {
+      session_id: sessionId,
+      items_count: items.reduce((acc, it) => acc + it.quantity, 0),
+      subtotal,
+      tax_amount: taxAmount,
+      total_amount: totalAmount,
+      action,
+      item: modifiedItem,
+      items,
+    };
+  }
+
+  /**
    * Stop recurring background sweeper task
    */
   stopSweeper() {

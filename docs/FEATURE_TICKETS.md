@@ -282,7 +282,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `PATCH /api/v1/sessions/:id/items/:barcode`
 - **Description**: Handles quantity increments (`+1`), decrements (`-1`), or full removal (`quantity: 0`); recalculates totals.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-024
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `PATCH /api/v1/sessions/:id/items/:barcode` and convenience `DELETE /api/v1/sessions/:id/items/:barcode`; enforces customer session ownership (403); validates item presence in cart (404 ITEM_NOT_IN_CART); supports delta changes (`+1`, `-1`), absolute quantity updates, and removal on `quantity: 0`; checks inventory stock limits (400 INSUFFICIENT_STOCK); enforces Cart Immutability on non-ACTIVE / locked sessions (400 CART_IMMUTABLE per BR-03); recalculates subtotal, 18% FBR GST, and total amount server-side; verified via 12 automated test cases in `tests/sessionCartUpdate.test.js`.
 
 #### SG-026: Add to Cart & Session Item View (Flutter)
 - **Epic**: EPIC-08
