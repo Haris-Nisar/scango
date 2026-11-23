@@ -7,6 +7,20 @@ const { successResponse } = require('../utils/apiResponse');
  */
 class CashierController {
   /**
+   * GET /api/v1/cashier/lookup/:query
+   * Look up shopping session by Session ID, Cashier ID, or reference
+   */
+  async lookupSession(req, res, next) {
+    try {
+      const { query } = req.params;
+      const session = await cashierService.lookupSession(query);
+      return successResponse(res, { session }, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * POST /api/v1/cashier/verify-payment
    * Cashier verifies session ID, OTP code, and confirms physical cash received
    */

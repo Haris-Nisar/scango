@@ -10,6 +10,14 @@ const { requireRole } = require('../middlewares/role.middleware');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.4
  */
 
+// GET /api/v1/cashier/lookup/:query - Lookup session by ID or format (SG-038)
+router.get(
+  '/lookup/:query',
+  verifyAuth,
+  requireRole(['CASHIER', 'STORE_MANAGER']),
+  (req, res, next) => cashierController.lookupSession(req, res, next)
+);
+
 // POST /api/v1/cashier/verify-payment - Confirm cash payment with OTP (SG-035)
 router.post(
   '/verify-payment',

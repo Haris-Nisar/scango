@@ -524,6 +524,78 @@ async function runTests() {
     assert(resManager.body.data.status === 'PAID', 'Returns status PAID for manager verification');
     assert(resManager.body.data.verified_by === tokenManager, 'Records manager UID as verified_by');
 
+    // =================================================================
+    // SECTION 6: Cashier Session Lookup API (SG-038)
+    // =================================================================
+    console.log('\n--- SECTION 6: Cashier Session Lookup API (SG-038) ---');
+
+    // 1. Rejects unauthenticated lookup
+    const resLookupNoAuth = await makeRequest('GET', `/cashier/lookup/${managerSessionId}`);
+    assert(resLookupNoAuth.status === 401, 'Rejects unauthenticated lookup with 401');
+
+    // 2. Customer role is rejected by RBAC
+    const resLookupCustRole = await makeRequest(
+      'GET',
+      `/cashier/lookup/${managerSessionId}`,
+      null,
+      { Authorization: `Bearer ${tokenCustomer}` }
+    );
+    assert(resLookupCustRole.status === 403, 'Rejects customer role with 403 FORBIDDEN');
+
+    // 3. Cashier can lookup by full session ID
+    const resLookupFull = await makeRequest(
+      'GET',
+      `/cashier/lookup/${managerSessionId}`,
+      null,
+      { Authorization: `Bearer ${tokenCashier}` }
+    );
+    assert(resLookupFull.status === 200, 'Cashier can lookup by full Session ID');
+    assert(resLookupFull.body.data.session.session_id === managerSessionId, 'Lookup returns correct session data');
+
+    // 4. Lookup by 233689-SE format
+    const sampleId = 'SE-233689-AU';
+    await db.collection('shopping_sessions').doc(sampleId).set({
+      session_id: sampleId,
+      customer_uid: 'cust_lookup_test_1',
+      customer_name: 'Haris Khan',
+      status: SESSION_STATUS.PENDING_PAYMENT,
+      is_locked: true,
+      total_amount: 2530.00,
+      items: [
+        { barcode: '8964000100117', name: 'Tapal Danedar Tea 400g', quantity: 2, total_price: 2530.00 },
+      ],
+      created_at: new Date().toISOString(),
+    });
+
+    const resLookupFormatted = await makeRequest(
+      'GET',
+      '/cashier/lookup/233689-SE',
+      null,
+      { Authorization: `Bearer ${tokenCashier}` }
+    );
+    assert(resLookupFormatted.status === 200, 'Cashier can lookup by 233689-SE format');
+    assert(resLookupFormatted.body.data.session.session_id === sampleId, 'Returns matched session for 233689-SE');
+
+    // 5. Lookup by 6-digit numeric portion (233689)
+    const resLookupNumeric = await makeRequest(
+      'GET',
+      '/cashier/lookup/233689',
+      null,
+      { Authorization: `Bearer ${tokenCashier}` }
+    );
+    assert(resLookupNumeric.status === 200, 'Cashier can lookup by 6-digit number');
+    assert(resLookupNumeric.body.data.session.session_id === sampleId, 'Returns matched session for 6-digit number');
+
+    // 6. 404 for unknown session query
+    const resLookupNotFound = await makeRequest(
+      'GET',
+      '/cashier/lookup/NON_EXISTENT_999',
+      null,
+      { Authorization: `Bearer ${tokenCashier}` }
+    );
+    assert(resLookupNotFound.status === 404, 'Returns 404 for unknown session query');
+    assert(resLookupNotFound.body.error && resLookupNotFound.body.error.code === 'SESSION_NOT_FOUND', 'Returns SESSION_NOT_FOUND error code');
+
   } catch (err) {
     console.error('Fatal error during test run:', err);
     failed++;

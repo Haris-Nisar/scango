@@ -406,7 +406,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Build Cashier Session ID / OTP Search Screen
 - **Description**: Responsive tablet/desktop form allowing cashier to input Session ID and retrieve cart credentials.
 - **Priority**: P0 | **Component**: Flutter / Web | **Dependencies**: SG-003, SG-010
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-039: Cashier Confirmation & Success Views
 - **Epic**: EPIC-13

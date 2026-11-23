@@ -15,6 +15,77 @@ class CashierService {
   }
 
   /**
+   * Looks up a shopping session for cashier verification (SG-038)
+   * Supports:
+   * 1. Direct session ID (SE-XXXXXX-AU)
+   * 2. Cashier reference format (XXXXXX-SE)
+   * 3. 6-digit numeric portion (XXXXXX)
+   * 4. Receipt number
+   * 
+   * @param {string} query - Identifier or search query entered by cashier
+   * @returns {Promise<Object>} Found session details
+   */
+  async lookupSession(query) {
+    if (!query) {
+      const err = new Error('Session ID or search query is required');
+      err.code = 'VALIDATION_FAILED';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanQuery = String(query).trim();
+
+    // 1. Direct match on shopping_sessions doc ID
+    let doc = await db.collection('shopping_sessions').doc(cleanQuery).get();
+    if (doc.exists) {
+      return doc.data();
+    }
+
+    // 2. Format normalizations
+    // If format is XXXXXX-SE -> SE-XXXXXX-AU
+    if (/^[A-Za-z0-9]+-SE$/i.test(cleanQuery)) {
+      const prefix = cleanQuery.split('-')[0];
+      const normalizedId = `SE-${prefix}-AU`;
+      doc = await db.collection('shopping_sessions').doc(normalizedId).get();
+      if (doc.exists) {
+        return doc.data();
+      }
+    }
+
+    // If format is 6 digits -> SE-XXXXXX-AU
+    if (/^\d{6}$/.test(cleanQuery)) {
+      const normalizedId = `SE-${cleanQuery}-AU`;
+      doc = await db.collection('shopping_sessions').doc(normalizedId).get();
+      if (doc.exists) {
+        return doc.data();
+      }
+    }
+
+    // 3. Search by receipt_no
+    const receiptQuery = await db.collection('shopping_sessions')
+      .where('receipt.receipt_no', '==', cleanQuery)
+      .limit(1)
+      .get();
+    if (!receiptQuery.empty) {
+      return receiptQuery.docs[0].data();
+    }
+
+    // 4. Exact field search by session_id
+    const snapshot = await db.collection('shopping_sessions')
+      .where('session_id', '==', cleanQuery)
+      .limit(1)
+      .get();
+    if (!snapshot.empty) {
+      return snapshot.docs[0].data();
+    }
+
+    const err = new Error(`No shopping session found matching "${cleanQuery}"`);
+    err.code = 'SESSION_NOT_FOUND';
+    err.statusCode = 404;
+    throw err;
+  }
+
+  /**
    * Verifies Cash OTP submitted at cashier counter and confirms settlement
    * Transitions session status to PAID and logs immutable audit entry
    * 
