@@ -218,7 +218,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/sessions/start`
 - **Description**: Validates that customer has no existing active session; creates new document in `shopping_sessions` with ID format `SE-XXXXXX-AU` and status `ACTIVE`.
 - **Priority**: P0 | **Component**: Backend / Database | **Dependencies**: SG-009
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 - **Acceptance Criteria**: Successfully returns 201 with generated session document. Rejects second session with 409 Conflict.
 
 #### SG-019: Session Lifecycle & Inactivity Sweeper
