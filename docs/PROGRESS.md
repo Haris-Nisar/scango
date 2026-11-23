@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 61.1% (Application Codebase: 33/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 33.3%) |
+| Overall Completion       : 63.0% (Application Codebase: 34/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 66.7%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 11 (EPIC-11: Cash OTP Verification Workflow)                   |
@@ -43,7 +43,7 @@
 | **Shopping Cart & Total Calculation** | Complete | Complete | Passed (Add, Steppers, Confirmation, Review & Clear Cart) | Completed | 100% |
 | **Checkout & Cart Freeze Engine** | Complete | Complete | Passed (Cart Freeze API & Pre-Payment Bill Slip UI) | Completed | 100% |
 | **Online Payment (JazzCash/EasyPaisa)** | Complete | Complete | Passed (Payment Chooser UI, Wallet API & Sandbox Adapter) | Completed | 100% |
-| **Cash Checkout & OTP Verification** | Complete | In Progress | Passed (Cash OTP Backend Generation) | In Progress | 33.3% |
+| **Cash Checkout & OTP Verification** | Complete | In Progress | Passed (Cash OTP Backend Generation & Flutter Checkout Screen) | In Progress | 66.7% |
 | **Cryptographic QR Receipt Service** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cashier Workstation Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Gate Guard Verification Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -116,9 +116,10 @@
 
 - **Sprint 11 (EPIC-11: Cash OTP Verification Workflow - IN PROGRESS)**:
   - **SG-033 Completed**: Implemented Cash OTP Generation Backend Endpoint (`POST /api/v1/payments/cash/request-otp`). Requires JWT authentication and CUSTOMER role; validates customer session ownership (403 FORBIDDEN_SESSION_ACCESS), session state boundaries rejecting paid sessions (400 SESSION_ALREADY_PAID) and unfrozen carts (400 CART_NOT_FROZEN per BR-03), and empty cart check (400 CART_EMPTY); generates 4-digit cryptographically pseudo-random numeric code (`crypto.randomInt(1000, 10000)`), computes salted SHA-256 hash using `CASH_OTP_SALT`, and stores hash with 10-minute expiration (`expires_at = Now + 10m`, `expires_in_seconds = 600`), attempt tracking (`attempts: 0`, `max_attempts: 3`), and `payment_method_selected: 'CASH'` in Firestore `shopping_sessions`; strictly omits raw plaintext OTP from persistent database and server logs; records `CASH_OTP_GENERATED` audit log in `/audit_logs`; supports client regeneration. Verified via 28 automated integration tests in `tests/cashOtp.test.js` and all 18 backend test suites passing.
+  - **SG-034 Completed**: Built Customer Cash Checkout Screen in Flutter (`CashCheckoutScreen` in `frontend/lib/features/payment/presentation/screens/cash_checkout_screen.dart`), domain model `CashOtpModel`, and `PaymentRepository` (`DefaultPaymentRepository`). Displays Happy Mart store banner, active session ID (`SE-XXXXXX-AU`), total cash payable in PKR, hero 4-digit Cash OTP in separated numeric digit boxes, real-time 10-minute countdown timer (`MM:SS`) with dynamic alert color transitions (Green/Navy -> Amber -> Red when expired), step-by-step cashier counter instructions, action buttons (`[I Have Handed Cash to Cashier]`, `[Regenerate Code]`, `[Change Payment Method]`), and expired state alert with regenerate button. Wired navigation from `PrePaymentReceiptScreen` (`[Hand Cash]`) and `PaymentMethodScreen` (`PaymentChannel.cashAtCounter`). Verified via 8 automated tests in `test/cash_checkout_screen_test.dart` and 100/100 Flutter tests passing with zero analyzer warnings.
 
 ### 4.2 Work in Progress
-- Ready for **SG-034: Customer Cash Checkout Screen (Flutter - Display Cash OTP & Instructions)** (Sprint 11 / EPIC-11: Cash OTP Verification Workflow).
+- Ready for **SG-035: Cashier OTP Verification Endpoint (`POST /api/v1/cashier/verify-payment`)** (Sprint 11 / EPIC-11: Cash OTP Verification Workflow - Final Ticket of Epic).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -174,7 +175,7 @@
 | **SG-031** | EPIC-10 | JazzCash / EasyPaisa API Integration | P0 | Backend | L | Completed | Direct debit initiation, IPN webhook, HMAC-SHA256 signature, session transition to PAID & audit logging tested (13/13 tests passed) |
 | **SG-032** | EPIC-10 | Mock Payment Gateway Sandbox Adapter for Testing | P0 | Backend | S | Completed | Deterministic sandbox adapter, magic test numbers, simulate-callback & instant-pay endpoints tested (20/20 tests passed) |
 | **SG-033** | EPIC-11 | Implement `POST /api/v1/payments/cash/request-otp` | P0 | Backend | M | Completed | 10-min salted SHA-256 OTP code, attempts tracking, audit logs tested (28/28 tests passed) |
-| **SG-034** | EPIC-11 | Display Cash OTP & Instructions in Customer App | P0 | Flutter | M | Not Started | 4-digit code display |
+| **SG-034** | EPIC-11 | Display Cash OTP & Instructions in Customer App | P0 | Flutter | M | Completed | CashCheckoutScreen, CashOtpModel, 4-digit hero boxes, countdown timer & cashier instructions tested (8/8 tests passed) |
 | **SG-035** | EPIC-11 | Implement `POST /api/v1/cashier/verify-payment` | P0 | Backend | M | Not Started | Cashier confirmation |
 | **SG-036** | EPIC-12 | Server-Side HMAC-SHA256 Receipt Signing Service | P0 | Backend | M | Not Started | Cryptographic QR signer |
 | **SG-037** | EPIC-12 | Render Digital Vector QR Receipt (`qr_flutter`) | P0 | Flutter | M | Not Started | Customer exit receipt |

@@ -5,6 +5,7 @@ import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/payment_method_option.dart';
+import 'cash_checkout_screen.dart';
 
 /// Screen CUST-16: Payment Selection Screen
 /// Reference: UI/Mobile/Payment Method.png & FRONTEND_SPEC.md
@@ -694,12 +695,17 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   }
 
   void _showDefaultPaymentSuccessDialog(PaymentChannel channel, Map<String, dynamic> data) {
-    final title = channel == PaymentChannel.cashAtCounter
-        ? 'Cash Payment Request'
-        : 'Payment Initiated';
-    final desc = channel == PaymentChannel.cashAtCounter
-        ? 'Proceeding to cash counter verification for session ${widget.session.sessionId}.'
-        : 'Initiated payment of PKR ${widget.session.totalAmount.toStringAsFixed(0)} via ${_getChannelDisplayName(channel)}.';
+    if (channel == PaymentChannel.cashAtCounter) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CashCheckoutScreen(session: widget.session),
+        ),
+      );
+      return;
+    }
+
+    final title = 'Payment Initiated';
+    final desc = 'Initiated payment of PKR ${widget.session.totalAmount.toStringAsFixed(0)} via ${_getChannelDisplayName(channel)}.';
 
     showDialog(
       context: context,

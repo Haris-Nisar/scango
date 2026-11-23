@@ -4,6 +4,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../payment/presentation/screens/payment_method_screen.dart';
+import '../../../payment/presentation/screens/cash_checkout_screen.dart';
 import '../../data/models/session_model.dart';
 
 /// Screen CUST-15: Pre-Payment Thermal Bill Slip View
@@ -540,15 +541,27 @@ class PrePaymentReceiptScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Understood', style: TextStyle(color: AppColors.primaryNavy)),
+          ),
           ElevatedButton(
+            key: const Key('proceed_to_cash_otp_button'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryNavy,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
               ),
             ),
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Understood', style: TextStyle(color: Colors.white)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CashCheckoutScreen(session: session),
+                ),
+              );
+            },
+            child: const Text('Proceed to Cash OTP', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

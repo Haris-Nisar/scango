@@ -366,7 +366,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Display Cash OTP and Instructions
 - **Description**: Shows large 4-digit OTP, countdown timer (10:00 -> 00:00), total cash payable, and instruction to proceed to cashier.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-033
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Built `CashCheckoutScreen` (`frontend/lib/features/payment/presentation/screens/cash_checkout_screen.dart`), domain model `CashOtpModel`, and `PaymentRepository` (`DefaultPaymentRepository`); renders header with Happy Mart store branding and session ID (`SE-XXXXXX-AU`), total cash payable in PKR, hero 4-digit Cash OTP in separated numeric digit boxes, real-time 10-minute countdown timer (`MM:SS`) with dynamic alert color transitions (Green/Navy -> Amber -> Red when expired), step-by-step fast-track cashier counter instructions, action buttons (`[I Have Handed Cash to Cashier]`, `[Regenerate Code]`, `[Change Payment Method]`), and expired state alert with regenerate button; wired navigation from `PrePaymentReceiptScreen` (`[Hand Cash]`) and `PaymentMethodScreen` (`PaymentChannel.cashAtCounter`); verified via 8 automated tests in `test/cash_checkout_screen_test.dart` and 100/100 Flutter tests passing with zero analyzer warnings.
 
 #### SG-035: Cashier OTP Verification Endpoint
 - **Epic**: EPIC-11
