@@ -310,7 +310,8 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/checkout/validate`
 - **Description**: Validates stock availability for all cart items, freezes prices, transitions session to `PENDING_PAYMENT`.
 - **Priority**: P0 | **Component**: Backend | **Dependencies**: SG-025
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
+- **Acceptance Criteria**: Implemented `POST /api/v1/checkout/validate` requiring JWT authentication and CUSTOMER role; validates customer session ownership (403); rejects empty carts (400 CART_EMPTY); verifies live inventory stock counts for all items (400 INSUFFICIENT_STOCK) and excludes inactive items (400 PRODUCT_INACTIVE); refreshes authoritative pricing from `products` catalog and recalculates 18% FBR GST; freezes cart prices and atomically updates session to `PENDING_PAYMENT` with `is_locked: true` and `frozen_at` timestamp; enforces BR-03 Cart Immutability on frozen sessions (rejecting subsequent additions, updates, and removals); persists `CHECKOUT_INIT` audit log in `/audit_logs`; provides idempotent response on repeated checkout validation; verified via 12 automated test cases in `tests/checkoutValidate.test.js` and all 15 backend test suites passing.
 
 #### SG-029: Pre-Payment Thermal Bill Slip View (Flutter)
 - **Epic**: EPIC-09

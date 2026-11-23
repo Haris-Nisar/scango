@@ -8,7 +8,7 @@
     "dev": "nodemon server.js",
     "seed:staff": "node scripts/seedStaff.js",
     "seed:products": "node scripts/seedProducts.js",
-    "test": "node tests/health.test.js && node tests/firebase.test.js && node tests/auth.test.js && node tests/seedStaff.test.js && node tests/authMiddleware.test.js && node tests/roleMiddleware.test.js && node tests/firestoreRules.test.js && node tests/seedProducts.test.js && node tests/product.test.js && node tests/productSearch.test.js && node tests/sessionStart.test.js && node tests/sessionLifecycle.test.js && node tests/sessionCart.test.js && node tests/sessionCartUpdate.test.js"
+    "test": "node tests/health.test.js && node tests/firebase.test.js && node tests/auth.test.js && node tests/seedStaff.test.js && node tests/authMiddleware.test.js && node tests/roleMiddleware.test.js && node tests/firestoreRules.test.js && node tests/seedProducts.test.js && node tests/product.test.js && node tests/productSearch.test.js && node tests/sessionStart.test.js && node tests/sessionLifecycle.test.js && node tests/sessionCart.test.js && node tests/sessionCartUpdate.test.js && node tests/checkoutValidate.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 50.0% (Application Codebase: 27/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout Next) |
+| Overall Completion       : 51.9% (Application Codebase: 28/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 50%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 9 (EPIC-09: Checkout Engine & Validation)                      |
@@ -41,7 +41,7 @@
 | **Shopping Session Controller** | Complete | Complete | Passed (Start, Sweeper & Flutter UI) | Completed | 100% |
 | **Barcode Scanning Engine (Camera/Keypad)**| Complete | Complete | Passed (Viewfinder, Reticle, Keypad & Add Modal) | Completed | 100% |
 | **Shopping Cart & Total Calculation** | Complete | Complete | Passed (Add, Steppers, Confirmation, Review & Clear Cart) | Completed | 100% |
-| **Checkout & Cart Freeze Engine** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Checkout & Cart Freeze Engine** | Complete | In Progress | Passed (Cart Freeze & Validation API) | In Progress | 50% |
 | **Online Payment (JazzCash/EasyPaisa)** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cash Checkout & OTP Verification** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Cryptographic QR Receipt Service** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -105,8 +105,11 @@
   - **SG-026 Completed**: Built Add to Cart Confirmation Dialog & Session Cart View in Flutter (`Cart.png`, `Add to Cart.png`, `Cart with item.png` CUST-10, CUST-11, CUST-12). Extended `SessionItemModel` with category, notes, tax rate, unit, and line total parsing. Updated `SessionRepository` and `DefaultSessionRepository` with `addItemToCart` and `updateItemQuantity` supporting real HTTP requests and high-fidelity fallback. Added `SessionAddItemRequested` and `SessionUpdateItemQuantityRequested` events to `SessionBloc`. Created `AddToCartConfirmationDialog` matching Screen CUST-11 (`Add to Cart.png`) with animated scale entry, centered navy checkmark badge, formatted item subtitle, and auto-dismiss timer. Enhanced `SessionScreen` to render live Cart Summary Card matching Screen CUST-12 (`Cart with item.png`) with item count badge, subtotal, 18% FBR GST tax, total amount in PKR, and `[View Cart (N)]` primary action button. Verified via automated unit and widget test suite `test/session_cart_view_test.dart` (5/5 tests passed) and full Flutter test suite (62/62 tests passing, 0 analyzer issues).
   - **SG-027 Completed**: Built Shopping Cart Review & Clear Cart in Flutter (`Checkout.png`, `Checkout-1.png` to `-4.png` Screen CUST-13). Added backend `DELETE /api/v1/sessions/:id/items` and service method `clearCart()` to empty items and zero totals while preserving session lifecycle boundaries (verified via backend Test 13 in `tests/sessionCartUpdate.test.js`); extended `SessionRepository` with `clearCart`, added `SessionClearCartRequested` to `SessionBloc`, and implemented `CartReviewScreen` matching Screen CUST-13 (`Checkout.png`) featuring product thumbnail cards, bold titles, unit prices, quantity stepper controls (`[-] [qty] [+]`), item removal `(X)` icon with confirmation dialog, order summary card with 18% FBR GST computation, `[Clear Cart]` action with confirmation alert, `[End Session]` action with cancellation prompt, empty cart view with scan trigger, and sticky bottom bar with `[Checkout (PKR {total})]` CTA. Verified via 9 automated tests in `test/cart_review_screen_test.dart` and full Flutter suite (71/71 tests passing, 0 analyzer issues). **EPIC-08 is 100% Complete.**
 
+- **Sprint 9 (EPIC-09: Checkout Engine & Validation - IN PROGRESS)**:
+  - **SG-028 Completed**: Implemented Server-Side Cart Freeze & Validation Endpoint (`POST /api/v1/checkout/validate`). Configured JWT token verification and CUSTOMER role restriction. Validated customer session ownership (403 FORBIDDEN), rejected empty cart checkouts (400 CART_EMPTY), verified live warehouse inventory stock levels for all cart items (400 INSUFFICIENT_STOCK with details), and excluded discontinued/inactive items (400 PRODUCT_INACTIVE). Refreshed authoritative pricing from `products` catalog, recalculated 18% FBR GST tax, and atomically locked session document in Cloud Firestore with `status: 'PENDING_PAYMENT'`, `is_locked: true`, and `frozen_at` timestamp. Enforced BR-03 Cart Immutability strictly preventing additions, quantity adjustments, and removals on frozen sessions. Persisted `CHECKOUT_INIT` audit log in `/audit_logs` and ensured idempotent re-validation. Verified via automated test suite `tests/checkoutValidate.test.js` (12/12 tests passed) and full backend suite (15/15 test suites passing).
+
 ### 4.2 Work in Progress
-- Ready for **SG-028: Server-Side Cart Freeze & Validation Endpoint** (Sprint 9 / EPIC-09: Checkout Engine & Validation - `POST /api/v1/checkout/validate`).
+- Ready for **SG-029: Pre-Payment Thermal Bill Slip View (Flutter - `Receipt.png` CUST-15)** (Sprint 9 / EPIC-09: Checkout Engine & Validation - Final Ticket of Epic).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -156,7 +159,7 @@
 | **SG-025** | EPIC-08 | Implement `PATCH /api/v1/sessions/:id/items/:barcode` | P0 | Backend | M | Completed | Quantity steppers (+1, -1), absolute count, removal on 0 & DELETE alias tested (12/12 tests passed) |
 | **SG-026** | EPIC-08 | Implement `Cart.png`, `Add to Cart.png`, & Item Summary | P0 | Flutter | L | Completed | AddToCartConfirmationDialog (CUST-11), Cart Summary Card (CUST-12), SessionItemModel & BLoC tested (5/5 tests passed) |
 | **SG-027** | EPIC-08 | Implement `Checkout.png` Basket Screen | P0 | Flutter | L | Completed | CartReviewScreen (CUST-13), steppers, clear cart, item delete, DELETE /sessions/:id/items backend route tested (9/9 tests passed) |
-| **SG-028** | EPIC-09 | Server-Side Cart Freeze & Validation Endpoint | P0 | Backend | M | Not Started | Locks session prices |
+| **SG-028** | EPIC-09 | Server-Side Cart Freeze & Validation Endpoint | P0 | Backend | M | Completed | POST /api/v1/checkout/validate, stock checks, PENDING_PAYMENT lock, BR-03 immutability, CHECKOUT_INIT audit log tested (12/12 tests passed) |
 | **SG-029** | EPIC-09 | Implement Pre-Payment Thermal Bill Slip (`Receipt.png`) | P0 | Flutter | M | Not Started | Pre-payment summary |
 | **SG-030** | EPIC-10 | Implement `Payment Method.png` Screen in Flutter | P0 | Flutter | M | Not Started | Dual pathway chooser |
 | **SG-031** | EPIC-10 | JazzCash / EasyPaisa API Integration | P0 | Backend | L | Not Started | Merchant API webhooks |
