@@ -542,7 +542,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Deploy Cashier, Guard, and Manager Web Builds
 - **Description**: Compile Flutter Web builds and host on Firebase Hosting with custom domain routing.
 - **Priority**: P1 | **Component**: DevOps | **Dependencies**: SG-038, SG-040, SG-046
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 ---
 

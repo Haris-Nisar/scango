@@ -7,6 +7,7 @@ import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/auth/presentation/screens/staff_portal_dialog.dart';
 import 'features/catalog/data/repositories/product_repository.dart';
 import 'features/navigation/presentation/screens/main_navigation_shell.dart';
 
@@ -131,11 +132,9 @@ class WelcomeScreen extends StatelessWidget {
                 backgroundColor: AppColors.textWhite,
                 textColor: AppColors.textWhite,
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Staff portal will be linked in SG-008 & SG-048'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
+                  showDialog(
+                    context: context,
+                    builder: (_) => const StaffPortalDialog(),
                   );
                 },
               ),

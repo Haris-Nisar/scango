@@ -1,4 +1,4 @@
-name: Scan&Go CI Pipeline
+name: Scan&Go CI/CD Pipeline
 
 on:
   push:
@@ -23,9 +23,9 @@ jobs:
 
       - name: Install Backend Dependencies
         working-directory: backend
-        run: npm install
+        run: npm ci
 
-      - name: Run Backend Health & Firebase Tests
+      - name: Run Backend Integration & Load Test Suite
         working-directory: backend
         run: npm test
 
@@ -48,8 +48,41 @@ jobs:
 
       - name: Run Flutter Static Analysis
         working-directory: frontend
-        run: flutter analyze
+        run: flutter analyze --no-pub
 
-      - name: Run Flutter Widget & Theme Tests
+      - name: Run Flutter Widget & Component Tests
         working-directory: frontend
         run: flutter test
+
+  deploy-web:
+    name: Build & Deploy Staff Web Terminals
+    needs: [backend-ci, frontend-ci]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Build Flutter Web Bundle
+        working-directory: frontend
+        run: |
+          flutter pub get
+          flutter build web --release --base-href /
+          mkdir -p build/web/cashier build/web/guard build/web/manager
+          cp -r build/web/* build/web/cashier/ 2>/dev/null || true
+          cp -r build/web/* build/web/guard/ 2>/dev/null || true
+          cp -r build/web/* build/web/manager/ 2>/dev/null || true
+
+      - name: Deploy to Firebase Hosting (Multi-Target)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_SCANGO }}'
+          projectId: scango-fyp-prod
+          channelId: live
