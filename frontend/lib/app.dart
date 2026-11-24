@@ -93,7 +93,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               const Text(
-                'HAPPY MART',
+                'SCAN&GO',
                 style: TextStyle(
                   color: AppColors.textWhite,
                   fontSize: 28,

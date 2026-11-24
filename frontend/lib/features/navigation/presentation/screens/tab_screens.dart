@@ -19,7 +19,7 @@ class MessagesTabScreen extends StatelessWidget {
       },
       {
         'title': 'Queue-Free Shopping Live',
-        'body': 'Self-checkout lanes are now open at Happy Mart Islamabad Sector F-7.',
+        'body': 'Self-checkout lanes are now open at Scan&Go Islamabad Sector F-7.',
         'time': '2 hours ago',
         'icon': Icons.bolt_rounded,
         'unread': true,

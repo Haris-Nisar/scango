@@ -247,7 +247,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             const Text(
-              'Thank you for shopping at Happy Mart!',
+              'Thank you for shopping with Scan&Go!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 10.5,
@@ -280,7 +280,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'HAPPY MART',
+          'SCAN&GO',
           style: TextStyle(
             fontSize: 18.0,
             fontWeight: FontWeight.w900,

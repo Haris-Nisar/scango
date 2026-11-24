@@ -62,7 +62,7 @@ class ReceiptDetailDialog extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'HAPPY MART',
+                            'SCAN&GO',
                             style: TextStyle(
                               fontSize: 16.0,
                               fontWeight: FontWeight.bold,

@@ -34,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   static final List<ReceiptModel> defaultReceipts = [
     ReceiptModel(
       sessionId: 'SE-233689-AU',
-      storeName: 'Happy Mart - Sector F-7, Islamabad',
+      storeName: 'Scan&Go - Sector F-7, Islamabad',
       itemsCount: 4,
       subtotal: 2076.0,
       gst: 374.0,
@@ -50,7 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     ),
     ReceiptModel(
       sessionId: 'SE-198421-AU',
-      storeName: 'Happy Mart - Sector F-7, Islamabad',
+      storeName: 'Scan&Go - Sector F-7, Islamabad',
       itemsCount: 2,
       subtotal: 356.0,
       gst: 64.0,
@@ -64,7 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     ),
     ReceiptModel(
       sessionId: 'SE-142890-AU',
-      storeName: 'Happy Mart - Blue Area, Islamabad',
+      storeName: 'Scan&Go - Blue Area, Islamabad',
       itemsCount: 5,
       subtotal: 3297.0,
       gst: 593.0,
@@ -299,7 +299,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 const Divider(height: 24, thickness: 1, color: AppColors.borderLight),
                 _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', user.phone ?? '+92 300 0000000'),
                 const SizedBox(height: 8),
-                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Happy Mart - Sector F-7, Islamabad'),
+                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Scan&Go - Sector F-7, Islamabad'),
               ],
             ),
           ),

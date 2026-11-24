@@ -253,7 +253,7 @@ class _SessionStartModalSheet extends StatelessWidget {
 
             // Description
             const Text(
-              'You are at Happy Mart (Sector F-7, Islamabad). Starting a session allows you to scan retail barcodes directly into your personal cart.',
+              'You are at Scan&Go (Sector F-7, Islamabad). Starting a session allows you to scan retail barcodes directly into your personal cart.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.0,

@@ -387,7 +387,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'Happy Mart - Sector F-7',
+                    'Scan&Go - Sector F-7',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,
@@ -638,7 +638,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
             stepNumber: '1',
             icon: Icons.store_rounded,
             title: 'Proceed to any Fast-Track Cashier',
-            description: 'Walk to any available cashier counter at Happy Mart.',
+            description: 'Walk to any available cashier counter at Scan&Go.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(

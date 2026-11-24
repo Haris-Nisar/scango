@@ -42,7 +42,7 @@ class _PromoBannerCarouselState extends State<PromoBannerCarousel> {
     PromoBannerItem(
       title: 'Flash Sale Up to 50% Off!',
       subtitle: 'Instant discount on grocery essentials this weekend.',
-      tag: 'HAPPY MART SPECIAL',
+      tag: 'SCAN&GO SPECIAL',
       icon: Icons.flash_on_rounded,
       backgroundColor: Color(0xFF1B365D),
       accentColor: Color(0xFFFFB800),

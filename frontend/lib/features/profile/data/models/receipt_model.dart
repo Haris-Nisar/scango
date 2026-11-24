@@ -34,7 +34,7 @@ class ReceiptModel extends Equatable {
 
   const ReceiptModel({
     required this.sessionId,
-    this.storeName = 'Happy Mart - Sector F-7, Islamabad',
+    this.storeName = 'Scan&Go - Sector F-7, Islamabad',
     required this.itemsCount,
     required this.subtotal,
     required this.gst,
