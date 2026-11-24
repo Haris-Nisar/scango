@@ -470,7 +470,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Responsive Executive Dashboard View
 - **Description**: Web-accessible dashboard visualizing live floor metrics, active sessions grid, and staff audit logs.
 - **Priority**: P1 | **Component**: Flutter / Web | **Dependencies**: SG-045
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
 
 ---
 
