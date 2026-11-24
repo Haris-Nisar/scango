@@ -9,6 +9,7 @@ const paymentRoutes = require('./payment.routes');
 const cashierRoutes = require('./cashier.routes');
 const receiptRoutes = require('./receipt.routes');
 const gateRoutes = require('./gate.routes');
+const managerRoutes = require('./manager.routes');
 
 // Mount sub-routers
 router.use('/health', healthRoutes);
@@ -20,5 +21,6 @@ router.use('/payments', paymentRoutes);
 router.use('/cashier', cashierRoutes);
 router.use('/receipts', receiptRoutes);
 router.use('/gate', gateRoutes);
+router.use('/manager', managerRoutes);
 
 module.exports = router;

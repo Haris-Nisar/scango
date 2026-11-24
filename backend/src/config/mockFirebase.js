@@ -58,6 +58,7 @@ class MockFirestore {
           docs: matches,
           size: matches.length,
           empty: matches.length === 0,
+          forEach: (cb) => matches.forEach(cb),
         };
       },
     });
@@ -131,6 +132,7 @@ class MockFirestore {
           docs,
           size: docs.length,
           empty: docs.length === 0,
+          forEach: (cb) => docs.forEach(cb),
         };
       },
     };

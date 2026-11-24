@@ -463,7 +463,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Aggregated Floor Metrics API
 - **Description**: Endpoint `GET /api/v1/manager/metrics` reporting active shoppers, hourly revenue, and fraud alerts.
 - **Priority**: P1 | **Component**: Backend | **Dependencies**: SG-010
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-046: Store Manager Web Interface
 - **Epic**: EPIC-15

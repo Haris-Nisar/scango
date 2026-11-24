@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 81.5% (Application Codebase: 44/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100% -> Gate Guard Terminal 100%) |
+| Overall Completion       : 83.3% (Application Codebase: 45/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100% -> Gate Guard Terminal 100% -> Manager Analytics 100%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 15 (EPIC-15: Store Manager Operations Dashboard)                |
@@ -47,7 +47,7 @@
 | **Cryptographic QR Receipt Service** | Complete | Complete | Passed (HMAC-SHA256 Token Generator & Flutter Vector QR Display) | Completed | 100% |
 | **Cashier Workstation Terminal** | Complete | Complete | Passed (Lookup, Credentials CASH-02 & Final Status CASH-03) | Completed | 100% |
 | **Gate Guard Verification Terminal** | Complete | Complete | Passed (Full Suite GUARD-01, GUARD-02, GUARD-03, GUARD-04 & Turnstile API) | Completed | 100% |
-| **Store Manager Operations Dashboard** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Store Manager Operations Dashboard** | Complete | In Progress | Passed (GET /api/v1/manager/metrics RBAC & Analytics) | In Progress | 50% |
 | **Real-Time Synchronization Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Audit Logging & Security Alerting** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Multi-User Load Testing (50 Users)** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -195,11 +195,11 @@
 | **SG-038** | EPIC-13 | Build Cashier Session ID / OTP Search Screen | P0 | Flutter/Web | M | Completed | `UI/Cashier/Home.png` |
 | **SG-039** | EPIC-13 | Implement Cashier Credentials & Final Status Views | P0 | Flutter/Web | M | Completed | `Related Credentials.png` |
 | **SG-040** | EPIC-14 | Implement Gate Guard Real-Time Activity Feed | P0 | Flutter/Tablet | L | Completed | 4 KPI cards & stream |
-| **SG-041** | EPIC-14 | Gate Guard Camera Scanner Integration (`Scan.png`) | P0 | Flutter/Tablet | M | Not Started | Decodes receipt QR |
-| **SG-042** | EPIC-14 | Render Verified PAID Exit Slip (`Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Green slip with items |
-| **SG-043** | EPIC-14 | Render Security Alert UNPAID Slip (`Unpaid Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Red alert warning |
-| **SG-044** | EPIC-14 | Implement `POST /api/v1/gate/clear-exit` Endpoint | P0 | Backend | M | Not Started | Permanently redeems token|
-| **SG-045** | EPIC-15 | Aggregated Floor Metrics API for Store Manager | P1 | Backend | M | Not Started | Floor telemetry |
+| **SG-041** | EPIC-14 | Gate Guard Camera Scanner Integration (`Scan.png`) | P0 | Flutter/Tablet | M | Completed | Decodes receipt QR, reticle, debounce, camera toggle, manual entry fallback (8/8 tests passed) |
+| **SG-042** | EPIC-14 | Render Verified PAID Exit Slip (`Bill Slip.png`) | P0 | Flutter/Tablet | M | Completed | Monospace digital thermal receipt, approve turnstile exit action (7/7 tests passed) |
+| **SG-043** | EPIC-14 | Render Security Alert UNPAID Slip (`Unpaid Bill Slip.png`) | P0 | Flutter/Tablet | M | Completed | Red alert warning, haptic alerts, direct to cashier counter (7/7 tests passed) |
+| **SG-044** | EPIC-14 | Implement `POST /api/v1/gate/clear-exit` Endpoint | P0 | Backend | M | Completed | Single-use replay protection, marks EXIT_CLEARED, audit logging (31/31 assertions passed) |
+| **SG-045** | EPIC-15 | Aggregated Floor Metrics API for Store Manager | P1 | Backend | M | Completed | Real-time floor telemetry, active shoppers, hourly revenue curve, cashier performance & alerts (26/26 tests passed) |
 | **SG-046** | EPIC-15 | Responsive Store Manager Executive Dashboard View | P1 | Flutter/Web | L | Not Started | Manager web UI |
 | **SG-047** | EPIC-16 | Real-Time Firestore Snapshot Listener for Customer App | P0 | Flutter | M | Not Started | Auto-displays receipt |
 | **SG-048** | EPIC-16 | Real-Time Firestore Stream for Guard Terminal | P0 | Flutter | M | Not Started | Streaming session list |
