@@ -76,16 +76,26 @@ class WelcomeScreen extends StatelessWidget {
               const Spacer(),
               // Store Logo Container
               Container(
-                width: 90,
-                height: 90,
+                width: 100,
+                height: 100,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: Colors.white,
                   shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 48,
-                  color: AppColors.textWhite,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/app-icon.png',
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

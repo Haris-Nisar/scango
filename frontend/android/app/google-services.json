@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "738836861061",
+    "firebase_url": "https://scango-15d13-default-rtdb.firebaseio.com",
+    "project_id": "scango-15d13",
+    "storage_bucket": "scango-15d13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:738836861061:android:4b5fb4ec9185de466519ec",
+        "android_client_info": {
+          "package_name": "com.example.scango"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "738836861061-f6ub2rervckdua4cn1n1cetkmidkv91l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiDsdUHc7XHXLb_NwxihCiR5mXUIwSAdI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "738836861061-f6ub2rervckdua4cn1n1cetkmidkv91l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -95,16 +95,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     // App Logo Icon
                     Center(
                       child: Container(
-                        width: 72,
-                        height: 72,
+                        width: 76,
+                        height: 76,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryNavy.withValues(alpha: 0.08),
+                          color: Colors.white,
                           shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primaryNavy.withValues(alpha: 0.12),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        child: const Icon(
-                          Icons.qr_code_scanner,
-                          size: 40,
-                          color: AppColors.primaryNavy,
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/images/app-icon.png',
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),
