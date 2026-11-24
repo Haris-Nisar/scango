@@ -7,6 +7,7 @@ import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../scanner/presentation/widgets/reticle_overlay.dart';
 import '../../data/repositories/guard_repository.dart';
+import 'guard_bill_slip_screen.dart';
 
 /// Screen GUARD-02: Gate Guard QR Scanner (UI/Gate Dashboard/Scan.png)
 /// Hardware-accelerated camera QR scanner for single-use exit receipts
@@ -126,50 +127,32 @@ class _GuardScanScreenState extends State<GuardScanScreen> {
         if (widget.onVerified != null) {
           widget.onVerified!(result);
         } else {
-          _showVerifiedDialog(result);
+          if (!mounted) return;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (ctx) => GuardBillSlipScreen(
+                verificationData: result,
+                repository: _repository,
+                onClose: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+          );
         }
       } else {
         if (widget.onSecurityAlert != null) {
           widget.onSecurityAlert!(result);
         } else {
+          if (!mounted) return;
           _showSecurityAlertDialog(result);
         }
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isVerifying = false;
         _errorMessage = e.toString().replaceAll('Exception: ', '');
       });
     }
-  }
-
-  void _showVerifiedDialog(Map<String, dynamic> result) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle, color: AppColors.successGreen),
-            SizedBox(width: 8),
-            Text('EXIT VERIFIED'),
-          ],
-        ),
-        content: Text(
-          'Customer: ${result['customer_name'] ?? 'Verified'}\n'
-          'Receipt: ${result['receipt_no'] ?? 'Valid'}\n'
-          'Total: PKR ${(result['total_amount'] as num?)?.toStringAsFixed(2) ?? '2530.00'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop(result);
-            },
-            child: const Text('ALLOW EXIT'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _showSecurityAlertDialog(Map<String, dynamic> result) {

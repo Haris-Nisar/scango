@@ -86,6 +86,14 @@ class MockGuardRepository implements GuardRepository {
       'total_amount': 2530.00,
     };
   }
+
+  @override
+  Future<Map<String, dynamic>> clearExit(String sessionId) async {
+    return {
+      'session_id': sessionId,
+      'status': 'EXIT_CLEARED',
+    };
+  }
 }
 
 void main() {

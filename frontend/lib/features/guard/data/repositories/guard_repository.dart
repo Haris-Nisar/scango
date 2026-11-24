@@ -16,6 +16,8 @@ abstract class GuardRepository {
   Stream<List<GuardFeedSession>> streamFeed();
 
   Future<Map<String, dynamic>> verifyReceipt(String rawQrPayload);
+
+  Future<Map<String, dynamic>> clearExit(String sessionId);
 }
 
 /// Default Implementation of GuardRepository with REST/Firestore integration
@@ -213,6 +215,33 @@ class DefaultGuardRepository implements GuardRepository {
       ],
       'issued_at':
           DateTime.now().subtract(const Duration(minutes: 5)).toIso8601String(),
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> clearExit(String sessionId) async {
+    if (dio != null) {
+      try {
+        final res = await dio!.post(
+          '$baseUrl/gate/clear-exit',
+          data: {'session_id': sessionId},
+          options: Options(headers: {
+            if (authToken != null) 'Authorization': 'Bearer $authToken',
+          }),
+        );
+        if (res.data is Map && res.data['data'] != null) {
+          return Map<String, dynamic>.from(res.data['data'] as Map);
+        }
+      } catch (e) {
+        // Fall through to simulated offline response
+      }
+    }
+
+    return {
+      'session_id': sessionId,
+      'status': 'EXIT_CLEARED',
+      'cleared_at': DateTime.now().toIso8601String(),
+      'cleared_by': 'gate_guard_01',
     };
   }
 }

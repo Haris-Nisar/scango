@@ -51,6 +51,14 @@ class MockGuardRepository implements GuardRepository {
       'payment_method': 'JAZZCASH',
     };
   }
+
+  @override
+  Future<Map<String, dynamic>> clearExit(String sessionId) async {
+    return {
+      'session_id': sessionId,
+      'status': 'EXIT_CLEARED',
+    };
+  }
 }
 
 void main() {

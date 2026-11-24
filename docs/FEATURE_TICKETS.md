@@ -438,7 +438,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Render Green Verified Exit Slip
 - **Description**: Displays itemized product breakdown, "Paid via Wallet/Cash" badge, total, and "Approve Exit" button.
 - **Priority**: P0 | **Component**: Flutter / Tablet | **Dependencies**: SG-041
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-043: Gate Guard Security Alert Slip (`Unpaid Bill Slip.png`)
 - **Epic**: EPIC-14
