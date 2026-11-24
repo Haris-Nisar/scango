@@ -3,6 +3,7 @@ const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const { verifyCashOtp } = require('../utils/cryptoHelper');
 const receiptService = require('./receipt.service');
+const anomalyService = require('./anomaly.service');
 
 /**
  * Cashier Operations Service
@@ -251,19 +252,26 @@ class CashierService {
 
       if (isLocked) {
         logger.warn(`[CashierService] Brute-force lockout triggered for session [${sessionId}] after 3 failed OTP attempts.`);
+        await anomalyService.recordOtpBruteForce({
+          sessionId,
+          cashierUid,
+          attemptsCount: newAttempts,
+        });
+
+        // Also record legacy direct audit log entry for backwards compatibility
         await db.collection('audit_logs').add({
-          log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-          session_id: sessionId,
-          action: 'OTP_BRUTE_FORCE_LOCKOUT',
           event_type: 'OTP_BRUTE_FORCE',
+          action: 'OTP_BRUTE_FORCE_LOCKOUT',
+          session_id: sessionId,
           performed_by: cashierUid,
           user_role: cashierRole,
           details: {
             attempts: newAttempts,
             max_attempts: 3,
-            reason: '3 consecutive incorrect OTP submissions. Session cash OTP locked.',
+            reason: '3 consecutive failed OTP entries',
           },
           timestamp: nowIso,
+          created_at: nowIso,
         });
 
         const err = new Error('Maximum OTP verification attempts (3) exceeded. This OTP is now locked for security.');

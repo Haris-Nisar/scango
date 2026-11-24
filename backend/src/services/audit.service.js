@@ -48,6 +48,7 @@ class AuditService {
       actor_role: actorRole,
       event_type: eventType,
       action: action || AUDIT_ACTION.SYSTEM_EVENT,
+      severity: details?.severity || null,
       details: details || {},
       ip_address: clientIp,
       user_agent: clientAgent,

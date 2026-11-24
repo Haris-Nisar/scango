@@ -506,7 +506,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Flag High-Risk Security Events
 - **Description**: Triggers immediate alerts when unpaid exit attempts or duplicate QR receipt scans are detected.
 - **Priority**: P1 | **Component**: Backend / Security | **Dependencies**: SG-044, SG-049
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 ---
 

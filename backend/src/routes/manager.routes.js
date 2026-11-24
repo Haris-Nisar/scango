@@ -27,4 +27,14 @@ router.get('/metrics', managerController.getMetrics);
 router.get('/audit-logs', managerController.getAuditLogs);
 router.get('/audit-logs/:id', managerController.getAuditLogById);
 
+/**
+ * Security Anomaly Alert Endpoints (EPIC-17 / SG-050)
+ * GET /api/v1/manager/security-alerts
+ * GET /api/v1/manager/security-alerts/summary
+ * PATCH /api/v1/manager/security-alerts/:id/resolve
+ */
+router.get('/security-alerts', managerController.getSecurityAlerts);
+router.get('/security-alerts/summary', managerController.getSecurityAlertsSummary);
+router.patch('/security-alerts/:id/resolve', managerController.resolveSecurityAlert);
+
 module.exports = router;

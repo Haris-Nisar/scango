@@ -2,6 +2,7 @@ const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const receiptService = require('./receipt.service');
+const anomalyService = require('./anomaly.service');
 
 /**
  * Gate Guard Operations & Loss Prevention Service
@@ -32,18 +33,10 @@ class GateService {
     if (!verification.isValid) {
       logger.warn(`[GateService] Exit verification failed: ${verification.error || 'Invalid signature'}`);
 
-      // Record security incident audit log
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        action: 'EXIT_REJECTED_INVALID_SIGNATURE',
-        event_type: 'SECURITY_ALERT',
-        performed_by: guardUid,
-        user_role: guardRole,
-        details: {
-          error: verification.error,
-          payload_preview: rawQrPayload.substring(0, 30),
-        },
-        timestamp: nowIso,
+      // Record security incident alert
+      await anomalyService.recordSignatureTamperAttempt({
+        sessionId: null,
+        rawPayload: rawQrPayload,
       });
 
       return {
@@ -78,18 +71,12 @@ class GateService {
     if (isRedeemed || isAlreadyCleared) {
       logger.warn(`[GateService] Replay attempt on redeemed receipt for session [${sessionId}]`);
 
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        session_id: sessionId,
-        action: 'EXIT_REPLAY_ATTEMPT_BLOCKED',
-        event_type: 'SECURITY_ALERT',
-        performed_by: guardUid,
-        user_role: guardRole,
-        details: {
-          reason: 'Token already used / session cleared earlier',
-          cleared_at: session.receipt?.redeemed_at || session.cleared_at,
-        },
-        timestamp: nowIso,
+      await anomalyService.recordReplayExitAttempt({
+        sessionId,
+        receiptNo: session.receipt?.receipt_no || sessionId,
+        redeemedAt: session.receipt?.redeemed_at || session.cleared_at,
+        redeemedBy: session.receipt?.redeemed_by || session.cleared_by,
+        actorUid: guardUid,
       });
 
       return {
@@ -105,18 +92,10 @@ class GateService {
     if (session.status !== SESSION_STATUS.PAID && session.payment_status !== 'PAID') {
       logger.warn(`[GateService] Exit attempted with UNPAID session [${sessionId}]`);
 
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        session_id: sessionId,
-        action: 'EXIT_ATTEMPT_UNPAID_CART',
-        event_type: 'SECURITY_ALERT',
-        performed_by: guardUid,
-        user_role: guardRole,
-        details: {
-          current_status: session.status,
-          total_payable: session.total_amount,
-        },
-        timestamp: nowIso,
+      await anomalyService.recordUnpaidExitAttempt({
+        sessionId,
+        actorUid: session.customer_uid,
+        totalAmount: session.total_amount,
       });
 
       return {

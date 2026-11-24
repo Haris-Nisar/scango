@@ -1,5 +1,6 @@
 const managerService = require('../services/manager.service');
 const auditService = require('../services/audit.service');
+const anomalyService = require('../services/anomaly.service');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 
 /**
@@ -63,6 +64,67 @@ class ManagerController {
         return errorResponse(res, 'Audit log record not found', 404, 'LOG_NOT_FOUND');
       }
       return successResponse(res, log, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/manager/security-alerts
+   * Retrieves security incident alerts with severity, status, and session filtering
+   */
+  async getSecurityAlerts(req, res, next) {
+    try {
+      const { severity, is_resolved, session_id, limit, offset } = req.query;
+
+      const alerts = await anomalyService.getAlerts({
+        severity,
+        isResolved: is_resolved,
+        sessionId: session_id,
+        limit: limit ? parseInt(limit, 10) : 50,
+        offset: offset ? parseInt(offset, 10) : 0,
+      });
+
+      return successResponse(res, alerts, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/manager/security-alerts/summary
+   * Returns security alerts KPI count summary for executive overview
+   */
+  async getSecurityAlertsSummary(req, res, next) {
+    try {
+      const summary = await anomalyService.getAlertsSummary();
+      return successResponse(res, summary, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/manager/security-alerts/:id/resolve
+   * Resolves or acknowledges a security anomaly alert
+   */
+  async resolveSecurityAlert(req, res, next) {
+    try {
+      const alertId = req.params.id;
+      const { resolution_notes } = req.body || {};
+      const managerUid = req.user.uid;
+
+      const updated = await anomalyService.resolveAlert({
+        alertId,
+        managerUid,
+        resolutionNotes: resolution_notes,
+      });
+
+      if (!updated) {
+        return errorResponse(res, 'Security alert not found', 404, 'ALERT_NOT_FOUND');
+      }
+
+      return successResponse(res, updated, 200);
     } catch (error) {
       next(error);
     }

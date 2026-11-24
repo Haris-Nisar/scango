@@ -8,6 +8,7 @@ const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus');
 const productService = require('./product.service');
+const anomalyService = require('./anomaly.service');
 
 class SessionService {
   /**
@@ -222,14 +223,21 @@ class SessionService {
         `🚨 SECURITY ALERT [HIGH_VALUE_CART_CANCEL]: Session ${sessionId} with total PKR ${session.total_amount} was cancelled by ${customerUid}`
       );
       try {
+        await anomalyService.recordHighValueCancel({
+          sessionId,
+          customerUid,
+          totalAmount: session.total_amount,
+          reason: cancelReason,
+        });
+
+        // Also record legacy direct audit log entry for backwards compatibility with session lifecycle tests
         await db.collection('audit_logs').add({
           event_type: 'HIGH_VALUE_CART_CANCEL',
           session_id: sessionId,
-          customer_uid: session.customer_uid,
-          cancelled_by: customerUid,
-          total_amount: session.total_amount,
-          items_count: (session.items || []).length,
+          actor_uid: customerUid,
           severity: 'HIGH',
+          total_amount: session.total_amount,
+          reason: cancelReason,
           timestamp: now,
           created_at: now,
         });
