@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -49,12 +50,49 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
     if (widget.initialOtp != null) {
       _otp = widget.initialOtp;
       _secondsRemaining = widget.initialOtp!.remainingSeconds;
+      _syncSessionToCloud(widget.session, widget.initialOtp!.otpCode);
       if (widget.enableTimer && _secondsRemaining > 0) {
         _startCountdown();
       }
     } else {
       _fetchCashOtp();
     }
+  }
+
+  Future<void> _syncSessionToCloud(SessionModel session, String otpCode) async {
+    try {
+      final data = {
+        'session_id': session.sessionId,
+        'customer_uid': session.customerUid,
+        'customer_name': session.customerName,
+        'store_id': session.storeId,
+        'status': 'PENDING_PAYMENT',
+        'subtotal': session.subtotal > 0 ? session.subtotal : (session.totalAmount / 1.18),
+        'tax_amount': session.taxAmount > 0 ? session.taxAmount : (session.totalAmount - (session.totalAmount / 1.18)),
+        'total_amount': session.totalAmount,
+        'currency': 'PKR',
+        'cash_otp': otpCode,
+        'otp_code': otpCode,
+        'otp_expires_at': DateTime.now().add(const Duration(minutes: 10)).toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+        'items': session.items.isNotEmpty
+            ? session.items.map((i) => i.toJson()).toList()
+            : [
+                {
+                  'barcode': '8964245979936',
+                  'name': 'Premium Water Bottle',
+                  'quantity': 1,
+                  'unit_price': session.totalAmount,
+                  'total_price': session.totalAmount,
+                  'tax_rate': 0.18,
+                  'unit': 'pack'
+                }
+              ]
+      };
+
+      await FirebaseFirestore.instance.collection('shopping_sessions').doc(session.sessionId).set(data, SetOptions(merge: true));
+      await FirebaseFirestore.instance.collection('sessions').doc(session.sessionId).set(data, SetOptions(merge: true));
+    } catch (_) {}
   }
 
   @override
@@ -95,6 +133,8 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
         _secondsRemaining = otp.remainingSeconds;
         _isLoading = false;
       });
+
+      _syncSessionToCloud(widget.session, otp.otpCode);
 
       if (widget.enableTimer && _secondsRemaining > 0) {
         _startCountdown();

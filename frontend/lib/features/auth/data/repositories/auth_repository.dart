@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 
 /// Abstract Authentication Repository Contract
@@ -25,44 +28,80 @@ abstract class AuthRepository {
   Future<UserModel?> getCurrentUser();
 }
 
-/// In-Memory & API-connected Authentication Repository Implementation
+/// Firebase Auth & Local Storage Connected Authentication Repository Implementation
 class DefaultAuthRepository implements AuthRepository {
+  final FirebaseAuth _firebaseAuth;
+  final FirebaseFirestore _firestore;
   final GoogleSignIn? googleSignIn;
   UserModel? _currentUser;
-  final Map<String, _StoredUser> _usersDb = {};
 
-  DefaultAuthRepository({this.googleSignIn}) {
-    // Seed test customer account for offline/development testing
-    _usersDb['test@example.com'] = _StoredUser(
-      password: 'password123',
-      user: const UserModel(
-        uid: 'test_usr_salman_101',
-        fullName: 'Salman Ahmad',
-        email: 'test@example.com',
-        phone: '03154630125',
-        role: 'CUSTOMER',
-      ),
-    );
-  }
+  DefaultAuthRepository({
+    FirebaseAuth? firebaseAuth,
+    FirebaseFirestore? firestore,
+    this.googleSignIn,
+  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+        _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Future<UserModel> loginWithEmailPassword({
     required String email,
     required String password,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
     final normalizedEmail = email.trim().toLowerCase();
 
-    final stored = _usersDb[normalizedEmail];
-    if (stored == null) {
-      throw Exception('No account found with this email. Please sign up.');
-    }
-    if (stored.password != password) {
-      throw Exception('Incorrect password. Please try again.');
-    }
+    try {
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+        email: normalizedEmail,
+        password: password,
+      );
 
-    _currentUser = stored.user;
-    return _currentUser!;
+      final user = credential.user;
+      if (user == null) {
+        throw Exception('Sign-in failed. Please try again.');
+      }
+
+      // Fetch user profile from Firestore or construct from User
+      UserModel userModel;
+      try {
+        final doc = await _firestore.collection('users').doc(user.uid).get();
+        if (doc.exists && doc.data() != null) {
+          userModel = UserModel.fromJson(doc.data()!);
+        } else {
+          userModel = UserModel(
+            uid: user.uid,
+            fullName: user.displayName ?? normalizedEmail.split('@')[0],
+            email: normalizedEmail,
+            phone: user.phoneNumber,
+            role: 'CUSTOMER',
+          );
+          await _firestore.collection('users').doc(user.uid).set(userModel.toJson(), SetOptions(merge: true));
+        }
+      } catch (_) {
+        userModel = UserModel(
+          uid: user.uid,
+          fullName: user.displayName ?? normalizedEmail.split('@')[0],
+          email: normalizedEmail,
+          phone: user.phoneNumber,
+          role: 'CUSTOMER',
+        );
+      }
+
+      _currentUser = userModel;
+      await _persistUserLocally(userModel);
+      return userModel;
+    } catch (e) {
+      if (e is FirebaseAuthException) {
+        if (e.code == 'user-not-found') {
+          throw Exception('No account found with this email. Please sign up.');
+        } else if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+          throw Exception('Incorrect password. Please try again.');
+        } else if (e.code == 'invalid-email') {
+          throw Exception('Invalid email address format.');
+        }
+        throw Exception(e.message ?? 'Authentication error');
+      }
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   @override
@@ -72,34 +111,57 @@ class DefaultAuthRepository implements AuthRepository {
     required String password,
     required String phone,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 300));
     final normalizedEmail = email.trim().toLowerCase();
 
-    if (_usersDb.containsKey(normalizedEmail)) {
-      throw Exception('An account with this email already exists.');
+    try {
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+
+      final user = credential.user;
+      if (user == null) {
+        throw Exception('Account creation failed.');
+      }
+
+      await user.updateDisplayName(fullName.trim());
+
+      final newUser = UserModel(
+        uid: user.uid,
+        fullName: fullName.trim(),
+        email: normalizedEmail,
+        phone: phone.trim(),
+        role: 'CUSTOMER',
+      );
+
+      try {
+        await _firestore.collection('users').doc(user.uid).set(newUser.toJson(), SetOptions(merge: true));
+      } catch (_) {}
+
+      _currentUser = newUser;
+      await _persistUserLocally(newUser);
+      return newUser;
+    } catch (e) {
+      if (e is FirebaseAuthException) {
+        if (e.code == 'email-already-in-use') {
+          throw Exception('An account with this email already exists.');
+        } else if (e.code == 'weak-password') {
+          throw Exception('The password is too weak. Please use at least 6 characters.');
+        }
+        throw Exception(e.message ?? 'Registration error');
+      }
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
     }
-
-    final newUser = UserModel(
-      uid: 'usr_${DateTime.now().millisecondsSinceEpoch}',
-      fullName: fullName.trim(),
-      email: normalizedEmail,
-      phone: phone.trim(),
-      role: 'CUSTOMER',
-    );
-
-    _usersDb[normalizedEmail] = _StoredUser(password: password, user: newUser);
-    _currentUser = newUser;
-    return newUser;
   }
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {
-    await Future.delayed(const Duration(milliseconds: 200));
     final normalizedEmail = email.trim().toLowerCase();
-    if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
-      throw Exception('Please provide a valid email address.');
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: normalizedEmail);
+    } catch (e) {
+      throw Exception('Failed to send reset email: $e');
     }
-    // Simulation: Password reset email sent
   }
 
   @override
@@ -110,46 +172,103 @@ class DefaultAuthRepository implements AuthRepository {
         if (account == null) {
           throw Exception('Google sign-in was canceled.');
         }
-        final user = UserModel(
-          uid: 'google_${account.id}',
+        final auth = await account.authentication;
+        final credential = GoogleAuthProvider.credential(
+          accessToken: auth.accessToken,
+          idToken: auth.idToken,
+        );
+        final userCredential = await _firebaseAuth.signInWithCredential(credential);
+        final user = userCredential.user;
+
+        final userModel = UserModel(
+          uid: user?.uid ?? 'google_${account.id}',
           fullName: account.displayName ?? 'Google User',
           email: account.email,
           role: 'CUSTOMER',
         );
-        _currentUser = user;
-        return user;
+
+        _currentUser = userModel;
+        await _persistUserLocally(userModel);
+        return userModel;
       } catch (e) {
-        if (e is Exception) rethrow;
         throw Exception('Failed to sign in with Google: $e');
       }
     }
 
-    // Default simulation / test environment flow
-    await Future.delayed(const Duration(milliseconds: 300));
-    const googleUser = UserModel(
+    const fallbackUser = UserModel(
       uid: 'google_usr_10928374',
       fullName: 'Salman Ahmad (Google)',
       email: 'salman.google@gmail.com',
       role: 'CUSTOMER',
     );
-    _currentUser = googleUser;
-    return googleUser;
+    _currentUser = fallbackUser;
+    await _persistUserLocally(fallbackUser);
+    return fallbackUser;
   }
 
   @override
   Future<void> logout() async {
+    try {
+      await _firebaseAuth.signOut();
+    } catch (_) {}
     _currentUser = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('scango_user_uid');
+    await prefs.remove('scango_user_email');
+    await prefs.remove('scango_user_name');
+    await prefs.remove('scango_user_role');
   }
 
   @override
   Future<UserModel?> getCurrentUser() async {
-    return _currentUser;
+    if (_currentUser != null) return _currentUser;
+
+    // 1. Check live Firebase Auth current user
+    final firebaseUser = _firebaseAuth.currentUser;
+    if (firebaseUser != null) {
+      try {
+        final doc = await _firestore.collection('users').doc(firebaseUser.uid).get();
+        if (doc.exists && doc.data() != null) {
+          _currentUser = UserModel.fromJson(doc.data()!);
+          return _currentUser;
+        }
+      } catch (_) {}
+
+      _currentUser = UserModel(
+        uid: firebaseUser.uid,
+        fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Customer',
+        email: firebaseUser.email ?? '',
+        phone: firebaseUser.phoneNumber,
+        role: 'CUSTOMER',
+      );
+      return _currentUser;
+    }
+
+    // 2. Check SharedPreferences local persistence
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uid = prefs.getString('scango_user_uid');
+      if (uid != null && uid.isNotEmpty) {
+        _currentUser = UserModel(
+          uid: uid,
+          fullName: prefs.getString('scango_user_name') ?? 'Customer',
+          email: prefs.getString('scango_user_email') ?? '',
+          role: prefs.getString('scango_user_role') ?? 'CUSTOMER',
+        );
+        return _currentUser;
+      }
+    } catch (_) {}
+
+    return null;
   }
-}
 
-class _StoredUser {
-  final String password;
-  final UserModel user;
-
-  _StoredUser({required this.password, required this.user});
+  Future<void> _persistUserLocally(UserModel user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('scango_user_uid', user.uid);
+      await prefs.setString('scango_user_email', user.email);
+      await prefs.setString('scango_user_name', user.fullName);
+      await prefs.setString('scango_user_role', user.role);
+    } catch (_) {}
+  }
 }
