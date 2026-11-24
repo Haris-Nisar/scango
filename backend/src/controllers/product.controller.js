@@ -20,18 +20,14 @@ class ProductController {
       const { q, query, category, limit, offset } = req.query;
       const searchTerm = q !== undefined ? q : query;
 
-      // Validate limit if provided
-      let parsedLimit = 20;
+      // Validate limit if provided (allow up to 250 for management catalog)
+      let parsedLimit = 50;
       if (limit !== undefined) {
-        parsedLimit = Number(limit);
-        if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
-          return errorResponse(
-            res,
-            'Query parameter "limit" must be an integer between 1 and 100.',
-            400,
-            'VALIDATION_FAILED',
-            { limit }
-          );
+        parsedLimit = parseInt(limit, 10);
+        if (isNaN(parsedLimit) || parsedLimit < 1) {
+          parsedLimit = 50;
+        } else if (parsedLimit > 250) {
+          parsedLimit = 250;
         }
       }
 

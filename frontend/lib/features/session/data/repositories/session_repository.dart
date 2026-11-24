@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../../../catalog/data/repositories/product_repository.dart';
 import '../models/session_model.dart';
@@ -37,16 +38,30 @@ class DefaultSessionRepository implements SessionRepository {
   final Dio? dio;
   final String baseUrl;
   final String? authToken;
+  final FirebaseFirestore _firestore;
 
   // In-memory local session state for headless test / offline fallback execution
   SessionModel? _localActiveSession;
 
   DefaultSessionRepository({
     this.dio,
-    this.baseUrl = 'http://10.0.2.2:5000/api/v1',
+    this.baseUrl = 'http://192.168.1.9:5000/api/v1',
     this.authToken,
     SessionModel? initialSession,
-  }) : _localActiveSession = initialSession;
+    FirebaseFirestore? firestore,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _localActiveSession = initialSession;
+
+  Future<void> _syncSessionToFirestore(SessionModel session) async {
+    try {
+      final json = session.toJson();
+      // Ensure both collections know about it for Cashier & Guard workstations
+      await _firestore.collection('shopping_sessions').doc(session.sessionId).set(json, SetOptions(merge: true));
+      await _firestore.collection('sessions').doc(session.sessionId).set(json, SetOptions(merge: true));
+    } catch (_) {
+      // Ignore background firestore sync errors
+    }
+  }
 
   @override
   Future<SessionModel> startSession({String? storeId}) async {
@@ -98,6 +113,7 @@ class DefaultSessionRepository implements SessionRepository {
     );
 
     _localActiveSession = newSession;
+    await _syncSessionToFirestore(newSession);
     return newSession;
   }
 

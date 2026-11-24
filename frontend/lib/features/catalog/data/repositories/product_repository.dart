@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../models/product_model.dart';
 
@@ -15,23 +16,32 @@ abstract class ProductRepository {
   Future<ProductModel?> getProductByBarcode(String barcode);
 }
 
-/// Default implementation communicating with Scan&Go Backend API Gateway
+/// Default implementation communicating with Cloud Firestore & Scan&Go Backend
 /// with high-fidelity fallback to offline seeded Pakistani product catalog.
 class DefaultProductRepository implements ProductRepository {
   final Dio _dio;
+  final FirebaseFirestore _firestore;
   final String baseUrl;
 
   DefaultProductRepository({
     Dio? dio,
-    this.baseUrl = 'http://localhost:5000/api/v1',
-  }) : _dio = dio ??
+    FirebaseFirestore? firestore,
+    String? baseUrl,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        baseUrl = baseUrl ?? _resolveDefaultBaseUrl(),
+        _dio = dio ??
             Dio(
               BaseOptions(
-                baseUrl: baseUrl,
-                connectTimeout: const Duration(seconds: 5),
-                receiveTimeout: const Duration(seconds: 5),
+                baseUrl: baseUrl ?? _resolveDefaultBaseUrl(),
+                connectTimeout: const Duration(seconds: 4),
+                receiveTimeout: const Duration(seconds: 4),
               ),
             );
+
+  static String _resolveDefaultBaseUrl() {
+    // When running on physical phone or emulator, resolve local LAN or loopback
+    return 'http://192.168.1.9:5000/api/v1';
+  }
 
   static final List<ProductModel> fallbackProducts = [
     const ProductModel(
@@ -163,6 +173,34 @@ class DefaultProductRepository implements ProductRepository {
     int limit = 20,
     int offset = 0,
   }) async {
+    // 1. Try querying Cloud Firestore directly
+    try {
+      Query collectionRef = _firestore.collection('products').where('is_active', isEqualTo: true);
+      if (category != null && category.trim().isNotEmpty && category != 'All') {
+        collectionRef = collectionRef.where('category', isEqualTo: category.trim());
+      }
+      final snapshot = await collectionRef.limit(limit).get();
+      if (snapshot.docs.isNotEmpty) {
+        final products = snapshot.docs.map((doc) {
+          final data = Map<String, dynamic>.from(doc.data() as Map);
+          data['barcode'] = doc.id;
+          return ProductModel.fromJson(data);
+        }).toList();
+
+        if (query != null && query.trim().isNotEmpty) {
+          final cleanQ = query.trim().toLowerCase();
+          return products.where((p) =>
+              p.name.toLowerCase().contains(cleanQ) ||
+              p.description.toLowerCase().contains(cleanQ) ||
+              p.category.toLowerCase().contains(cleanQ) ||
+              p.barcode.contains(cleanQ)).toList();
+        }
+        return products;
+      }
+    } catch (_) {
+      // Continue to API Gateway
+    }
+
     try {
       final response = await _dio.get(
         '/products/search',
@@ -223,8 +261,23 @@ class DefaultProductRepository implements ProductRepository {
 
   @override
   Future<ProductModel?> getProductByBarcode(String barcode) async {
+    final cleanBarcode = barcode.trim();
+
+    // 1. Try querying Cloud Firestore directly (/products/{barcode})
     try {
-      final response = await _dio.get('/products/$barcode');
+      final doc = await _firestore.collection('products').doc(cleanBarcode).get();
+      if (doc.exists && doc.data() != null) {
+        final data = Map<String, dynamic>.from(doc.data()!);
+        data['barcode'] = cleanBarcode;
+        return ProductModel.fromJson(data);
+      }
+    } catch (_) {
+      // Continue to API Gateway
+    }
+
+    // 2. Try querying Backend API Gateway
+    try {
+      final response = await _dio.get('/products/$cleanBarcode');
       if (response.statusCode == 200 && response.data['success'] == true) {
         return ProductModel.fromJson(response.data['data']['product']);
       }
@@ -232,7 +285,8 @@ class DefaultProductRepository implements ProductRepository {
       // Fallback
     }
 
-    final match = fallbackProducts.where((p) => p.barcode == barcode.trim() && p.isActive);
+    // 3. Fallback to offline catalog
+    final match = fallbackProducts.where((p) => p.barcode == cleanBarcode && p.isActive);
     return match.isNotEmpty ? match.first : null;
   }
 }

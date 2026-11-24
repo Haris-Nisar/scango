@@ -29,7 +29,7 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS || '*';
 app.use(cors({
   origin: allowedOrigins === '*' ? '*' : allowedOrigins.split(','),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-mock-role', 'x-mock-uid'],
 }));
 
 // HTTP request logger

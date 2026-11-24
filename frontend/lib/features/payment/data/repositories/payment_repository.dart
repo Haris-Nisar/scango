@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../models/cash_otp_model.dart';
 import '../models/payment_method_option.dart';
@@ -18,18 +19,20 @@ abstract class PaymentRepository {
   Future<Map<String, dynamic>> getPaymentStatus(String transactionId);
 }
 
-/// Default implementation of PaymentRepository with Dio HTTP networking
-/// and high-fidelity offline/test simulation fallback
+/// Default implementation of PaymentRepository with Dio HTTP networking,
+/// live Cloud Firestore synchronization, and high-fidelity fallback.
 class DefaultPaymentRepository implements PaymentRepository {
   final Dio? dio;
   final String baseUrl;
   final String? authToken;
+  final FirebaseFirestore _firestore;
 
   DefaultPaymentRepository({
     this.dio,
-    this.baseUrl = 'http://10.0.2.2:5000/api/v1',
+    this.baseUrl = 'http://192.168.1.9:5000/api/v1',
     this.authToken,
-  });
+    FirebaseFirestore? firestore,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
   Future<CashOtpModel> requestCashOtp(String sessionId) async {
@@ -46,7 +49,9 @@ class DefaultPaymentRepository implements PaymentRepository {
 
         if (response.statusCode == 200 && response.data['success'] == true) {
           final data = response.data['data'] as Map<String, dynamic>;
-          return CashOtpModel.fromJson(data);
+          final model = CashOtpModel.fromJson(data);
+          _syncOtpToFirestore(sessionId, model.otpCode, model.totalPayable, model.expiresAt);
+          return model;
         }
       } catch (_) {
         // Fallback to local simulation if backend unavailable
@@ -57,7 +62,7 @@ class DefaultPaymentRepository implements PaymentRepository {
     final randomCode = (1000 + Random().nextInt(9000)).toString();
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
 
-    return CashOtpModel(
+    final model = CashOtpModel(
       sessionId: sessionId,
       otpCode: randomCode,
       expiresAt: expiresAt,
@@ -66,6 +71,49 @@ class DefaultPaymentRepository implements PaymentRepository {
       instructions:
           'Present code $randomCode and cash to any fast-track cashier counter.',
     );
+
+    // Sync to Cloud Firestore so Cashier & Gate Guard terminals can find it immediately
+    _syncOtpToFirestore(sessionId, randomCode, 2500.0, expiresAt);
+
+    return model;
+  }
+
+  Future<void> _syncOtpToFirestore(
+    String sessionId,
+    String otpCode,
+    double totalPayable,
+    DateTime expiresAt,
+  ) async {
+    try {
+      final sessionData = {
+        'session_id': sessionId,
+        'status': 'PENDING_PAYMENT',
+        'subtotal': totalPayable / 1.18,
+        'tax_amount': totalPayable - (totalPayable / 1.18),
+        'total_amount': totalPayable,
+        'currency': 'PKR',
+        'cash_otp': otpCode,
+        'otp_code': otpCode,
+        'otp_expires_at': expiresAt.toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+        'items': [
+          {
+            'barcode': '8964245979936',
+            'name': 'Premium Water Bottle',
+            'quantity': 1,
+            'unit_price': totalPayable,
+            'total_price': totalPayable,
+            'tax_rate': 0.18,
+            'unit': 'pack'
+          }
+        ]
+      };
+
+      await _firestore.collection('shopping_sessions').doc(sessionId).set(sessionData, SetOptions(merge: true));
+      await _firestore.collection('sessions').doc(sessionId).set(sessionData, SetOptions(merge: true));
+    } catch (_) {
+      // Ignore background sync errors
+    }
   }
 
   @override

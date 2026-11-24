@@ -1,8 +1,4 @@
 // Scan&Go Unified Web API Client for Staff Terminals
-const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  ? 'http://localhost:5000/api/v1'
-  : '/api/v1';
-
 export const StaffRoles = {
   CASHIER: 'CASHIER',
   GATE_GUARD: 'GATE_GUARD',
@@ -12,8 +8,8 @@ export const StaffRoles = {
 
 // Default development staff tokens matching seedStaff.js
 export const StaffAuth = {
-  currentRole: localStorage.getItem('scango_staff_role') || StaffRoles.CASHIER,
-  currentUid: localStorage.getItem('scango_staff_uid') || 'staff_cashier_01',
+  currentRole: localStorage.getItem('scango_staff_role') || StaffRoles.STORE_MANAGER,
+  currentUid: localStorage.getItem('scango_staff_uid') || 'staff_manager_01',
 
   setCredentials(role, uid) {
     this.currentRole = role;
@@ -33,28 +29,49 @@ export const StaffAuth = {
 };
 
 export async function apiRequest(endpoint, method = 'GET', body = null) {
-  const url = `${API_BASE}${endpoint}`;
-  const options = {
-    method,
-    headers: StaffAuth.getHeaders()
-  };
+  // Try via proxy first (/api/v1), fallback to direct (http://localhost:5000/api/v1) if proxy fails
+  const targets = [
+    `/api/v1${endpoint}`,
+    `http://localhost:5000/api/v1${endpoint}`,
+    `http://127.0.0.1:5000/api/v1${endpoint}`
+  ];
 
-  if (body) {
-    options.body = JSON.stringify(body);
+  let lastError = null;
+
+  for (const url of targets) {
+    try {
+      const options = {
+        method,
+        headers: StaffAuth.getHeaders()
+      };
+
+      if (body) {
+        options.body = JSON.stringify(body);
+      }
+
+      const response = await fetch(url, options);
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errorMsg = data?.error?.message || data?.message || `Request failed (${response.status})`;
+        const error = new Error(errorMsg);
+        error.status = response.status;
+        error.data = data;
+        throw error;
+      }
+
+      return data;
+    } catch (err) {
+      lastError = err;
+      // If it's an HTTP response error with a status code from the server, do not try next targets
+      if (err.status) {
+        throw err;
+      }
+      // If it was a network failure ("Failed to fetch"), try next target
+    }
   }
 
-  const response = await fetch(url, options);
-  const data = await response.json();
-
-  if (!response.ok) {
-    const errorMsg = data?.error?.message || data?.message || `Request failed (${response.status})`;
-    const error = new Error(errorMsg);
-    error.status = response.status;
-    error.data = data;
-    throw error;
-  }
-
-  return data;
+  throw lastError || new Error('Network error: Unable to reach backend server. Please verify backend is running on port 5000.');
 }
 
 // Cashier Service Calls
@@ -128,8 +145,8 @@ export const ProductsApi = {
     const params = new URLSearchParams();
     if (query) params.append('q', query);
     if (category && category !== 'All') params.append('category', category);
-    params.append('limit', limit);
-    params.append('offset', offset);
+    params.append('limit', String(limit));
+    params.append('offset', String(offset));
     return apiRequest(`/products/search?${params.toString()}`);
   },
 
