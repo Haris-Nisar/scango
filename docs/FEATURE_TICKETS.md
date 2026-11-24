@@ -424,7 +424,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Guard Real-Time Activity Feed
 - **Description**: Displays 4 KPI cards (Active Sessions, Completed Today, Alerts, Exit Time) and live Firestore stream of Paid/Pending sessions.
 - **Priority**: P0 | **Component**: Flutter / Tablet | **Dependencies**: SG-003, SG-010
-- **Complexity**: L | **Status**: Not Started
+- **Complexity**: L | **Status**: Completed
 
 #### SG-041: Gate Guard QR Scanner (`UI/Gate Dashboard/Scan.png`)
 - **Epic**: EPIC-14

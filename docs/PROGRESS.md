@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 72.2% (Application Codebase: 39/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100%) |
+| Overall Completion       : 74.1% (Application Codebase: 40/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100% -> Guard Dashboard 100%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 14 (EPIC-14: Gate Guard Verification Interface)                 |
@@ -46,7 +46,7 @@
 | **Cash Checkout & OTP Verification** | Complete | Complete | Passed (Cash OTP Backend Generation, Customer Screen & Cashier Verification API) | Completed | 100% |
 | **Cryptographic QR Receipt Service** | Complete | Complete | Passed (HMAC-SHA256 Token Generator & Flutter Vector QR Display) | Completed | 100% |
 | **Cashier Workstation Terminal** | Complete | Complete | Passed (Lookup, Credentials CASH-02 & Final Status CASH-03) | Completed | 100% |
-| **Gate Guard Verification Terminal** | Complete | Not Started | Not Started | Not Started | 0% |
+| **Gate Guard Verification Terminal** | Complete | In Progress | Passed (Live Dashboard & KPIs GUARD-01) | In Progress | 25% |
 | **Store Manager Operations Dashboard** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Real-Time Synchronization Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Audit Logging & Security Alerting** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -124,8 +124,8 @@
   - **SG-037 Completed**: Built Digital QR Receipt View in Flutter (`DigitalQrReceiptScreen` in `frontend/lib/features/receipt/presentation/screens/digital_qr_receipt_screen.dart`, Screen CUST-18), domain model `QrReceiptModel`, and `ReceiptRepository` (`DefaultReceiptRepository`). Added `qr_flutter: ^4.1.0` and renders high-density vector QR code via `QrImageView` with Level M error correction and Primary Navy styling; displays Happy Mart branding banner, PAID status badge (`StatusBadge`), receipt number (`233689-SE`), session ID (`SE-XXXXXX-AU`), payment channel, formatted date/time, grand total in bold PKR, masked UUID nonce token, and turnstile instructions ("Present this QR code to the Gate Guard at store exit"); includes expandable itemized bill breakdown showing product line-items and 18% FBR GST tax; provides action buttons `[Done / Exit Store]` and `[View Thermal Slip]`; wired default navigation from `CashCheckoutScreen`. Verified via 9 automated tests in `test/digital_qr_receipt_screen_test.dart`, all 109 Flutter tests passing, and 0 analyzer warnings. **EPIC-12 is 100% Complete.**
 
 ### 4.2 Work in Progress
-- Completed **SG-039: Cashier Confirmation & Success Views (`Related Credentials.png` & `Final Status.png`)**, bringing **EPIC-13 to 100% Complete**.
-- Ready for **SG-040: Gate Guard Live Dashboard (`UI/Gate Dashboard/Home.png`)** (Sprint 14 / EPIC-14: Gate Guard Verification Interface - Ticket 1).
+- Completed **SG-040: Gate Guard Live Dashboard (`UI/Gate Dashboard/Home.png`)** with 4 KPI summary cards, filter tabs, auto-updating live feed, and RBAC guards.
+- Ready for **SG-041: Gate Guard QR Scanner (`UI/Gate Dashboard/Scan.png`)** (Sprint 14 / EPIC-14: Gate Guard Verification Interface - Ticket 2).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*
@@ -187,7 +187,7 @@
 | **SG-037** | EPIC-12 | Render Digital Vector QR Receipt (`qr_flutter`) | P0 | Flutter | M | Completed | DigitalQrReceiptScreen (CUST-18), QrImageView Level M, Happy Mart header, itemized bill & exit instructions tested (9/9 tests passed) |
 | **SG-038** | EPIC-13 | Build Cashier Session ID / OTP Search Screen | P0 | Flutter/Web | M | Completed | `UI/Cashier/Home.png` |
 | **SG-039** | EPIC-13 | Implement Cashier Credentials & Final Status Views | P0 | Flutter/Web | M | Completed | `Related Credentials.png` |
-| **SG-040** | EPIC-14 | Implement Gate Guard Real-Time Activity Feed | P0 | Flutter/Tablet | L | Not Started | 4 KPI cards & stream |
+| **SG-040** | EPIC-14 | Implement Gate Guard Real-Time Activity Feed | P0 | Flutter/Tablet | L | Completed | 4 KPI cards & stream |
 | **SG-041** | EPIC-14 | Gate Guard Camera Scanner Integration (`Scan.png`) | P0 | Flutter/Tablet | M | Not Started | Decodes receipt QR |
 | **SG-042** | EPIC-14 | Render Verified PAID Exit Slip (`Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Green slip with items |
 | **SG-043** | EPIC-14 | Render Security Alert UNPAID Slip (`Unpaid Bill Slip.png`) | P0 | Flutter/Tablet | M | Not Started | Red alert warning |
