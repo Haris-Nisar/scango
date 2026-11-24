@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../cashier/presentation/screens/cashier_home_screen.dart';
-import '../../guard/presentation/screens/guard_dashboard_screen.dart';
-import '../../manager/presentation/screens/manager_dashboard_screen.dart';
+import '../../../cashier/presentation/screens/cashier_home_screen.dart';
+import '../../../guard/presentation/screens/guard_dashboard_screen.dart';
+import '../../../manager/presentation/screens/manager_dashboard_screen.dart';
 
 /// Staff Portal Role Selection Dialog for Web & Tablet Terminals
 class StaffPortalDialog extends StatelessWidget {
@@ -145,7 +145,7 @@ class _StaffStationTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.neutralGray.withValues(alpha: 0.3)),
+          border: Border.all(color: AppColors.textMuted.withValues(alpha: 0.3)),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
