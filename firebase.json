@@ -2,7 +2,7 @@
   "hosting": [
     {
       "target": "cashier",
-      "public": "frontend/build/web/cashier",
+      "public": "web-terminals/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -10,8 +10,12 @@
       ],
       "rewrites": [
         {
+          "source": "/cashier",
+          "destination": "/cashier.html"
+        },
+        {
           "source": "**",
-          "destination": "/index.html"
+          "destination": "/cashier.html"
         }
       ],
       "headers": [
@@ -40,7 +44,7 @@
     },
     {
       "target": "guard",
-      "public": "frontend/build/web/guard",
+      "public": "web-terminals/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -48,8 +52,12 @@
       ],
       "rewrites": [
         {
+          "source": "/guard",
+          "destination": "/guard.html"
+        },
+        {
           "source": "**",
-          "destination": "/index.html"
+          "destination": "/guard.html"
         }
       ],
       "headers": [
@@ -78,7 +86,7 @@
     },
     {
       "target": "manager",
-      "public": "frontend/build/web/manager",
+      "public": "web-terminals/dist",
       "ignore": [
         "firebase.json",
         "**/.*",
@@ -86,8 +94,12 @@
       ],
       "rewrites": [
         {
+          "source": "/manager",
+          "destination": "/manager.html"
+        },
+        {
           "source": "**",
-          "destination": "/index.html"
+          "destination": "/manager.html"
         }
       ],
       "headers": [

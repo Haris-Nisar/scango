@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gate Guard Security Terminal | Scan&Go</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script type="module" crossorigin src="/assets/guard-prtg3Cl7.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-DcYGjf1U.js">
+  <link rel="stylesheet" crossorigin href="/assets/styles-CNidFSIU.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Top Navigation Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-30 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-4">
+      <a href="/" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition" title="Back to Station Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+      </a>
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold">
+          SEC
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-white tracking-tight">GATE GUARD SECURITY TERMINAL</h1>
+          <p class="text-xs text-slate-400">Exit Station: <span class="font-mono text-emerald-400">Turnstile Gate #01</span> &bull; Sector F-7, Islamabad</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Staff Profile & Scanner Status -->
+    <div class="flex items-center space-x-6">
+      <div class="flex items-center space-x-2 text-xs">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-slate-300 font-medium">Turnstile Locked &bull; Replay Defense Active</span>
+      </div>
+      <div class="h-6 w-px bg-slate-800"></div>
+      <div class="flex items-center space-x-3">
+        <div class="text-right">
+          <p class="text-xs font-semibold text-white">Officer M. Tariq</p>
+          <span class="text-[10px] font-mono uppercase bg-emerald-900/50 text-emerald-300 px-2 py-0.5 rounded border border-emerald-700/50">GATE GUARD</span>
+        </div>
+        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
+          GG
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPI Banner (Matching Screen GUARD-01) -->
+  <section class="max-w-7xl mx-auto px-6 pt-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+      <span class="text-xs text-slate-400 uppercase tracking-wider block">Active Shoppers</span>
+      <span class="text-2xl font-bold font-mono text-white mt-1 block" id="kpi-active">--</span>
+      <span class="text-[11px] text-blue-400">On store floor</span>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+      <span class="text-xs text-slate-400 uppercase tracking-wider block">Completed Sessions</span>
+      <span class="text-2xl font-bold font-mono text-emerald-400 mt-1 block" id="kpi-completed">--</span>
+      <span class="text-[11px] text-slate-500">Exited today</span>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+      <span class="text-xs text-slate-400 uppercase tracking-wider block">Security Alerts</span>
+      <span class="text-2xl font-bold font-mono text-red-400 mt-1 block" id="kpi-alerts">0</span>
+      <span class="text-[11px] text-slate-500">Unpaid / Replay attempts</span>
+    </div>
+    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+      <span class="text-xs text-slate-400 uppercase tracking-wider block">Avg Exit Clearance</span>
+      <span class="text-2xl font-bold font-mono text-amber-400 mt-1 block">4.2s</span>
+      <span class="text-[11px] text-emerald-400">&darr; 85% vs cashier queue</span>
+    </div>
+  </section>
+
+  <!-- Main Grid: Camera Scanner & Verification Slip -->
+  <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Column: Camera Scanner & Manual Input (6 cols) -->
+    <div class="lg:col-span-6 space-y-6">
+      <!-- QR Scanner Viewport Card -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-white flex items-center space-x-2">
+            <span>Hardware QR Scanner</span>
+          </h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+            JWS HMAC-SHA256
+          </span>
+        </div>
+
+        <!-- Camera Scanner Element -->
+        <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center">
+          <div id="qr-reader" class="w-full h-full"></div>
+          <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950/90">
+            <svg class="w-12 h-12 text-slate-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+            </svg>
+            <p class="text-sm font-semibold text-slate-300">Point Camera at Customer Digital Receipt</p>
+            <p class="text-xs text-slate-500 mt-1">Automatic hardware barcode & QR decoder</p>
+            <button 
+              type="button" 
+              id="start-camera-btn"
+              class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/20 transition"
+            >
+              Activate Camera Scanner
+            </button>
+          </div>
+        </div>
+
+        <!-- Manual QR Payload Input / Hardware Scanner Gun Emulation -->
+        <div class="mt-4 pt-4 border-t border-slate-800">
+          <label class="block text-xs font-semibold text-slate-400 mb-1.5">Or Paste QR Code / Barcode Scanner Gun Input</label>
+          <div class="flex gap-2">
+            <input 
+              type="text" 
+              id="manual-qr-input" 
+              placeholder="Paste raw QR payload or Session ID (e.g. SE-233689-AU)"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 font-mono text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+            />
+            <button 
+              type="button" 
+              id="verify-qr-btn"
+              class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition"
+            >
+              Verify
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Verification Samples -->
+        <div class="mt-3 flex items-center space-x-2 text-[11px] text-slate-500">
+          <span>Test Samples:</span>
+          <button type="button" class="quick-qr-btn font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700" data-session="SE-233689-AU">Valid Paid SE-233689-AU</button>
+          <button type="button" class="quick-qr-btn font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700" data-session="SE-104928-AU">Paid SE-104928-AU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Verification Results Slip (6 cols) -->
+    <div class="lg:col-span-6 space-y-6">
+      <!-- Status Card -->
+      <div id="result-slip-card" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl transition-all duration-300">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Exit Verification Clearance</h2>
+          <span id="turnstile-status-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">
+            TURNSTILE LOCKED
+          </span>
+        </div>
+
+        <!-- Default Blank State -->
+        <div id="blank-state" class="py-16 text-center text-slate-500">
+          <svg class="w-14 h-14 mx-auto text-slate-700 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          <p class="text-sm font-semibold text-slate-400">Awaiting Customer QR Code</p>
+          <p class="text-xs text-slate-600 mt-1">Scan digital receipt to verify payment and trigger turnstile clearance.</p>
+        </div>
+
+        <!-- Valid PAID Slip Container (Screen GUARD-03: Bill Slip.png) -->
+        <div id="paid-slip-container" class="hidden space-y-4 pt-4">
+          <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-800/80 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <span class="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              </span>
+              <div>
+                <h3 class="font-bold text-white text-base">VERIFIED PAID RECEIPT</h3>
+                <p class="text-xs text-emerald-400/90" id="paid-customer-meta">Customer: Salman Ahmad &bull; Paid via JazzCash</p>
+              </div>
+            </div>
+            <span class="font-mono text-lg font-bold text-emerald-400" id="paid-amount-meta">PKR 2,450.00</span>
+          </div>
+
+          <!-- Metadata Grid -->
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block">Session Reference</span>
+              <span class="font-mono font-semibold text-slate-200 mt-0.5 block" id="slip-session-id">--</span>
+            </div>
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <span class="text-slate-500 block">Receipt Nonce / Number</span>
+              <span class="font-mono font-semibold text-slate-200 mt-0.5 block" id="slip-receipt-no">--</span>
+            </div>
+          </div>
+
+          <!-- Itemized Thermal Lines -->
+          <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 font-mono text-xs space-y-2 max-h-[180px] overflow-y-auto" id="slip-items-list">
+            <!-- Items injected by guard.js -->
+          </div>
+
+          <!-- Turnstile Exit Clearance Button -->
+          <button 
+            type="button" 
+            id="approve-exit-btn"
+            class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold rounded-xl text-sm transition shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span>Approve Exit & Unlock Turnstile</span>
+          </button>
+        </div>
+
+        <!-- Security Alert Slip Container (Screen GUARD-04: Unpaid Bill Slip.png) -->
+        <div id="alert-slip-container" class="hidden space-y-4 pt-4">
+          <div class="p-4 rounded-xl bg-red-950/50 border border-red-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <span class="p-2 bg-red-500/20 text-red-400 rounded-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              </span>
+              <div>
+                <h3 class="font-bold text-red-300 text-base" id="alert-title">SECURITY ALERT: UNPAID SESSION</h3>
+                <p class="text-xs text-red-400/90" id="alert-meta">Unpaid exit attempt / Replay token detected</p>
+              </div>
+            </div>
+            <span class="px-2 py-1 bg-red-900/60 text-red-300 text-xs font-mono font-bold rounded border border-red-700">DETAIN</span>
+          </div>
+
+          <div class="p-4 bg-slate-950 rounded-xl border border-red-900/50 text-xs text-red-300/90 space-y-2">
+            <p><strong>Incident Action Required:</strong></p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-400 text-xs">
+              <li>Turnstile physically locked. Customer cannot exit.</li>
+              <li>Direct customer to Counter #01 for cash or online settlement.</li>
+              <li>Security anomaly incident logged in Store Manager Audit Trail.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Exit Cleared Success Container -->
+        <div id="cleared-slip-container" class="hidden space-y-4 pt-4 text-center">
+          <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/30">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <h3 class="text-xl font-extrabold text-white">TURNSTILE UNLOCKED</h3>
+          <p class="text-xs text-emerald-400">Customer cleared for store exit. Thank you for shopping at Happy Mart!</p>
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs font-mono text-slate-400" id="cleared-meta">
+            Cleared at Exit Gate #01
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

@@ -55,7 +55,7 @@ jobs:
         run: flutter test
 
   deploy-web:
-    name: Build & Deploy Staff Web Terminals
+    name: Build & Deploy Web Staff Terminals
     needs: [backend-ci, frontend-ci]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -63,21 +63,18 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup Flutter SDK
-        uses: subosito/flutter-action@v2
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
         with:
-          channel: 'stable'
-          cache: true
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: web-terminals/package.json
 
-      - name: Build Flutter Web Bundle
-        working-directory: frontend
+      - name: Install & Build Web Staff Terminals
+        working-directory: web-terminals
         run: |
-          flutter pub get
-          flutter build web --release --base-href /
-          mkdir -p build/web/cashier build/web/guard build/web/manager
-          cp -r build/web/* build/web/cashier/ 2>/dev/null || true
-          cp -r build/web/* build/web/guard/ 2>/dev/null || true
-          cp -r build/web/* build/web/manager/ 2>/dev/null || true
+          npm ci
+          npm run build
 
       - name: Deploy to Firebase Hosting (Multi-Target)
         uses: FirebaseExtended/action-hosting-deploy@v0

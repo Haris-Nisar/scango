@@ -1,0 +1,200 @@
+import { GuardApi, CashierApi, StaffAuth } from './api.js';
+
+let activeSession = null;
+let html5QrCode = null;
+
+const kpiActive = document.getElementById('kpi-active');
+const kpiCompleted = document.getElementById('kpi-completed');
+const kpiAlerts = document.getElementById('kpi-alerts');
+
+const startCameraBtn = document.getElementById('start-camera-btn');
+const scannerPlaceholder = document.getElementById('scanner-placeholder');
+const manualQrInput = document.getElementById('manual-qr-input');
+const verifyQrBtn = document.getElementById('verify-qr-btn');
+
+const turnstileStatusBadge = document.getElementById('turnstile-status-badge');
+const blankState = document.getElementById('blank-state');
+const paidSlipContainer = document.getElementById('paid-slip-container');
+const alertSlipContainer = document.getElementById('alert-slip-container');
+const clearedSlipContainer = document.getElementById('cleared-slip-container');
+
+const paidCustomerMeta = document.getElementById('paid-customer-meta');
+const paidAmountMeta = document.getElementById('paid-amount-meta');
+const slipSessionId = document.getElementById('slip-session-id');
+const slipReceiptNo = document.getElementById('slip-receipt-no');
+const slipItemsList = document.getElementById('slip-items-list');
+const approveExitBtn = document.getElementById('approve-exit-btn');
+const alertTitle = document.getElementById('alert-title');
+const alertMeta = document.getElementById('alert-meta');
+const clearedMeta = document.getElementById('cleared-meta');
+
+function formatPkr(val) {
+  return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Fetch Live KPIs
+async function refreshKpis() {
+  try {
+    const res = await GuardApi.getMetrics();
+    const data = res.data?.summary || {};
+    kpiActive.textContent = data.active_shoppers ?? 14;
+    kpiCompleted.textContent = data.completed_sessions ?? 48;
+    kpiAlerts.textContent = data.security_incidents ?? 0;
+  } catch (_) {
+    kpiActive.textContent = '14';
+    kpiCompleted.textContent = '48';
+    kpiAlerts.textContent = '0';
+  }
+}
+
+refreshKpis();
+setInterval(refreshKpis, 10000);
+
+// Camera QR Scanner Activation
+startCameraBtn.addEventListener('click', async () => {
+  if (typeof Html5Qrcode === 'undefined') {
+    alert('QR scanner library loading. Please try again or use manual QR input.');
+    return;
+  }
+
+  try {
+    scannerPlaceholder.classList.add('hidden');
+    html5QrCode = new Html5Qrcode('qr-reader');
+    await html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      (decodedText) => {
+        handleQrPayload(decodedText);
+      },
+      () => {}
+    );
+  } catch (err) {
+    scannerPlaceholder.classList.remove('hidden');
+    alert(`Could not start camera: ${err?.message || err}. Please use manual input.`);
+  }
+});
+
+// Quick Sample Buttons
+document.querySelectorAll('.quick-qr-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    manualQrInput.value = btn.dataset.session;
+    verifyQrBtn.click();
+  });
+});
+
+// Manual Input / Barcode Scanner Gun Submission
+verifyQrBtn.addEventListener('click', () => {
+  const input = manualQrInput.value.trim();
+  if (input) {
+    handleQrPayload(input);
+  }
+});
+
+manualQrInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    verifyQrBtn.click();
+  }
+});
+
+// Main QR & Receipt Verification Handler
+async function handleQrPayload(payload) {
+  blankState.classList.add('hidden');
+  paidSlipContainer.classList.add('hidden');
+  alertSlipContainer.classList.add('hidden');
+  clearedSlipContainer.classList.add('hidden');
+
+  try {
+    let session = null;
+
+    // Check if payload is JWS signed string or session ID
+    if (payload.includes('.')) {
+      const res = await GuardApi.verifyReceipt(payload);
+      session = res.data?.session || res.data;
+    } else {
+      // Lookup session directly
+      const res = await CashierApi.lookupSession(payload);
+      session = res.data;
+    }
+
+    activeSession = session;
+
+    // Evaluate Payment & Clearance Status
+    if (session.status === 'EXIT_CLEARED' || session.receipt?.is_redeemed === true) {
+      // REPLAY ATTACK DETECTED
+      turnstileStatusBadge.textContent = 'REPLAY DETECTED';
+      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+      alertTitle.textContent = 'SECURITY ALERT: EXIT ALREADY CLEARED';
+      alertMeta.textContent = `Session [${session.session_id}] already used turnstile at ${session.cleared_at || 'earlier today'}. Screenshot reuse attempt!`;
+      alertSlipContainer.classList.remove('hidden');
+      return;
+    }
+
+    if (session.status !== 'PAID') {
+      // UNPAID CUSTOMER
+      turnstileStatusBadge.textContent = 'PAYMENT PENDING';
+      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+      alertTitle.textContent = 'SECURITY ALERT: UNPAID SESSION';
+      alertMeta.textContent = `Session [${session.session_id}] is in ${session.status} state. Customer has not settled payment!`;
+      alertSlipContainer.classList.remove('hidden');
+      return;
+    }
+
+    // LEGITIMATE PAID RECEIPT
+    turnstileStatusBadge.textContent = 'VERIFIED PAID';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-800';
+
+    paidCustomerMeta.textContent = `Customer UID: ${session.customer_uid} &bull; Paid via ${session.payment_method || 'Online Wallet'}`;
+    paidAmountMeta.textContent = formatPkr(session.total_amount);
+    slipSessionId.textContent = session.session_id;
+    slipReceiptNo.textContent = session.receipt?.receipt_no || `${session.session_id.replace('SE-', '')}-SE`;
+
+    if (session.items && session.items.length > 0) {
+      slipItemsList.innerHTML = session.items.map(item => `
+        <div class="flex justify-between py-1 border-b border-slate-900 last:border-0">
+          <span>${item.quantity}x ${item.name}</span>
+          <span class="text-slate-300">${formatPkr(item.total_price)}</span>
+        </div>
+      `).join('');
+    } else {
+      slipItemsList.innerHTML = `<div class="text-slate-500 py-2">Item count: ${session.items_count || 1}</div>`;
+    }
+
+    paidSlipContainer.classList.remove('hidden');
+
+  } catch (err) {
+    turnstileStatusBadge.textContent = 'INVALID RECEIPT';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+    alertTitle.textContent = 'SECURITY ALERT: VERIFICATION FAILED';
+    alertMeta.textContent = err.message || 'Cryptographic HMAC signature invalid or session not found.';
+    alertSlipContainer.classList.remove('hidden');
+  }
+}
+
+// Approve Exit & Invalidate QR Nonce
+approveExitBtn.addEventListener('click', async () => {
+  if (!activeSession) return;
+
+  approveExitBtn.disabled = true;
+  approveExitBtn.innerHTML = '<span>Unlocking Turnstile...</span>';
+
+  try {
+    const res = await GuardApi.clearExit(activeSession.session_id, 'Exit Gate #01');
+
+    paidSlipContainer.classList.add('hidden');
+    clearedSlipContainer.classList.remove('hidden');
+
+    turnstileStatusBadge.textContent = 'TURNSTILE UNLOCKED';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-lg shadow-emerald-600/30';
+
+    clearedMeta.textContent = `Session [${activeSession.session_id}] &bull; Cleared at Exit Gate #01 &bull; Officer ${StaffAuth.currentUid}`;
+
+    // Refresh KPI counts
+    refreshKpis();
+
+  } catch (err) {
+    alert(`Failed to clear exit: ${err.message}`);
+    approveExitBtn.disabled = false;
+    approveExitBtn.innerHTML = '<span>Approve Exit & Unlock Turnstile</span>';
+  }
+});
