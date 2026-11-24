@@ -1,0 +1,35 @@
+# ==============================================================================
+# Scan&Go Render Deployment Blueprint (Render.yaml)
+# Air University Islamabad CS FYP 2026
+# ==============================================================================
+services:
+  - type: web
+    name: scango-api-gateway
+    env: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    region: singapore # Closest region for low latency in Pakistan
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: API_PREFIX
+        value: /api/v1
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: LOG_LEVEL
+        value: info
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: RECEIPT_HMAC_SECRET
+        sync: false
+      - key: CASH_OTP_SALT
+        value: scan_and_go_cash_otp_salt_2026

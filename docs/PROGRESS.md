@@ -207,7 +207,7 @@
 | **SG-050** | EPIC-17 | Security Anomaly Detection & Dashboard Alerts | P1 | Backend | M | Completed | Anomaly detection engine, flags unpaid exit, replay, tamper, brute force, high value cancel, manager alerts & resolution tested (11/11 tests passed) |
 | **SG-051** | EPIC-18 | End-to-End Automated Integration Test Suite | P0 | Testing | L | Completed | Comprehensive multi-persona E2E test suite covering Customer registration, active sessions, 3-item scans, tax rules, digital & cash checkout, cashier settlement, cryptographic receipt verification, turnstile clearance, replay defense & manager audit reconciliation (58/58 assertions passed) |
 | **SG-052** | EPIC-18 | 50 Concurrent Sessions Simulation (Artillery) | P1 | Testing | M | Completed | 50 concurrent shoppers load simulation (450 total HTTP requests, 100% success rate, 660.79 req/s throughput, p95 latency 185ms well below 1000ms SLA, zero data drift) tested |
-| **SG-053** | EPIC-19 | Backend Containerization & Cloud Deployment | P1 | DevOps | M | Not Started | Render / Railway host |
+| **SG-053** | EPIC-19 | Backend Containerization & Cloud Deployment | P1 | DevOps | M | Completed | Production multi-stage Dockerfile (Node.js 20 LTS Alpine, non-root user, curl healthcheck, dumb-init), .dockerignore, Render (render.yaml) & Railway (railway.json) cloud manifests |
 | **SG-054** | EPIC-19 | Web Interfaces Hosting (Firebase Hosting) | P1 | DevOps | M | Not Started | Cashier & Guard web host |
 
 ---

@@ -535,7 +535,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Dockerfile & Render/Railway Cloud Hosting
 - **Description**: Build production Docker container for Node.js API and deploy to public cloud with HTTPS.
 - **Priority**: P1 | **Component**: DevOps | **Dependencies**: SG-001
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-054: Web Interfaces Hosting (Firebase Hosting)
 - **Epic**: EPIC-19
