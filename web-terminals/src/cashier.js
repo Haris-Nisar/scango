@@ -84,7 +84,10 @@ searchForm.addEventListener('submit', async (e) => {
 
   try {
     const res = await CashierApi.lookupSession(query);
-    const session = res.data;
+    const session = res.data?.session || res.data;
+    if (!session || !session.session_id) {
+      throw new Error(`No session found matching ID "${query}".`);
+    }
     currentSession = session;
     payableTotal = session.total_amount || 0;
 

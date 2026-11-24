@@ -126,7 +126,10 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
     });
 
     try {
-      final otp = await _repository.requestCashOtp(widget.session.sessionId);
+      final otp = await _repository.requestCashOtp(
+        widget.session.sessionId,
+        totalPayable: widget.session.totalAmount,
+      );
       if (!mounted) return;
       setState(() {
         _otp = otp;
@@ -257,7 +260,10 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
 
   Widget _buildOtpContent() {
     final isExpired = _secondsRemaining == 0;
-    final totalAmount = _otp?.totalPayable ?? widget.session.totalAmount;
+    // Always prioritize the real session cart total amount
+    final totalAmount = widget.session.totalAmount > 0
+        ? widget.session.totalAmount
+        : (_otp?.totalPayable ?? 0.0);
     final otpCode = _otp?.otpCode ?? '----';
 
     return SingleChildScrollView(
@@ -467,7 +473,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                 ),
               ),
               Text(
-                'PKR ${totalAmount.toStringAsFixed(0)}',
+                'PKR ${totalAmount.toStringAsFixed(totalAmount.truncateToDouble() == totalAmount ? 0 : 2)}',
                 key: const Key('cash_total_payable_text'),
                 style: const TextStyle(
                   fontSize: 22,

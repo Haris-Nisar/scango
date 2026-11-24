@@ -12,12 +12,13 @@ class GateController {
    */
   async verifyReceipt(req, res, next) {
     try {
-      const { raw_qr_payload } = req.body;
+      const { raw_qr_payload, qr_payload } = req.body;
+      const effectivePayload = raw_qr_payload || qr_payload;
       const guardUid = req.user.uid;
       const guardRole = req.user.role;
 
       const result = await gateService.verifyReceipt({
-        rawQrPayload: raw_qr_payload,
+        rawQrPayload: effectivePayload,
         guardUid,
         guardRole,
       });

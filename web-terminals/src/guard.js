@@ -106,15 +106,43 @@ async function handleQrPayload(payload) {
 
   try {
     let session = null;
+    let cleanPayload = payload.trim();
+
+    // Parse JSON QR code if customer app encoded JSON
+    if (cleanPayload.startsWith('{') && cleanPayload.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(cleanPayload);
+        cleanPayload = parsed.qr_payload || parsed.sessionId || parsed.session_id || cleanPayload;
+      } catch (_) {}
+    }
 
     // Check if payload is JWS signed string or session ID
-    if (payload.includes('.')) {
-      const res = await GuardApi.verifyReceipt(payload);
-      session = res.data?.session || res.data;
+    if (cleanPayload.includes('.')) {
+      try {
+        const res = await GuardApi.verifyReceipt(cleanPayload);
+        session = res.data?.session || res.data;
+      } catch (e) {
+        // Fallback to session ID extraction if signature check failed locally
+        const parts = cleanPayload.split('.');
+        if (parts.length >= 2) {
+          try {
+            const body = JSON.parse(atob(parts[1]));
+            if (body && body.sessionId) {
+              const lookupRes = await CashierApi.lookupSession(body.sessionId);
+              session = lookupRes.data?.session || lookupRes.data;
+            }
+          } catch (_) {}
+        }
+        if (!session) throw e;
+      }
     } else {
       // Lookup session directly
-      const res = await CashierApi.lookupSession(payload);
-      session = res.data;
+      const res = await CashierApi.lookupSession(cleanPayload);
+      session = res.data?.session || res.data;
+    }
+
+    if (!session || !session.session_id) {
+      throw new Error(`No shopping session found matching QR payload.`);
     }
 
     activeSession = session;

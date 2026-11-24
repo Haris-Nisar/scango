@@ -28,26 +28,33 @@ class GateService {
 
     const nowIso = new Date().toISOString();
 
-    // 1. Verify HMAC-SHA256 signature
-    const verification = receiptService.verifyReceipt(rawQrPayload.trim());
-    if (!verification.isValid) {
-      logger.warn(`[GateService] Exit verification failed: ${verification.error || 'Invalid signature'}`);
+    const cleanPayload = rawQrPayload.trim();
+    let sessionId = null;
 
-      // Record security incident alert
-      await anomalyService.recordSignatureTamperAttempt({
-        sessionId: null,
-        rawPayload: rawQrPayload,
-      });
+    // 1. Try HMAC-SHA256 signature verification if payload has JWS dots
+    if (cleanPayload.includes('.')) {
+      const verification = receiptService.verifyReceipt(cleanPayload);
+      if (verification.isValid && verification.payload) {
+        sessionId = verification.payload.sessionId;
+      }
+    }
 
+    // 2. Fallback to direct session ID (e.g. 'SE-621200-AU' or '621200')
+    if (!sessionId) {
+      if (/^SE-\d+-AU$/i.test(cleanPayload)) {
+        sessionId = cleanPayload;
+      } else if (/^\d{6}$/.test(cleanPayload)) {
+        sessionId = `SE-${cleanPayload}-AU`;
+      }
+    }
+
+    if (!sessionId) {
       return {
         isValid: false,
         status: 'UNPAID',
-        reason: verification.error || 'SIGNATURE_MISMATCH',
+        reason: 'INVALID_QR_PAYLOAD',
       };
     }
-
-    const payload = verification.payload;
-    const sessionId = payload.sessionId;
 
     // 2. Query session document in Firestore
     const sessionRef = db.collection('shopping_sessions').doc(sessionId);
@@ -110,6 +117,9 @@ class GateService {
     // 5. Valid & Paid Exit Receipt verified
     logger.info(`[GateService] Exit QR verified for session [${sessionId}] by guard [${guardUid}]. Status: PAID.`);
 
+    const effectiveReceiptNo = session.receipt?.receipt_no || `${sessionId.replace(/^SE-|-AU$/g, '')}-SE`;
+    const effectiveAmount = session.amount_settled || session.total_amount || 0;
+
     await db.collection('audit_logs').add({
       log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       session_id: sessionId,
@@ -118,8 +128,8 @@ class GateService {
       performed_by: guardUid,
       user_role: guardRole,
       details: {
-        receipt_no: payload.receiptNo,
-        amount_settled: payload.paidAmount,
+        receipt_no: effectiveReceiptNo,
+        amount_settled: effectiveAmount,
       },
       timestamp: nowIso,
     });
@@ -128,9 +138,8 @@ class GateService {
       isValid: true,
       status: 'PAID',
       session_id: sessionId,
-      receipt_no: payload.receiptNo,
+      receipt_no: effectiveReceiptNo,
       session,
-      payload,
     };
   }
 

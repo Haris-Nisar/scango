@@ -26,14 +26,18 @@ class CashierController {
    */
   async verifyPayment(req, res, next) {
     try {
-      const { session_id, otp_code, cash_received } = req.body;
+      const { session_id, sessionId, otp_code, cash_otp, cash_received, cashReceived } = req.body;
+      const effectiveSessionId = session_id || sessionId;
+      const effectiveOtp = otp_code || cash_otp;
+      const effectiveCash = cash_received !== undefined ? cash_received : cashReceived;
+
       const cashierUid = req.user.uid;
       const cashierRole = req.user.role;
 
       const result = await cashierService.verifyPayment({
-        sessionId: session_id,
-        otpCode: otp_code,
-        cashReceived: cash_received,
+        sessionId: effectiveSessionId,
+        otpCode: effectiveOtp,
+        cashReceived: effectiveCash,
         cashierUid,
         cashierRole,
       });

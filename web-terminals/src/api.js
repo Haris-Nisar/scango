@@ -77,7 +77,22 @@ export async function apiRequest(endpoint, method = 'GET', body = null) {
 // Cashier Service Calls
 export const CashierApi = {
   async lookupSession(idOrOtp) {
-    return apiRequest(`/sessions/${encodeURIComponent(idOrOtp)}`);
+    const clean = encodeURIComponent(idOrOtp.trim());
+    try {
+      // 1. Try dedicated cashier lookup first
+      const res = await apiRequest(`/cashier/lookup/${clean}`);
+      if (res && res.data && res.data.session) {
+        return { data: res.data.session };
+      }
+      return res;
+    } catch (err) {
+      // 2. Fallback to direct sessions endpoint
+      const res = await apiRequest(`/sessions/${clean}`);
+      if (res && res.data && res.data.session) {
+        return { data: res.data.session };
+      }
+      return res;
+    }
   },
 
   async verifyPayment({ sessionId, cashReceived, cashierUid, counterId, cashOtp }) {
@@ -86,7 +101,8 @@ export const CashierApi = {
       cash_received: cashReceived,
       cashier_uid: cashierUid || StaffAuth.currentUid,
       counter_id: counterId || 'Counter #01',
-      cash_otp: cashOtp
+      cash_otp: cashOtp,
+      otp_code: cashOtp
     });
   }
 };
@@ -103,6 +119,7 @@ export const GuardApi = {
 
   async verifyReceipt(qrPayload) {
     return apiRequest('/gate/verify-receipt', 'POST', {
+      raw_qr_payload: qrPayload,
       qr_payload: qrPayload
     });
   },

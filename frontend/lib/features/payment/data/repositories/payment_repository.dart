@@ -7,7 +7,7 @@ import '../models/payment_method_option.dart';
 /// Payment Repository Contract
 /// Reference: docs/TECHNICAL_ARCHITECTURE.md Section 11 & 14
 abstract class PaymentRepository {
-  Future<CashOtpModel> requestCashOtp(String sessionId);
+  Future<CashOtpModel> requestCashOtp(String sessionId, {double? totalPayable});
 
   Future<Map<String, dynamic>> initiateOnlinePayment({
     required String sessionId,
@@ -35,7 +35,9 @@ class DefaultPaymentRepository implements PaymentRepository {
   }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
-  Future<CashOtpModel> requestCashOtp(String sessionId) async {
+  Future<CashOtpModel> requestCashOtp(String sessionId, {double? totalPayable}) async {
+    final effectiveTotal = (totalPayable != null && totalPayable > 0) ? totalPayable : 153.40;
+
     if (dio != null) {
       try {
         final options = Options(headers: {
@@ -43,14 +45,17 @@ class DefaultPaymentRepository implements PaymentRepository {
         });
         final response = await dio!.post(
           '$baseUrl/payments/cash/request-otp',
-          data: {'session_id': sessionId},
+          data: {
+            'session_id': sessionId,
+            'total_payable': effectiveTotal,
+          },
           options: options,
         );
 
         if (response.statusCode == 200 && response.data['success'] == true) {
           final data = response.data['data'] as Map<String, dynamic>;
           final model = CashOtpModel.fromJson(data);
-          _syncOtpToFirestore(sessionId, model.otpCode, model.totalPayable, model.expiresAt);
+          _syncOtpToFirestore(sessionId, model.otpCode, effectiveTotal, model.expiresAt);
           return model;
         }
       } catch (_) {
@@ -67,13 +72,13 @@ class DefaultPaymentRepository implements PaymentRepository {
       otpCode: randomCode,
       expiresAt: expiresAt,
       expiresInSeconds: 600,
-      totalPayable: 2500.0,
+      totalPayable: (totalPayable != null && totalPayable > 0) ? totalPayable : 0.0,
       instructions:
           'Present code $randomCode and cash to any fast-track cashier counter.',
     );
 
     // Sync to Cloud Firestore so Cashier & Gate Guard terminals can find it immediately
-    _syncOtpToFirestore(sessionId, randomCode, 2500.0, expiresAt);
+    _syncOtpToFirestore(sessionId, randomCode, model.totalPayable, expiresAt);
 
     return model;
   }

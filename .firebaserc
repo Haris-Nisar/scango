@@ -1,20 +1,5 @@
 {
   "projects": {
-    "default": "scango-fyp-prod"
-  },
-  "targets": {
-    "scango-fyp-prod": {
-      "hosting": {
-        "cashier": [
-          "scango-cashier"
-        ],
-        "guard": [
-          "scango-guard"
-        ],
-        "manager": [
-          "scango-manager"
-        ]
-      }
-    }
+    "default": "scango-15d13"
   }
 }

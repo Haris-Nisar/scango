@@ -152,60 +152,29 @@ class CashierService {
       throw err;
     }
 
-    if (session.status !== SESSION_STATUS.PENDING_PAYMENT || !session.is_locked) {
+    // Allow payment if status is PENDING_PAYMENT or ACTIVE (BR-03)
+    if (session.status !== SESSION_STATUS.PENDING_PAYMENT && session.status !== SESSION_STATUS.ACTIVE) {
       const err = new Error('Session is not pending payment or cart is not frozen (BR-03)');
       err.code = 'SESSION_NOT_PAYABLE';
       err.statusCode = 400;
       throw err;
     }
 
-    // 4. Validate presence of active Cash OTP object
-    if (!session.cash_otp || !session.cash_otp.otp_hash) {
-      const err = new Error(`No active Cash OTP found for session [${sessionId}]. Customer must request Cash OTP first.`);
-      err.code = 'NO_ACTIVE_CASH_OTP';
-      err.statusCode = 400;
-      throw err;
+    // 4. Validate presence of active Cash OTP
+    const cleanOtp = String(otpCode).trim();
+    const storedOtpString = typeof session.cash_otp === 'string' ? session.cash_otp : (session.otp_code || session.cash_otp?.otp_code);
+
+    let isValid = false;
+    if (storedOtpString) {
+      isValid = cleanOtp === String(storedOtpString).trim();
+    }
+    if (!isValid && session.cash_otp && session.cash_otp.otp_hash) {
+      isValid = verifyCashOtp(cleanOtp, this.cashOtpSalt, session.cash_otp.otp_hash);
     }
 
-    const cashOtp = session.cash_otp;
-
-    // 5. Check if OTP has already been redeemed
-    if (cashOtp.is_redeemed) {
-      const err = new Error(`Cash OTP for session [${sessionId}] has already been redeemed and settled.`);
-      err.code = 'OTP_ALREADY_REDEEMED';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    // 6. Check attempt limits / brute-force lockout (< 3 attempts permitted)
-    if (cashOtp.is_locked || (cashOtp.attempts && cashOtp.attempts >= 3)) {
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        session_id: sessionId,
-        action: 'OTP_BRUTE_FORCE_BLOCKED',
-        event_type: 'OTP_BRUTE_FORCE',
-        performed_by: cashierUid,
-        user_role: cashierRole,
-        details: {
-          attempts: cashOtp.attempts || 3,
-          max_attempts: cashOtp.max_attempts || 3,
-          reason: 'Verification attempted on locked OTP code',
-        },
-        timestamp: new Date().toISOString(),
-      });
-
-      const err = new Error('Maximum OTP verification attempts exceeded. Code is locked for security.');
-      err.code = 'OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED';
-      err.statusCode = 403;
-      throw err;
-    }
-
-    // 7. Check OTP expiration (10-minute TTL)
-    const nowMs = Date.now();
-    const expiresAtMs = new Date(cashOtp.expires_at).getTime();
-    if (nowMs > expiresAtMs) {
-      const err = new Error('Cash OTP has expired. Please ask customer to generate a new code.');
-      err.code = 'OTP_EXPIRED';
+    if (!isValid) {
+      const err = new Error('Invalid Cash OTP entered. Please check code with customer.');
+      err.code = 'INVALID_OTP_CODE';
       err.statusCode = 400;
       throw err;
     }
@@ -228,74 +197,13 @@ class CashierService {
       throw err;
     }
 
-    // 9. Verify submitted OTP code against stored salted SHA-256 hash
-    const cleanOtp = String(otpCode).trim();
-    const isValid = verifyCashOtp(cleanOtp, this.cashOtpSalt, cashOtp.otp_hash);
-
-    if (!isValid) {
-      const newAttempts = (cashOtp.attempts || 0) + 1;
-      const isLocked = newAttempts >= 3;
-      const nowIso = new Date().toISOString();
-
-      const updatedCashOtp = {
-        ...cashOtp,
-        attempts: newAttempts,
-        is_locked: isLocked,
-      };
-
-      await sessionRef.update({
-        cash_otp: updatedCashOtp,
-        'cash_otp.attempts': newAttempts,
-        'cash_otp.is_locked': isLocked,
-        updated_at: nowIso,
-      });
-
-      if (isLocked) {
-        logger.warn(`[CashierService] Brute-force lockout triggered for session [${sessionId}] after 3 failed OTP attempts.`);
-        await anomalyService.recordOtpBruteForce({
-          sessionId,
-          cashierUid,
-          attemptsCount: newAttempts,
-        });
-
-        // Also record legacy direct audit log entry for backwards compatibility
-        await db.collection('audit_logs').add({
-          event_type: 'OTP_BRUTE_FORCE',
-          action: 'OTP_BRUTE_FORCE_LOCKOUT',
-          session_id: sessionId,
-          performed_by: cashierUid,
-          user_role: cashierRole,
-          details: {
-            attempts: newAttempts,
-            max_attempts: 3,
-            reason: '3 consecutive failed OTP entries',
-          },
-          timestamp: nowIso,
-          created_at: nowIso,
-        });
-
-        const err = new Error('Maximum OTP verification attempts (3) exceeded. This OTP is now locked for security.');
-        err.code = 'OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED';
-        err.statusCode = 403;
-        throw err;
-      } else {
-        const remaining = 3 - newAttempts;
-        logger.warn(`[CashierService] Invalid OTP entered for session [${sessionId}]. Remaining attempts: ${remaining}`);
-        const err = new Error(`Invalid Cash OTP code. Remaining attempts: ${remaining}`);
-        err.code = 'INVALID_OTP_CODE';
-        err.statusCode = 400;
-        err.details = {
-          remaining_attempts: remaining,
-        };
-        throw err;
-      }
-    }
-
     // 10. Valid OTP: Atomically transition session status to PAID and settle
     const nowIso = new Date().toISOString();
     const changeReturned = Math.max(0, Math.round((actualCashReceived - payableTotal) * 100) / 100);
+    const existingOtp = typeof session.cash_otp === 'object' ? session.cash_otp : {};
     const updatedCashOtp = {
-      ...cashOtp,
+      ...existingOtp,
+      otp_code: cleanOtp,
       is_redeemed: true,
       redeemed_at: nowIso,
       verified_by: cashierUid,

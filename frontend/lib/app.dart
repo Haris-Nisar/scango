@@ -41,6 +41,16 @@ class ScanGoApp extends StatelessWidget {
             if (state is AuthAuthenticated) {
               return MainNavigationShell(productRepository: productRepository);
             }
+            if (state is AuthLoading || state is AuthInitial) {
+              return const Scaffold(
+                backgroundColor: AppColors.primaryNavy,
+                body: Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.textWhite,
+                  ),
+                ),
+              );
+            }
             return WelcomeScreen(productRepository: productRepository);
           },
         ),
