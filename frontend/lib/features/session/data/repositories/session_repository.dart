@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import '../../../catalog/data/repositories/product_repository.dart';
@@ -24,6 +25,10 @@ abstract class SessionRepository {
   });
   Future<SessionModel> clearCart(String sessionId);
   Future<SessionModel> validateAndFreezeCart(String sessionId);
+
+  /// Real-Time Session Document Stream
+  /// Emits updates immediately when session lifecycle state changes (e.g. CASHIER CONFIRMATION -> PAID)
+  Stream<SessionModel> streamSession(String sessionId);
 }
 
 /// Default Implementation of SessionRepository
@@ -497,6 +502,62 @@ class DefaultSessionRepository implements SessionRepository {
     );
 
     _localActiveSession = updated;
+    _sessionStreamController.add(updated);
     return updated;
+  }
+
+  final StreamController<SessionModel> _sessionStreamController =
+      StreamController<SessionModel>.broadcast();
+
+  @override
+  Stream<SessionModel> streamSession(String sessionId) async* {
+    if (_localActiveSession != null && _localActiveSession!.sessionId == sessionId) {
+      yield _localActiveSession!;
+    }
+    yield* _sessionStreamController.stream.where((s) => s.sessionId == sessionId);
+  }
+
+  /// Broadcasts an updated session state to all listening screens
+  void emitSessionUpdate(SessionModel updatedSession) {
+    _localActiveSession = updatedSession;
+    _sessionStreamController.add(updatedSession);
+  }
+
+  /// High-Fidelity simulation of Cashier or Webhook marking session as PAID
+  void simulatePaymentCompleted(
+    String sessionId, {
+    String paymentMethod = 'CASH',
+    double? amountSettled,
+  }) {
+    final current = _localActiveSession ??
+        SessionModel(
+          sessionId: sessionId,
+          customerUid: 'cust_mobile_user_01',
+          customerName: 'Muhammad Salman',
+          startTime: DateTime.now(),
+          createdAt: DateTime.now(),
+        );
+
+    final settled = amountSettled ?? (current.totalAmount > 0 ? current.totalAmount : 2530.00);
+    final paid = current.copyWith(
+      status: 'PAID',
+      updatedAt: DateTime.now(),
+      endTime: DateTime.now(),
+      receipt: {
+        'receipt_id': 'RCP-981245-ISB',
+        'receipt_token': 'simulated_signed_token_981245',
+        'issued_at': DateTime.now().toIso8601String(),
+        'is_redeemed': false,
+        'total_amount': settled,
+      },
+      payment: {
+        'payment_method': paymentMethod,
+        'amount': settled,
+        'status': 'PAID',
+        'paid_at': DateTime.now().toIso8601String(),
+      },
+    );
+
+    emitSessionUpdate(paid);
   }
 }

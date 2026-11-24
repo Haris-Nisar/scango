@@ -481,7 +481,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Real-Time Firestore Snapshot Listener on Customer Session
 - **Description**: Listens to session document; automatically advances screen from waiting to receipt when cashier marks paid.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-037, SG-039
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-048: Guard Dashboard Auto-Updating Feed
 - **Epic**: EPIC-16

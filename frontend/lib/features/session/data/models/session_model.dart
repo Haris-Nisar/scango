@@ -97,6 +97,8 @@ class SessionModel extends Equatable {
   final DateTime? updatedAt;
   final bool isLocked;
   final String? cancelReason;
+  final Map<String, dynamic>? receipt;
+  final Map<String, dynamic>? payment;
 
   const SessionModel({
     required this.sessionId,
@@ -115,9 +117,12 @@ class SessionModel extends Equatable {
     this.updatedAt,
     this.isLocked = false,
     this.cancelReason,
+    this.receipt,
+    this.payment,
   });
 
   bool get isActive => status == 'ACTIVE' || status == 'PENDING_PAYMENT';
+  bool get isPaid => status == 'PAID' || status == 'EXIT_CLEARED' || receipt != null;
   bool get isEmpty => items.isEmpty;
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -155,6 +160,8 @@ class SessionModel extends Equatable {
           : null,
       isLocked: json['is_locked'] as bool? ?? false,
       cancelReason: json['cancel_reason'] as String?,
+      receipt: json['receipt'] as Map<String, dynamic>?,
+      payment: json['payment'] as Map<String, dynamic>?,
     );
   }
 
@@ -175,6 +182,8 @@ class SessionModel extends Equatable {
         'updated_at': updatedAt?.toIso8601String(),
         'is_locked': isLocked,
         'cancel_reason': cancelReason,
+        'receipt': receipt,
+        'payment': payment,
       };
 
   SessionModel copyWith({
@@ -194,6 +203,8 @@ class SessionModel extends Equatable {
     DateTime? updatedAt,
     bool? isLocked,
     String? cancelReason,
+    Map<String, dynamic>? receipt,
+    Map<String, dynamic>? payment,
   }) {
     return SessionModel(
       sessionId: sessionId ?? this.sessionId,
@@ -212,6 +223,8 @@ class SessionModel extends Equatable {
       updatedAt: updatedAt ?? this.updatedAt,
       isLocked: isLocked ?? this.isLocked,
       cancelReason: cancelReason ?? this.cancelReason,
+      receipt: receipt ?? this.receipt,
+      payment: payment ?? this.payment,
     );
   }
 
