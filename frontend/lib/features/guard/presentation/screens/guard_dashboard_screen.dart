@@ -10,6 +10,7 @@ import '../../data/models/guard_kpi_model.dart';
 import '../../data/repositories/guard_repository.dart';
 import 'guard_scan_screen.dart';
 import 'guard_bill_slip_screen.dart';
+import 'guard_security_alert_slip_screen.dart';
 
 /// Gate Guard Real-Time Activity Feed Dashboard (Screen GUARD-01)
 /// Reference: docs/FRONTEND_SPEC.md Screen GUARD-01 & reference/UI/gate_guard/Home.png
@@ -567,23 +568,31 @@ class _GuardDashboardScreenState extends State<GuardDashboardScreen> {
         if (widget.onSessionTap != null) {
           widget.onSessionTap!(session);
         } else {
+          final payload = {
+            'session_id': session.sessionId,
+            'receipt_no': session.displayId.contains('-SE')
+                ? session.displayId
+                : '${session.displayId}-SE',
+            'customer_name': session.customerName,
+            'total_amount': session.totalAmount,
+            'payment_method': session.paymentMethod,
+            'status': session.status,
+            'issued_at': session.timestamp.toIso8601String(),
+          };
+
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (ctx) => GuardBillSlipScreen(
-                verificationData: {
-                  'session_id': session.sessionId,
-                  'receipt_no': session.displayId.contains('-SE')
-                      ? session.displayId
-                      : '${session.displayId}-SE',
-                  'customer_name': session.customerName,
-                  'total_amount': session.totalAmount,
-                  'payment_method': session.paymentMethod,
-                  'status': session.status,
-                  'issued_at': session.timestamp.toIso8601String(),
-                },
-                repository: _repository,
-                onClose: () => Navigator.of(ctx).pop(),
-              ),
+              builder: (ctx) => isPaid
+                  ? GuardBillSlipScreen(
+                      verificationData: payload,
+                      repository: _repository,
+                      onClose: () => Navigator.of(ctx).pop(),
+                    )
+                  : GuardSecurityAlertSlipScreen(
+                      alertData: payload,
+                      repository: _repository,
+                      onClose: () => Navigator.of(ctx).pop(),
+                    ),
             ),
           );
         }

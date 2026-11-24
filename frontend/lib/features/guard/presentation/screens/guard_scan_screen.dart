@@ -8,6 +8,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../scanner/presentation/widgets/reticle_overlay.dart';
 import '../../data/repositories/guard_repository.dart';
 import 'guard_bill_slip_screen.dart';
+import 'guard_security_alert_slip_screen.dart';
 
 /// Screen GUARD-02: Gate Guard QR Scanner (UI/Gate Dashboard/Scan.png)
 /// Hardware-accelerated camera QR scanner for single-use exit receipts
@@ -143,7 +144,15 @@ class _GuardScanScreenState extends State<GuardScanScreen> {
           widget.onSecurityAlert!(result);
         } else {
           if (!mounted) return;
-          _showSecurityAlertDialog(result);
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (ctx) => GuardSecurityAlertSlipScreen(
+                alertData: result,
+                repository: _repository,
+                onClose: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+          );
         }
       }
     } catch (e) {
@@ -153,30 +162,6 @@ class _GuardScanScreenState extends State<GuardScanScreen> {
         _errorMessage = e.toString().replaceAll('Exception: ', '');
       });
     }
-  }
-
-  void _showSecurityAlertDialog(Map<String, dynamic> result) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning, color: AppColors.alertRed),
-            SizedBox(width: 8),
-            Text('SECURITY ALERT'),
-          ],
-        ),
-        content: Text(
-          'Receipt is UNPAID or INVALID!\nReason: ${result['reason'] ?? 'Loss Prevention Alert'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('DISMISS'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

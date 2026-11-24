@@ -445,7 +445,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Render Red UNPAID Security Alert
 - **Description**: Full-screen high-contrast red alert border, loud audio warning, displaying "Unpaid" badge and denying exit.
 - **Priority**: P0 | **Component**: Flutter / Tablet | **Dependencies**: SG-041
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-044: Exit Clearance & Token Invalidation Endpoint
 - **Epic**: EPIC-14
