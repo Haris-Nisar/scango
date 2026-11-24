@@ -6,7 +6,8 @@ const API_BASE = window.location.hostname === 'localhost' || window.location.hos
 export const StaffRoles = {
   CASHIER: 'CASHIER',
   GATE_GUARD: 'GATE_GUARD',
-  STORE_MANAGER: 'STORE_MANAGER'
+  STORE_MANAGER: 'STORE_MANAGER',
+  ADMIN: 'ADMIN'
 };
 
 // Default development staff tokens matching seedStaff.js
@@ -118,5 +119,41 @@ export const ManagerApi = {
     return apiRequest(`/manager/security-alerts/${alertId}/resolve`, 'POST', {
       notes: resolutionNotes
     });
+  }
+};
+
+// Product Catalog & Management Calls
+export const ProductsApi = {
+  async search(query = '', category = '', limit = 100, offset = 0) {
+    const params = new URLSearchParams();
+    if (query) params.append('q', query);
+    if (category && category !== 'All') params.append('category', category);
+    params.append('limit', limit);
+    params.append('offset', offset);
+    return apiRequest(`/products/search?${params.toString()}`);
+  },
+
+  async lookup(barcode) {
+    return apiRequest(`/products/${barcode}`);
+  },
+
+  async getCategories() {
+    return apiRequest('/products/categories');
+  },
+
+  async uploadImage(imageBase64) {
+    return apiRequest('/products/upload-image', 'POST', { image_base64: imageBase64 });
+  },
+
+  async create(productData) {
+    return apiRequest('/products', 'POST', productData);
+  },
+
+  async update(barcode, updateData) {
+    return apiRequest(`/products/${barcode}`, 'PUT', updateData);
+  },
+
+  async delete(barcode) {
+    return apiRequest(`/products/${barcode}`, 'DELETE');
   }
 };

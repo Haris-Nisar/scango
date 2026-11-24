@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Catalog & Inventory Management | Scan&Go</title>
+  <link rel="icon" type="image/png" href="/app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" crossorigin src="/assets/products-DVDSGGNr.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-BvcafnEa.js">
+  <link rel="stylesheet" crossorigin href="/assets/styles-CZ36Bezo.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+  <!-- Top Navigation Header -->
+  <header class="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-6 py-4 flex items-center justify-between shadow-sm">
+    <div class="flex items-center space-x-4">
+      <a href="/" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-900 transition" title="Back to Station Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+      </a>
+      <div class="flex items-center space-x-3">
+        <img src="/app-icon.png" alt="Scan&Go Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 tracking-tight">PRODUCT CATALOG & INVENTORY PORTAL</h1>
+          <p class="text-xs text-slate-500">Live Cloud Firestore Catalog &bull; Mobile Barcode Scanner Sync (STORE-ISB-01)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Admin Profile & Quick Actions -->
+    <div class="flex items-center space-x-4">
+      <button 
+        type="button" 
+        id="open-upload-modal-btn"
+        class="px-4 py-2 brand-navy-bg hover:opacity-95 text-xs font-bold text-white rounded-xl flex items-center space-x-2 transition shadow-md shadow-blue-900/10 active:scale-95"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+        <span>Upload New Product</span>
+      </button>
+      <div class="h-6 w-px bg-slate-200"></div>
+      <div class="flex items-center space-x-3">
+        <div class="text-right">
+          <p class="text-xs font-semibold text-slate-900">Store Admin / Manager</p>
+          <span class="text-[10px] font-mono uppercase bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold">MANAGEMENT</span>
+        </div>
+        <div class="w-8 h-8 rounded-full brand-navy-bg text-white flex items-center justify-center font-bold text-xs shadow-sm">
+          AD
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Management Body -->
+  <main class="max-w-7xl mx-auto p-6 w-full flex-1 space-y-6">
+    <!-- Top Metrics Overview -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="premium-card p-5 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Total Catalog Items</span>
+        <span class="text-3xl font-extrabold font-mono text-slate-900 mt-2 block" id="stat-total-products">--</span>
+        <span class="text-xs text-emerald-700 font-medium flex items-center mt-1">Live in Cloud Firestore</span>
+      </div>
+      <div class="premium-card p-5 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Total Stock Units</span>
+        <span class="text-3xl font-extrabold font-mono text-blue-900 mt-2 block" id="stat-total-stock">--</span>
+        <span class="text-xs text-slate-500 mt-1">Across all store aisles</span>
+      </div>
+      <div class="premium-card p-5 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Active Categories</span>
+        <span class="text-3xl font-extrabold font-mono text-purple-700 mt-2 block" id="stat-total-categories">--</span>
+        <span class="text-xs text-slate-500 mt-1">Grocery departments</span>
+      </div>
+      <div class="premium-card p-5 shadow-sm">
+        <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">App Scanner Status</span>
+        <span class="text-2xl font-extrabold font-mono text-emerald-700 mt-2 block">REAL-TIME</span>
+        <span class="text-[11px] text-emerald-700 font-semibold mt-1">&check; Instant barcode resolve</span>
+      </div>
+    </div>
+
+    <!-- Inventory Filter & Action Bar -->
+    <div class="premium-card p-5 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex flex-1 items-center gap-3 w-full md:w-auto">
+        <!-- Search Box -->
+        <div class="relative flex-1 max-w-md">
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Search by product name, barcode, or category..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition font-medium"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        </div>
+
+        <!-- Category Dropdown -->
+        <select 
+          id="category-filter"
+          class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
+        >
+          <option value="All">All Categories</option>
+        </select>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <button 
+          type="button" 
+          id="refresh-btn"
+          class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 rounded-xl border border-slate-200 flex items-center space-x-1.5 transition"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Product Inventory Table -->
+    <div class="premium-card shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-slate-700">
+          <thead class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th scope="col" class="py-3.5 px-4">Product Details</th>
+              <th scope="col" class="py-3.5 px-4">Barcode Number</th>
+              <th scope="col" class="py-3.5 px-4">Category</th>
+              <th scope="col" class="py-3.5 px-4">Unit Price (PKR)</th>
+              <th scope="col" class="py-3.5 px-4">Stock Level</th>
+              <th scope="col" class="py-3.5 px-4">Status</th>
+              <th scope="col" class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="products-table-body" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="7" class="py-12 text-center text-slate-400">Loading live product catalog...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Upload / Edit Product Modal Backdrop -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900" id="modal-title">Upload New Product to Scan&Go</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Saves to Cloud Firestore and syncs instantly with mobile barcode scanners.</p>
+        </div>
+        <button type="button" id="close-modal-btn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <form id="product-form" class="p-6 space-y-4">
+        <input type="hidden" id="form-is-edit" value="false">
+
+        <!-- Barcode Field & Auto Generator -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Barcode (EAN-13 / UPC / 8-14 Digits) *</label>
+          <div class="flex gap-2">
+            <input 
+              type="text" 
+              id="form-barcode" 
+              required 
+              placeholder="e.g. 8964000101114"
+              class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            />
+            <button 
+              type="button" 
+              id="generate-barcode-btn"
+              class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition"
+              title="Generate a random Pakistani EAN-13 retail barcode"
+            >
+              Generate Barcode
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-400 mt-1 block">This barcode will be scanned by customers using the mobile camera.</span>
+        </div>
+
+        <!-- Name & Category -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Product Name *</label>
+            <input 
+              type="text" 
+              id="form-name" 
+              required 
+              placeholder="e.g. National Chilli Garlic Sauce 500g"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+            <input 
+              type="text" 
+              id="form-category" 
+              required 
+              list="category-suggestions"
+              placeholder="e.g. Condiments & Sauces"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            />
+            <datalist id="category-suggestions">
+              <option value="Spices & Recipe Mixes">
+              <option value="Dairy & Eggs">
+              <option value="Tea & Beverages">
+              <option value="Condiments & Sauces">
+              <option value="Rice & Flour">
+              <option value="Cooking Oil & Ghee">
+              <option value="Snacks & Confectionery">
+              <option value="Personal Care">
+              <option value="Household Cleaners">
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Pricing & Stock -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Unit Price (PKR) *</label>
+            <input 
+              type="number" 
+              id="form-price" 
+              step="0.01" 
+              required 
+              placeholder="e.g. 350.00"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Initial Stock Units</label>
+            <input 
+              type="number" 
+              id="form-stock" 
+              value="150" 
+              placeholder="150"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Packaging Unit</label>
+            <select 
+              id="form-unit"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
+            >
+              <option value="pack">Pack</option>
+              <option value="bottle">Bottle</option>
+              <option value="can">Can</option>
+              <option value="pouch">Pouch</option>
+              <option value="kg">Kilogram (kg)</option>
+              <option value="bar">Bar (Soap/Chocolate)</option>
+              <option value="piece">Piece</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Image Upload Zone & Preview -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">Product Image *</label>
+            <button type="button" id="toggle-url-mode-btn" class="text-[11px] text-blue-700 hover:underline font-semibold">
+              Or paste image URL
+            </button>
+          </div>
+
+          <!-- Direct File Upload Dropzone -->
+          <div id="dropzone-container" class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-4 text-center bg-slate-50/60 hover:bg-blue-50/30 transition-all cursor-pointer group">
+            <input 
+              type="file" 
+              id="form-file-input" 
+              accept="image/png, image/jpeg, image/jpg, image/webp" 
+              class="hidden"
+            />
+            <div id="dropzone-content" class="flex flex-col items-center justify-center py-2">
+              <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mb-2 group-hover:scale-110 transition duration-200">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              </div>
+              <p class="text-xs font-bold text-slate-800">
+                Click to browse photo <span class="text-slate-400 font-normal">or drag & drop</span>
+              </p>
+              <p class="text-[10px] text-slate-400 mt-0.5">PNG, JPG, or WEBP up to 5MB</p>
+            </div>
+
+            <!-- Uploaded Image Live Preview -->
+            <div id="image-preview-box" class="hidden flex items-center justify-between p-2 bg-white rounded-xl border border-slate-200">
+              <div class="flex items-center space-x-3">
+                <img id="preview-thumbnail" src="" alt="Product preview" class="w-12 h-12 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0">
+                <div class="text-left">
+                  <p id="preview-filename" class="text-xs font-bold text-slate-900 truncate max-w-[200px]">photo.png</p>
+                  <p id="preview-filesize" class="text-[10px] text-emerald-700 font-semibold">Ready to upload</p>
+                </div>
+              </div>
+              <button type="button" id="remove-image-btn" class="px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 rounded-lg transition">
+                Change
+              </button>
+            </div>
+          </div>
+
+          <!-- Fallback URL Input (Hidden by default) -->
+          <div id="url-input-container" class="hidden space-y-2 pt-2">
+            <input 
+              type="url" 
+              id="form-image" 
+              placeholder="https://images.unsplash.com/..."
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition font-mono"
+            />
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+              <span>Quick Presets:</span>
+              <button type="button" class="preset-img-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700" data-url="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=400&q=80">Spices</button>
+              <button type="button" class="preset-img-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700" data-url="https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=400&q=80">Dairy Milk</button>
+              <button type="button" class="preset-img-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700" data-url="https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&q=80">Tea / Beverage</button>
+              <button type="button" class="preset-img-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700" data-url="https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=400&q=80">Snacks</button>
+              <button type="button" class="preset-img-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700" data-url="https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80">Rice / Grains</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Product Description</label>
+          <textarea 
+            id="form-description" 
+            rows="2" 
+            placeholder="Brief item details shown to customer on product tap..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+          ></textarea>
+        </div>
+
+        <!-- Error & Success alerts inside modal -->
+        <div id="modal-error" class="hidden p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>
+        <div id="modal-success" class="hidden p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl font-bold"></div>
+
+        <!-- Form Actions -->
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end space-x-3">
+          <button 
+            type="button" 
+            id="cancel-modal-btn"
+            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition"
+          >
+            Cancel
+          </button>
+          <button 
+            type="submit" 
+            id="save-product-btn"
+            class="px-6 py-2.5 brand-navy-bg hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center space-x-2"
+          >
+            <span id="save-btn-text">Save Product to Cloud</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Code Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center relative animate-in fade-in zoom-in-95 duration-200">
+      <button 
+        type="button" 
+        id="close-qr-modal-btn"
+        class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 rounded-full hover:bg-slate-100 transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+
+      <div class="w-12 h-12 bg-blue-50 text-blue-800 rounded-2xl flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+      </div>
+
+      <h3 id="qr-product-name" class="font-bold text-slate-900 text-base leading-snug">Product Name</h3>
+      <p id="qr-product-category" class="text-xs text-slate-400 mt-0.5">Category</p>
+      
+      <div class="my-5 p-4 bg-slate-50 rounded-2xl border border-slate-200 inline-block shadow-inner">
+        <canvas id="qr-canvas" class="mx-auto rounded-lg"></canvas>
+      </div>
+
+      <div class="space-y-1 mb-5">
+        <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">Scannable Barcode / SKU</span>
+        <span id="qr-product-barcode" class="font-mono text-sm font-bold text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg inline-block">8964000000000</span>
+        <p class="text-[11px] text-slate-500 pt-1">Scan this QR code with the Scan&Go mobile app scanner to instantly add to cart.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button 
+          type="button" 
+          id="download-qr-btn"
+          class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          <span>Download</span>
+        </button>
+        <button 
+          type="button" 
+          id="print-qr-btn"
+          class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+          <span>Print Label</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center space-x-2">
+    <span id="toast-message">Message</span>
+  </div>
+
+  <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 bg-white">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>&copy; 2026 Scan&Go Retail Automation &bull; Air University Islamabad FYP</p>
+      <p class="font-mono text-slate-400">Station Role: <span class="text-blue-900 font-bold">STORE_MANAGER / ADMIN</span> &bull; Cloud Firestore Live</p>
+    </div>
+  </footer>
+
+</body>
+</html>

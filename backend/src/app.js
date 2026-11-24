@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -8,8 +10,19 @@ const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
+// Ensure upload directory exists
+const uploadDir = path.join(__dirname, '../public/uploads/products');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
 // Security HTTP headers
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+
+// Serve static uploaded product images
+app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 
 // Enable CORS
 const allowedOrigins = process.env.ALLOWED_ORIGINS || '*';

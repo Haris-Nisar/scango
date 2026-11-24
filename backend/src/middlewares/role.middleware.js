@@ -9,7 +9,7 @@
 const { errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
 
-const VALID_ROLES = ['CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER'];
+const VALID_ROLES = ['CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER', 'ADMIN'];
 
 /**
  * Middleware factory enforcing permitted user roles

@@ -148,6 +148,93 @@ class ProductService {
       throw error;
     }
   }
+
+  /**
+   * Create or upload a new product into Cloud Firestore
+   * @param {Object} productData
+   * @returns {Promise<Object>} Created product
+   */
+  async createProduct(productData) {
+    try {
+      const barcode = String(productData.barcode).trim();
+      const docRef = db.collection('products').doc(barcode);
+
+      const price = parseFloat(productData.price ?? productData.unit_price) || 0;
+      const payload = {
+        barcode,
+        name: String(productData.name).trim(),
+        description: productData.description ? String(productData.description).trim() : '',
+        category: String(productData.category).trim(),
+        unit_price: price,
+        price: price,
+        tax_rate: productData.tax_rate !== undefined ? parseFloat(productData.tax_rate) : 0.18,
+        stock_quantity: parseInt(productData.stock_quantity, 10) || 100,
+        unit: productData.unit ? String(productData.unit).trim() : 'pack',
+        image_url: productData.image_url ? String(productData.image_url).trim() : 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
+        is_active: productData.is_active !== undefined ? Boolean(productData.is_active) : true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      await docRef.set(payload, { merge: true });
+      logger.info(`Product successfully uploaded: [${barcode}] ${payload.name}`);
+      return payload;
+    } catch (error) {
+      logger.error(`Error in createProduct: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Update existing product
+   * @param {string} barcode
+   * @param {Object} updateData
+   * @returns {Promise<Object|null>}
+   */
+  async updateProduct(barcode, updateData) {
+    try {
+      const cleanBarcode = String(barcode).trim();
+      const docRef = db.collection('products').doc(cleanBarcode);
+      const doc = await docRef.get();
+
+      if (!doc || !doc.exists) {
+        return null;
+      }
+
+      const updates = { ...updateData, updated_at: new Date().toISOString() };
+      if (updates.price !== undefined && updates.unit_price === undefined) {
+        updates.unit_price = updates.price;
+      }
+      if (updates.unit_price !== undefined && updates.price === undefined) {
+        updates.price = updates.unit_price;
+      }
+
+      await docRef.set(updates, { merge: true });
+      const updatedDoc = await docRef.get();
+      return { barcode: cleanBarcode, ...updatedDoc.data() };
+    } catch (error) {
+      logger.error(`Error in updateProduct: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete or deactivate product
+   * @param {string} barcode
+   * @returns {Promise<boolean>}
+   */
+  async deleteProduct(barcode) {
+    try {
+      const cleanBarcode = String(barcode).trim();
+      const docRef = db.collection('products').doc(cleanBarcode);
+      await docRef.delete();
+      logger.info(`Product deleted: ${cleanBarcode}`);
+      return true;
+    } catch (error) {
+      logger.error(`Error in deleteProduct: ${error.message}`);
+      throw error;
+    }
+  }
 }
 
 module.exports = new ProductService();

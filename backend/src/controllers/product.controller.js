@@ -3,6 +3,8 @@
  * Handles incoming REST API requests for product catalog, search, and barcode lookups.
  */
 
+const path = require('path');
+const fs = require('fs');
 const productService = require('../services/product.service');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
@@ -137,6 +139,113 @@ class ProductController {
       });
     } catch (error) {
       logger.error(`lookupBarcode failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/products
+   * Management/Admin endpoint: Upload new product
+   */
+  async create(req, res, next) {
+    try {
+      const { barcode, name, category, unit_price, price } = req.body;
+      if (!barcode || !/^\d{8,14}$/.test(String(barcode).trim())) {
+        return errorResponse(res, 'Barcode must consist of 8 to 14 numeric digits.', 400, 'VALIDATION_FAILED');
+      }
+      if (!name || !name.trim()) {
+        return errorResponse(res, 'Product name is required.', 400, 'VALIDATION_FAILED');
+      }
+      if (!category || !category.trim()) {
+        return errorResponse(res, 'Product category is required.', 400, 'VALIDATION_FAILED');
+      }
+      const p = unit_price !== undefined ? unit_price : price;
+      if (p === undefined || isNaN(p) || Number(p) <= 0) {
+        return errorResponse(res, 'Product unit price must be a positive number.', 400, 'VALIDATION_FAILED');
+      }
+
+      const created = await productService.createProduct(req.body);
+      return successResponse(res, { product: created }, 201, 'Product successfully created');
+    } catch (error) {
+      logger.error(`ProductController.create failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * PUT /api/v1/products/:barcode
+   * Management/Admin endpoint: Update existing product
+   */
+  async update(req, res, next) {
+    try {
+      const { barcode } = req.params;
+      const updated = await productService.updateProduct(barcode, req.body);
+      if (!updated) {
+        return errorResponse(res, `Product with barcode ${barcode} not found.`, 404, 'PRODUCT_NOT_FOUND');
+      }
+      return successResponse(res, { product: updated }, 200, 'Product successfully updated');
+    } catch (error) {
+      logger.error(`ProductController.update failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/products/:barcode
+   * Management/Admin endpoint: Delete product
+   */
+  async delete(req, res, next) {
+    try {
+      const { barcode } = req.params;
+      await productService.deleteProduct(barcode);
+      return successResponse(res, { barcode }, 200, 'Product successfully removed');
+    } catch (error) {
+      logger.error(`ProductController.delete failed: ${error.message}`);
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/products/upload-image
+   * Management/Admin endpoint: Upload product image file (base64 data URL)
+   */
+  async uploadImage(req, res, next) {
+    try {
+      const { image_base64 } = req.body;
+      if (!image_base64) {
+        return errorResponse(res, 'No image data provided. Expected image_base64.', 400, 'VALIDATION_FAILED');
+      }
+
+      // Extract format & binary buffer from data URL
+      const matches = image_base64.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+      let ext = 'png';
+      let base64Data = image_base64;
+
+      if (matches) {
+        ext = matches[1] === 'jpeg' ? 'jpg' : matches[1];
+        base64Data = matches[2];
+      }
+
+      const buffer = Buffer.from(base64Data, 'base64');
+      const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext.toLowerCase()) ? ext.toLowerCase() : 'png';
+      const safeFilename = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${safeExt}`;
+
+      const uploadPath = path.join(__dirname, '../../public/uploads/products', safeFilename);
+      fs.writeFileSync(uploadPath, buffer);
+
+      const protocol = req.protocol || 'http';
+      const host = req.get('host') || 'localhost:5000';
+      const imageUrl = `${protocol}://${host}/uploads/products/${safeFilename}`;
+
+      logger.info(`Product image uploaded successfully: ${safeFilename} (${buffer.length} bytes)`);
+
+      return successResponse(res, {
+        image_url: imageUrl,
+        filename: safeFilename,
+        size_bytes: buffer.length
+      }, 201, 'Image successfully uploaded');
+    } catch (error) {
+      logger.error(`ProductController.uploadImage failed: ${error.message}`);
       next(error);
     }
   }

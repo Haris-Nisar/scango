@@ -37,6 +37,18 @@ const verifyAuth = async (req, res, next) => {
 
     const token = parts[1].trim();
 
+    // 2.1 Allow development staff & admin station authentication in non-production
+    if (process.env.NODE_ENV !== 'production' && (req.headers['x-mock-role'] || token.startsWith('staff_') || token.startsWith('admin_'))) {
+      const role = req.headers['x-mock-role'] || (token.includes('admin') ? 'ADMIN' : token.includes('manager') ? 'STORE_MANAGER' : token.includes('guard') ? 'GATE_GUARD' : 'CASHIER');
+      req.user = {
+        uid: req.headers['x-mock-uid'] || token,
+        role: role,
+        email: `${req.headers['x-mock-uid'] || token}@scango.pk`,
+      };
+      logger.debug(`Station authenticated via mock header: UID=${req.user.uid}, Role=${req.user.role}`);
+      return next();
+    }
+
     // 3. Verify token with Firebase Admin Auth
     const decodedToken = await auth.verifyIdToken(token);
 

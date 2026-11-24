@@ -19,7 +19,8 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         cashier: resolve(__dirname, 'cashier.html'),
         guard: resolve(__dirname, 'guard.html'),
-        manager: resolve(__dirname, 'manager.html')
+        manager: resolve(__dirname, 'manager.html'),
+        products: resolve(__dirname, 'products.html')
       }
     }
   }

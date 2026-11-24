@@ -46,73 +46,96 @@
     </div>
 
     <!-- Station Selection Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       <!-- 1. Cashier Card -->
-      <a href="/cashier.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-8 hover:border-blue-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+      <a href="/cashier.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-blue-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
         <div>
-          <div class="flex items-center justify-between mb-6">
-            <span class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-100 group-hover:bg-blue-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center justify-between mb-5">
+            <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-100 group-hover:bg-blue-600 group-hover:text-white transition duration-300 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
               </svg>
             </span>
-            <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider text-blue-800 bg-blue-50 rounded-full border border-blue-200">
+            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-800 bg-blue-50 rounded-full border border-blue-200">
               COUNTER POS
             </span>
           </div>
-          <h3 class="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition">Cashier Counter</h3>
-          <p class="text-slate-500 text-sm mt-3 leading-relaxed">
+          <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Cashier Counter</h3>
+          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
             Verify customer 4-digit Cash OTPs, collect cash tender, calculate exact change, and issue digital receipts in seconds.
           </p>
         </div>
-        <div class="mt-8 pt-4 border-t border-slate-100 flex items-center text-sm font-semibold text-blue-700 group-hover:translate-x-1 transition">
+        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-blue-700 group-hover:translate-x-1 transition">
           Launch POS Terminal &rarr;
         </div>
       </a>
 
       <!-- 2. Gate Guard Card -->
-      <a href="/guard.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-8 hover:border-emerald-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+      <a href="/guard.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-emerald-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
         <div>
-          <div class="flex items-center justify-between mb-6">
-            <span class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center justify-between mb-5">
+            <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition duration-300 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
               </svg>
             </span>
-            <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200">
+            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200">
               EXIT SECURITY
             </span>
           </div>
-          <h3 class="text-xl font-bold text-slate-900 group-hover:text-emerald-700 transition">Gate Guard Station</h3>
-          <p class="text-slate-500 text-sm mt-3 leading-relaxed">
+          <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition">Gate Guard Station</h3>
+          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
             Scan JWS cryptographic QR receipts, inspect verified PAID slips, detect screenshot replay attacks, and unlock turnstiles.
           </p>
         </div>
-        <div class="mt-8 pt-4 border-t border-slate-100 flex items-center text-sm font-semibold text-emerald-700 group-hover:translate-x-1 transition">
+        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-emerald-700 group-hover:translate-x-1 transition">
           Launch Security Gate &rarr;
         </div>
       </a>
 
       <!-- 3. Store Manager Card -->
-      <a href="/manager.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-8 hover:border-purple-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+      <a href="/manager.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-purple-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
         <div>
-          <div class="flex items-center justify-between mb-6">
-            <span class="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100 group-hover:bg-purple-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center justify-between mb-5">
+            <span class="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100 group-hover:bg-purple-600 group-hover:text-white transition duration-300 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
               </svg>
             </span>
-            <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider text-purple-800 bg-purple-50 rounded-full border border-purple-200">
+            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-50 rounded-full border border-purple-200">
               OPERATIONS
             </span>
           </div>
-          <h3 class="text-xl font-bold text-slate-900 group-hover:text-purple-700 transition">Executive Dashboard</h3>
-          <p class="text-slate-500 text-sm mt-3 leading-relaxed">
+          <h3 class="text-lg font-bold text-slate-900 group-hover:text-purple-700 transition">Executive Dashboard</h3>
+          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
             Monitor real-time floor velocity, peak sales curves, payment distribution, cashier speeds, and automated fraud flags.
           </p>
         </div>
-        <div class="mt-8 pt-4 border-t border-slate-100 flex items-center text-sm font-semibold text-purple-700 group-hover:translate-x-1 transition">
+        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-purple-700 group-hover:translate-x-1 transition">
           Launch Operations Dashboard &rarr;
+        </div>
+      </a>
+
+      <!-- 4. Product Catalog & Inventory Management Card -->
+      <a href="/products.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-amber-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
+        <div>
+          <div class="flex items-center justify-between mb-5">
+            <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100 group-hover:bg-amber-600 group-hover:text-white transition duration-300 shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+              </svg>
+            </span>
+            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 rounded-full border border-amber-200">
+              ADMIN / CATALOG
+            </span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-700 transition">Catalog & Products</h3>
+          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
+            Upload new products to Cloud Firestore, assign retail barcodes, update prices & stock, and sync with customer mobile scanners.
+          </p>
+        </div>
+        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-amber-700 group-hover:translate-x-1 transition">
+          Launch Catalog Manager &rarr;
         </div>
       </a>
     </div>
