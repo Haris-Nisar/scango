@@ -8,7 +8,10 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/auth/presentation/screens/staff_portal_dialog.dart';
+import 'features/cashier/presentation/screens/cashier_home_screen.dart';
 import 'features/catalog/data/repositories/product_repository.dart';
+import 'features/guard/presentation/screens/guard_dashboard_screen.dart';
+import 'features/manager/presentation/screens/manager_dashboard_screen.dart';
 import 'features/navigation/presentation/screens/main_navigation_shell.dart';
 
 /// Global Application Root
@@ -36,7 +39,15 @@ class ScanGoApp extends StatelessWidget {
         title: 'Scan&Go',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: WelcomeScreen(productRepository: productRepository),
+        initialRoute: '/',
+        routes: {
+          '/': (_) => WelcomeScreen(productRepository: productRepository),
+          '/login': (_) => const LoginScreen(),
+          '/catalog': (_) => MainNavigationShell(productRepository: productRepository),
+          '/cashier': (_) => const CashierHomeScreen(),
+          '/guard': (_) => const GuardDashboardScreen(),
+          '/manager': (_) => const ManagerDashboardScreen(),
+        },
       ),
     );
   }

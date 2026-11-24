@@ -123,7 +123,7 @@ async function handleQrPayload(payload) {
     if (session.status === 'EXIT_CLEARED' || session.receipt?.is_redeemed === true) {
       // REPLAY ATTACK DETECTED
       turnstileStatusBadge.textContent = 'REPLAY DETECTED';
-      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-red';
       alertTitle.textContent = 'SECURITY ALERT: EXIT ALREADY CLEARED';
       alertMeta.textContent = `Session [${session.session_id}] already used turnstile at ${session.cleared_at || 'earlier today'}. Screenshot reuse attempt!`;
       alertSlipContainer.classList.remove('hidden');
@@ -133,7 +133,7 @@ async function handleQrPayload(payload) {
     if (session.status !== 'PAID') {
       // UNPAID CUSTOMER
       turnstileStatusBadge.textContent = 'PAYMENT PENDING';
-      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+      turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-red';
       alertTitle.textContent = 'SECURITY ALERT: UNPAID SESSION';
       alertMeta.textContent = `Session [${session.session_id}] is in ${session.status} state. Customer has not settled payment!`;
       alertSlipContainer.classList.remove('hidden');
@@ -142,7 +142,7 @@ async function handleQrPayload(payload) {
 
     // LEGITIMATE PAID RECEIPT
     turnstileStatusBadge.textContent = 'VERIFIED PAID';
-    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-800';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-green';
 
     paidCustomerMeta.textContent = `Customer UID: ${session.customer_uid} &bull; Paid via ${session.payment_method || 'Online Wallet'}`;
     paidAmountMeta.textContent = formatPkr(session.total_amount);
@@ -151,20 +151,20 @@ async function handleQrPayload(payload) {
 
     if (session.items && session.items.length > 0) {
       slipItemsList.innerHTML = session.items.map(item => `
-        <div class="flex justify-between py-1 border-b border-slate-900 last:border-0">
+        <div class="flex justify-between py-1.5 border-b border-slate-200 last:border-0 text-slate-700">
           <span>${item.quantity}x ${item.name}</span>
-          <span class="text-slate-300">${formatPkr(item.total_price)}</span>
+          <span class="font-bold text-slate-900">${formatPkr(item.total_price)}</span>
         </div>
       `).join('');
     } else {
-      slipItemsList.innerHTML = `<div class="text-slate-500 py-2">Item count: ${session.items_count || 1}</div>`;
+      slipItemsList.innerHTML = `<div class="text-slate-400 py-2">Item count: ${session.items_count || 1}</div>`;
     }
 
     paidSlipContainer.classList.remove('hidden');
 
   } catch (err) {
     turnstileStatusBadge.textContent = 'INVALID RECEIPT';
-    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-950 text-red-300 border border-red-800';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-red';
     alertTitle.textContent = 'SECURITY ALERT: VERIFICATION FAILED';
     alertMeta.textContent = err.message || 'Cryptographic HMAC signature invalid or session not found.';
     alertSlipContainer.classList.remove('hidden');
@@ -185,7 +185,7 @@ approveExitBtn.addEventListener('click', async () => {
     clearedSlipContainer.classList.remove('hidden');
 
     turnstileStatusBadge.textContent = 'TURNSTILE UNLOCKED';
-    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-lg shadow-emerald-600/30';
+    turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-md shadow-emerald-600/30';
 
     clearedMeta.textContent = `Session [${activeSession.session_id}] &bull; Cleared at Exit Gate #01 &bull; Officer ${StaffAuth.currentUid}`;
 

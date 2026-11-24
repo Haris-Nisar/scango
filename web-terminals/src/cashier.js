@@ -40,10 +40,10 @@ function updateChange() {
 
   if (change >= 0) {
     changeDueDisplay.textContent = formatPkr(change);
-    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-emerald-400';
+    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-emerald-700';
   } else {
     changeDueDisplay.textContent = `Short: ${formatPkr(Math.abs(change))}`;
-    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-red-400';
+    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-red-600';
   }
 }
 
@@ -96,19 +96,19 @@ searchForm.addEventListener('submit', async (e) => {
 
     if (session.items && session.items.length > 0) {
       cartItemsContainer.innerHTML = session.items.map(item => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
           <div>
-            <p class="font-semibold text-white">${item.name}</p>
-            <p class="text-slate-400 font-mono text-[11px]">Barcode: ${item.barcode} &bull; Qty: ${item.quantity}</p>
+            <p class="font-semibold text-slate-900">${item.name}</p>
+            <p class="text-slate-500 font-mono text-[11px]">Barcode: ${item.barcode} &bull; Qty: ${item.quantity}</p>
           </div>
           <div class="text-right font-mono">
-            <span class="text-white font-semibold">${formatPkr(item.total_price)}</span>
+            <span class="text-slate-900 font-bold">${formatPkr(item.total_price)}</span>
             <span class="text-slate-500 block text-[10px]">${formatPkr(item.unit_price)} each</span>
           </div>
         </div>
       `).join('');
     } else {
-      cartItemsContainer.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">No items in cart</div>`;
+      cartItemsContainer.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs font-medium">No items in cart</div>`;
     }
 
     // Enable Settlement Card
@@ -116,11 +116,11 @@ searchForm.addEventListener('submit', async (e) => {
     sessionStatusBadge.textContent = session.status;
 
     if (session.status === 'PAID' || session.status === 'EXIT_CLEARED') {
-      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800';
+      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-green';
       settleBtn.disabled = true;
       settleBtn.textContent = 'Session Already Settled & Paid';
     } else {
-      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950 text-amber-300 border border-amber-800';
+      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-amber';
       settleBtn.disabled = false;
       settleBtn.textContent = 'Verify OTP & Settle Payment';
     }
@@ -177,7 +177,7 @@ settleForm.addEventListener('submit', async (e) => {
     settleSuccess.classList.remove('hidden');
     settleSuccessMeta.textContent = `Settled at Counter #01. Change returned: ${formatPkr(res.data?.change_returned || 0)}. Receipt #${res.data?.receipt_no || 'ISSUED'}`;
     sessionStatusBadge.textContent = 'PAID';
-    sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800';
+    sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-green';
     settleBtn.textContent = 'Payment Completed';
 
   } catch (err) {

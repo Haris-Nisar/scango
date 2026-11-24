@@ -10,20 +10,20 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
   <!-- Top Navigation Header -->
-  <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-30 px-6 py-4 flex items-center justify-between">
+  <header class="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-6 py-4 flex items-center justify-between shadow-sm">
     <div class="flex items-center space-x-4">
-      <a href="/" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition" title="Back to Station Menu">
+      <a href="/" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-900 transition" title="Back to Station Menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
       </a>
       <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold">
+        <div class="w-9 h-9 rounded-xl brand-navy-bg text-white flex items-center justify-center font-bold shadow-sm">
           POS
         </div>
         <div>
-          <h1 class="text-lg font-bold text-white tracking-tight">HAPPY MART CASHIER COUNTER</h1>
-          <p class="text-xs text-slate-400">Station ID: <span class="font-mono text-blue-400">Counter #01</span> &bull; Sector F-7, Islamabad</p>
+          <h1 class="text-lg font-bold text-slate-900 tracking-tight">HAPPY MART CASHIER COUNTER</h1>
+          <p class="text-xs text-slate-500">Station ID: <span class="font-mono text-blue-700 font-semibold">Counter #01</span> &bull; Sector F-7, Islamabad</p>
         </div>
       </div>
     </div>
@@ -32,15 +32,15 @@
     <div class="flex items-center space-x-6">
       <div class="flex items-center space-x-2 text-xs">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span class="text-slate-300 font-medium">Gateway Online (5000)</span>
+        <span class="text-slate-600 font-medium">Gateway Online (5000)</span>
       </div>
-      <div class="h-6 w-px bg-slate-800"></div>
+      <div class="h-6 w-px bg-slate-200"></div>
       <div class="flex items-center space-x-3">
         <div class="text-right">
-          <p class="text-xs font-semibold text-white" id="cashier-name">Cashier Staff (POS-01)</p>
-          <span class="text-[10px] font-mono uppercase bg-blue-900/50 text-blue-300 px-2 py-0.5 rounded border border-blue-700/50">CASHIER</span>
+          <p class="text-xs font-semibold text-slate-900" id="cashier-name">Cashier Staff (POS-01)</p>
+          <span class="text-[10px] font-mono uppercase badge-soft-navy px-2 py-0.5 rounded font-bold">CASHIER</span>
         </div>
-        <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+        <div class="w-8 h-8 rounded-full brand-navy-bg text-white flex items-center justify-center font-bold text-xs shadow-sm">
           CS
         </div>
       </div>
@@ -52,11 +52,11 @@
     <!-- Left Column: Search & Verification Inputs (7 cols) -->
     <div class="lg:col-span-7 space-y-6">
       <!-- Session Search Card -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
-        <h2 class="text-base font-semibold text-white mb-2 flex items-center space-x-2">
+      <div class="premium-card p-6 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-1 flex items-center space-x-2">
           <span>Customer Session Lookup</span>
         </h2>
-        <p class="text-xs text-slate-400 mb-4">Search by Session Reference (e.g. <span class="font-mono text-slate-300">SE-233689-AU</span>) or enter 4-digit Cash OTP.</p>
+        <p class="text-xs text-slate-500 mb-4">Search by Session Reference (e.g. <span class="font-mono font-semibold text-slate-700">SE-233689-AU</span>) or enter 4-digit Cash OTP.</p>
 
         <form id="search-form" class="space-y-4">
           <div class="flex gap-3">
@@ -65,14 +65,14 @@
                 type="text" 
                 id="search-input" 
                 placeholder="Enter Session ID (e.g. SE-233689-AU) or 4-digit OTP"
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 font-mono text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
                 required
               />
             </div>
             <button 
               type="submit" 
               id="search-btn"
-              class="px-6 py-3 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-blue-600/20 flex items-center space-x-2"
+              class="px-6 py-3 brand-navy-bg hover:opacity-95 active:scale-[0.98] text-white font-semibold rounded-xl text-sm transition shadow-md shadow-blue-900/10 flex items-center space-x-2"
             >
               <span>Search</span>
             </button>
@@ -80,24 +80,27 @@
         </form>
 
         <!-- Quick Demo Queue Buttons -->
-        <div class="mt-4 pt-4 border-t border-slate-800/80 flex items-center space-x-2 text-xs">
-          <span class="text-slate-500">Quick Demo Queue:</span>
-          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-id="SE-233689-AU">SE-233689-AU</button>
-          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-id="SE-104928-AU">SE-104928-AU</button>
-          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" data-id="SE-771234-AU">SE-771234-AU</button>
+        <div class="mt-4 pt-4 border-t border-slate-100 flex items-center space-x-2 text-xs">
+          <span class="text-slate-400 font-medium">Quick Demo Queue:</span>
+          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition font-semibold" data-id="SE-233689-AU">SE-233689-AU</button>
+          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition font-semibold" data-id="SE-104928-AU">SE-104928-AU</button>
+          <button type="button" class="quick-btn font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition font-semibold" data-id="SE-771234-AU">SE-771234-AU</button>
         </div>
 
-        <div id="search-error" class="hidden mt-3 p-3 bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-xl flex items-center space-x-2">
-          <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div id="search-error" class="hidden mt-3 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2">
+          <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           <span id="search-error-text">Session not found.</span>
         </div>
       </div>
 
       <!-- Cash Settlement Card (Active when session found) -->
-      <div id="settlement-card" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl opacity-60 pointer-events-none transition-all duration-300">
+      <div id="settlement-card" class="premium-card p-6 shadow-sm opacity-60 pointer-events-none transition-all duration-300">
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-base font-semibold text-white">Cash Collection & Settle</h2>
-          <span id="session-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950 text-amber-300 border border-amber-800">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Cash Collection & Settle</h2>
+            <p class="text-xs text-slate-500">Collect physical tender and verify customer security OTP</p>
+          </div>
+          <span id="session-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-amber">
             AWAITING LOOKUP
           </span>
         </div>
@@ -106,26 +109,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- 4-Digit OTP -->
             <div>
-              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Customer 4-Digit Cash OTP</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Customer 4-Digit Cash OTP</label>
               <input 
                 type="text" 
                 id="otp-input" 
                 maxlength="4" 
                 placeholder="e.g. 5821" 
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 font-mono text-center text-xl tracking-widest text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 font-mono text-center text-xl tracking-widest text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
                 required
               />
             </div>
 
             <!-- Cash Tender Received -->
             <div>
-              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Physical Cash Tender (PKR)</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Physical Cash Tender (PKR)</label>
               <input 
                 type="number" 
                 id="cash-received-input" 
                 step="0.01" 
                 placeholder="e.g. 3000" 
-                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg text-emerald-400 placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 font-mono text-lg text-emerald-700 font-bold placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 transition"
                 required
               />
             </div>
@@ -133,21 +136,21 @@
 
           <!-- Quick Cash Bill Presets -->
           <div class="flex items-center gap-2 pt-1 text-xs">
-            <span class="text-slate-500 text-[11px]">Quick Cash:</span>
-            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 font-mono" data-add="500">+500</button>
-            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 font-mono" data-add="1000">+1000</button>
-            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 font-mono" data-add="5000">+5000</button>
-            <button type="button" id="exact-cash-btn" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-emerald-400 font-medium">Exact Amount</button>
+            <span class="text-slate-500 text-[11px] font-medium">Quick Cash:</span>
+            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded text-slate-700 font-mono font-semibold" data-add="500">+500</button>
+            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded text-slate-700 font-mono font-semibold" data-add="1000">+1000</button>
+            <button type="button" class="preset-btn px-2.5 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded text-slate-700 font-mono font-semibold" data-add="5000">+5000</button>
+            <button type="button" id="exact-cash-btn" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded text-emerald-700 font-semibold">Exact Amount</button>
           </div>
 
           <!-- Calculated Change Return Container -->
-          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+          <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
             <div>
-              <span class="text-xs text-slate-400 uppercase tracking-wider block">Change Return Due</span>
+              <span class="text-xs text-emerald-800 uppercase tracking-wider font-bold block">Change Return Due</span>
               <span class="text-xs text-slate-500">Tender Received &minus; Payable Total</span>
             </div>
             <div class="text-right">
-              <span id="change-due-display" class="text-2xl font-extrabold font-mono text-emerald-400">PKR 0.00</span>
+              <span id="change-due-display" class="text-2xl font-extrabold font-mono text-emerald-700">PKR 0.00</span>
             </div>
           </div>
 
@@ -155,58 +158,59 @@
           <button 
             type="submit" 
             id="settle-btn"
-            class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-xl text-base transition shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2"
+            class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold rounded-xl text-base transition shadow-md shadow-emerald-700/20 flex items-center justify-center space-x-2"
           >
             <span>Verify OTP & Settle Payment</span>
           </button>
         </form>
 
-        <div id="settle-error" class="hidden mt-4 p-3 bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-xl flex items-center space-x-2">
-          <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div id="settle-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2">
+          <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           <span id="settle-error-text">OTP verification failed.</span>
         </div>
 
-        <div id="settle-success" class="hidden mt-4 p-4 bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-sm rounded-xl">
+        <div id="settle-success" class="hidden mt-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl">
           <div class="flex items-center space-x-2 font-bold mb-1">
-            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
             <span>Payment Successfully Verified & Settled!</span>
           </div>
-          <p class="text-xs text-emerald-400/90" id="settle-success-meta">Receipt issued. Turnstile clearance authorized.</p>
+          <p class="text-xs text-emerald-700" id="settle-success-meta">Receipt issued. Turnstile clearance authorized.</p>
         </div>
       </div>
     </div>
 
     <!-- Right Column: Itemized Cart Breakdown & Receipt Slip (5 cols) -->
     <div class="lg:col-span-5">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl sticky top-24">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Session Bill Slip</h2>
-          <span id="bill-session-id" class="font-mono text-xs text-blue-400 bg-blue-950/50 px-2 py-0.5 rounded border border-blue-800">
+      <div class="premium-card-elevated p-6 sticky top-24">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Session Bill Slip</h2>
+          <span id="bill-session-id" class="font-mono text-xs badge-soft-navy px-2.5 py-0.5 rounded font-semibold">
             NO SESSION
           </span>
         </div>
 
         <!-- Items Table -->
         <div class="my-4 max-h-[320px] overflow-y-auto space-y-2 pr-1" id="cart-items-container">
-          <div class="text-center py-12 text-slate-500 text-sm">
-            <p>No active session loaded.</p>
-            <p class="text-xs text-slate-600 mt-1">Enter a Session ID or Cash OTP to view cart breakdown.</p>
+          <div class="text-center py-12 text-slate-400 text-sm">
+            <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+            <p class="font-medium text-slate-600">No active session loaded.</p>
+            <p class="text-xs text-slate-400 mt-1">Enter a Session ID or Cash OTP to view cart breakdown.</p>
           </div>
         </div>
 
         <!-- Financial Summary -->
-        <div class="border-t border-slate-800 pt-4 space-y-2 text-sm">
-          <div class="flex justify-between text-slate-400 text-xs">
+        <div class="border-t border-slate-200 pt-4 space-y-2 text-sm">
+          <div class="flex justify-between text-slate-500 text-xs">
             <span>Subtotal</span>
-            <span class="font-mono" id="subtotal-val">PKR 0.00</span>
+            <span class="font-mono font-medium text-slate-800" id="subtotal-val">PKR 0.00</span>
           </div>
-          <div class="flex justify-between text-slate-400 text-xs">
+          <div class="flex justify-between text-slate-500 text-xs">
             <span>FBR GST (18%)</span>
-            <span class="font-mono" id="tax-val">PKR 0.00</span>
+            <span class="font-mono font-medium text-slate-800" id="tax-val">PKR 0.00</span>
           </div>
-          <div class="flex justify-between text-base font-extrabold text-white pt-2 border-t border-slate-800">
+          <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
             <span>Total Payable</span>
-            <span class="font-mono text-blue-400 text-lg" id="total-val">PKR 0.00</span>
+            <span class="font-mono text-blue-900 text-xl font-extrabold" id="total-val">PKR 0.00</span>
           </div>
         </div>
       </div>

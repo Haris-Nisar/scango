@@ -51,9 +51,9 @@ async function loadManagerDashboard() {
       const heightPercent = Math.max(12, Math.round((h.revenue / maxRev) * 100));
       return `
         <div class="flex-1 flex flex-col items-center justify-end h-full group">
-          <div class="text-[10px] font-mono text-slate-400 opacity-0 group-hover:opacity-100 transition mb-1">${formatPkr(h.revenue)}</div>
-          <div class="w-full bg-blue-600/30 group-hover:bg-blue-500 rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
-          <div class="text-[11px] font-mono text-slate-500 mt-2">${h.hour}</div>
+          <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
+          <div class="w-full bg-blue-100 group-hover:bg-blue-600 rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
+          <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${h.hour}</div>
         </div>
       `;
     }).join('');
@@ -78,19 +78,19 @@ async function loadManagerDashboard() {
     ];
 
     cashierRosterContainer.innerHTML = cashiers.map(c => `
-      <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+      <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
         <div class="flex items-center space-x-3">
-          <div class="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-bold">
+          <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 flex items-center justify-center font-bold">
             ${c.name.split('#')[1] || '01'}
           </div>
           <div>
-            <h4 class="font-bold text-white">${c.name || c.cashier_uid}</h4>
+            <h4 class="font-bold text-slate-900">${c.name || c.cashier_uid}</h4>
             <p class="text-slate-500 font-mono text-[11px]">${c.transactions_count} cash settlements completed</p>
           </div>
         </div>
         <div class="text-right">
-          <span class="font-mono text-emerald-400 font-bold block">${formatPkr(c.total_cash_collected)}</span>
-          <span class="text-[10px] text-slate-500">Total Tender</span>
+          <span class="font-mono text-emerald-700 font-bold block text-sm">${formatPkr(c.total_cash_collected)}</span>
+          <span class="text-[10px] text-slate-400 font-medium">Total Tender</span>
         </div>
       </div>
     `).join('');
@@ -99,29 +99,29 @@ async function loadManagerDashboard() {
     const alerts = data.recent_security_alerts || [];
     if (alerts.length > 0) {
       securityAlertsContainer.innerHTML = alerts.map(a => `
-        <div class="p-3 rounded-xl bg-red-950/40 border border-red-900/60 text-xs flex items-center justify-between">
+        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center justify-between">
           <div>
             <div class="flex items-center space-x-2">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-900/80 text-red-300">${a.anomaly_type || 'ALERT'}</span>
-              <span class="font-mono text-white">${a.session_id}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-100 text-red-800 border border-red-200">${a.anomaly_type || 'ALERT'}</span>
+              <span class="font-mono font-bold text-slate-900">${a.session_id}</span>
             </div>
-            <p class="text-slate-400 text-[11px] mt-1">${a.description || 'Unpaid exit attempt / Replay detected'}</p>
+            <p class="text-slate-600 text-[11px] mt-1">${a.description || 'Unpaid exit attempt / Replay detected'}</p>
           </div>
-          <span class="text-[10px] text-slate-500 font-mono">${new Date(a.detected_at || Date.now()).toLocaleTimeString()}</span>
+          <span class="text-[10px] text-slate-500 font-mono font-medium">${new Date(a.detected_at || Date.now()).toLocaleTimeString()}</span>
         </div>
       `).join('');
     } else {
       securityAlertsContainer.innerHTML = `
-        <div class="p-6 text-center text-slate-500 text-xs">
+        <div class="p-6 text-center text-slate-400 text-xs">
           <svg class="w-8 h-8 mx-auto text-emerald-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          <p class="text-slate-300 font-semibold">Store Security Normal</p>
-          <p class="text-slate-500 text-[11px] mt-0.5">Zero unhandled replay attacks or theft flags detected today.</p>
+          <p class="text-slate-700 font-semibold">Store Security Normal</p>
+          <p class="text-slate-400 text-[11px] mt-0.5">Zero unhandled replay attacks or theft flags detected today.</p>
         </div>
       `;
     }
 
   } catch (err) {
-    console.warn('Live metrics sync fallback:', err);
+    console.warn('Using baseline telemetry values:', err);
   }
 }
 
