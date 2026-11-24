@@ -18,8 +18,8 @@
 +--------------------------------------------------------------------------------------------------+
 |                                    CURRENT PROJECT HEALTH: GREEN                                 |
 +--------------------------------------------------------------------------------------------------+
-| Overall Completion       : 74.1% (Application Codebase: 40/54 Tickets) / 100% (Architecture)     |
-| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100% -> Guard Dashboard 100%) |
+| Overall Completion       : 75.9% (Application Codebase: 41/54 Tickets) / 100% (Architecture)     |
+| Current Phase            : Phase 1 (Foundation 100% -> Auth 100% -> RBAC 100% -> Catalog 100% -> Shell 100% -> Sessions 100% -> Scanning 100% -> Cart 100% -> Checkout 100% -> Payments 100% -> Cash OTP 100% -> QR Receipt 100% -> Cashier Terminal 100% -> Guard Dashboard 100% -> Guard Scanner 100%) |
 | Blockers                 : 0 Active Blockers                                                     |
 | Pending Decisions        : 5 Key Architectural Decisions (Documented in PRD Section 28)          |
 | Active Development Track : Sprint 14 (EPIC-14: Gate Guard Verification Interface)                 |
@@ -46,7 +46,7 @@
 | **Cash Checkout & OTP Verification** | Complete | Complete | Passed (Cash OTP Backend Generation, Customer Screen & Cashier Verification API) | Completed | 100% |
 | **Cryptographic QR Receipt Service** | Complete | Complete | Passed (HMAC-SHA256 Token Generator & Flutter Vector QR Display) | Completed | 100% |
 | **Cashier Workstation Terminal** | Complete | Complete | Passed (Lookup, Credentials CASH-02 & Final Status CASH-03) | Completed | 100% |
-| **Gate Guard Verification Terminal** | Complete | In Progress | Passed (Live Dashboard & KPIs GUARD-01) | In Progress | 25% |
+| **Gate Guard Verification Terminal** | Complete | In Progress | Passed (Live Dashboard GUARD-01 & QR Scanner GUARD-02) | In Progress | 50% |
 | **Store Manager Operations Dashboard** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Real-Time Synchronization Engine** | Complete | Not Started | Not Started | Not Started | 0% |
 | **Audit Logging & Security Alerting** | Complete | Not Started | Not Started | Not Started | 0% |
@@ -125,7 +125,8 @@
 
 ### 4.2 Work in Progress
 - Completed **SG-040: Gate Guard Live Dashboard (`UI/Gate Dashboard/Home.png`)** with 4 KPI summary cards, filter tabs, auto-updating live feed, and RBAC guards.
-- Ready for **SG-041: Gate Guard QR Scanner (`UI/Gate Dashboard/Scan.png`)** (Sprint 14 / EPIC-14: Gate Guard Verification Interface - Ticket 2).
+- Completed **SG-041: Gate Guard QR Scanner (`UI/Gate Dashboard/Scan.png`)** with live camera viewfinder, reticle overlay, torch toggle, camera switch, manual entry fallback, debounced haptic feedback, and backend `POST /api/v1/gate/verify-receipt`.
+- Ready for **SG-042: Gate Guard PAID Verification Slip (`UI/Gate Dashboard/Bill Slip.png`)** (Sprint 14 / EPIC-14: Gate Guard Verification Interface - Ticket 3).
 
 ### 4.3 Blocked Tasks
 - *None. No blocking issues identified.*

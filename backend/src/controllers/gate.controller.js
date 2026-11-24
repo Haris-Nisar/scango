@@ -1,0 +1,54 @@
+const gateService = require('../services/gate.service');
+const { successResponse } = require('../utils/apiResponse');
+
+/**
+ * Gate Guard Controller
+ * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5
+ */
+class GateController {
+  /**
+   * POST /api/v1/gate/verify-receipt
+   * Verifies customer's cryptographic QR receipt at store exit gate
+   */
+  async verifyReceipt(req, res, next) {
+    try {
+      const { raw_qr_payload } = req.body;
+      const guardUid = req.user.uid;
+      const guardRole = req.user.role;
+
+      const result = await gateService.verifyReceipt({
+        rawQrPayload: raw_qr_payload,
+        guardUid,
+        guardRole,
+      });
+
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/gate/clear-exit
+   * Gate Guard approves exit, burns token, and opens turnstile (SG-044)
+   */
+  async clearExit(req, res, next) {
+    try {
+      const { session_id } = req.body;
+      const guardUid = req.user.uid;
+      const guardRole = req.user.role;
+
+      const result = await gateService.clearExit({
+        sessionId: session_id,
+        guardUid,
+        guardRole,
+      });
+
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = new GateController();

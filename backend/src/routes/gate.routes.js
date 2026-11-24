@@ -1,0 +1,29 @@
+const express = require('express');
+const router = express.Router();
+const gateController = require('../controllers/gate.controller');
+const { verifyAuth } = require('../middlewares/auth.middleware');
+const { requireRole } = require('../middlewares/role.middleware');
+
+/**
+ * Gate Guard Workstation Routes
+ * Base Path: /api/v1/gate
+ * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5
+ */
+
+// POST /api/v1/gate/verify-receipt - Verify customer QR receipt at exit (SG-041)
+router.post(
+  '/verify-receipt',
+  verifyAuth,
+  requireRole(['GATE_GUARD', 'STORE_MANAGER']),
+  (req, res, next) => gateController.verifyReceipt(req, res, next)
+);
+
+// POST /api/v1/gate/clear-exit - Invalidate exit token and clear exit (SG-044)
+router.post(
+  '/clear-exit',
+  verifyAuth,
+  requireRole(['GATE_GUARD', 'STORE_MANAGER']),
+  (req, res, next) => gateController.clearExit(req, res, next)
+);
+
+module.exports = router;

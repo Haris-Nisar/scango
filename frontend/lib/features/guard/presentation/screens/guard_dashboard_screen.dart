@@ -8,6 +8,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../data/models/guard_feed_session.dart';
 import '../../data/models/guard_kpi_model.dart';
 import '../../data/repositories/guard_repository.dart';
+import 'guard_scan_screen.dart';
 
 /// Gate Guard Real-Time Activity Feed Dashboard (Screen GUARD-01)
 /// Reference: docs/FRONTEND_SPEC.md Screen GUARD-01 & reference/UI/gate_guard/Home.png
@@ -317,10 +318,12 @@ class _GuardDashboardScreenState extends State<GuardDashboardScreen> {
                 icon: const Icon(Icons.qr_code_scanner, size: 20),
                 onPressed: widget.onScanPressed ??
                     () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Opening Guard QR Scanner...'),
-                          duration: Duration(seconds: 1),
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => GuardScanScreen(
+                            repository: _repository,
+                            gateId: widget.gateId,
+                          ),
                         ),
                       );
                     },

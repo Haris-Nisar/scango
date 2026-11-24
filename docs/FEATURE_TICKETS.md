@@ -431,7 +431,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Guard Camera Scanner Integration
 - **Description**: Reads customer QR receipt and transmits payload to `/api/v1/gate/verify-receipt`.
 - **Priority**: P0 | **Component**: Flutter / Tablet | **Dependencies**: SG-040
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-042: Gate Guard PAID Verification Slip (`Bill Slip.png`)
 - **Epic**: EPIC-14

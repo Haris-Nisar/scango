@@ -74,6 +74,18 @@ class MockGuardRepository implements GuardRepository {
   Stream<List<GuardFeedSession>> streamFeed() {
     return Stream.value(sessions);
   }
+
+  @override
+  Future<Map<String, dynamic>> verifyReceipt(String rawQrPayload) async {
+    return {
+      'isValid': true,
+      'status': 'PAID',
+      'session_id': 'SE-233689-AU',
+      'receipt_no': '233689-SE',
+      'customer_name': 'Muhammad Salman',
+      'total_amount': 2530.00,
+    };
+  }
 }
 
 void main() {
