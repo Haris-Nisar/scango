@@ -7,6 +7,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import '../../navigation/presentation/screens/main_navigation_shell.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -66,6 +67,13 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: AppColors.success,
               behavior: SnackBarBehavior.floating,
             ),
+          );
+          // Auto-advance to customer main store catalog & active self-checkout navigation
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => const MainNavigationShell(),
+            ),
+            (route) => false,
           );
         }
       },
