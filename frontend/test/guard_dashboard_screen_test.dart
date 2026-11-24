@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/guard/data/models/guard_feed_session.dart';
@@ -12,6 +13,9 @@ class MockGuardRepository implements GuardRepository {
     unpaidAlerts: 0,
     averageExitTimeSeconds: 40,
   );
+
+  final StreamController<List<GuardFeedSession>> feedController =
+      StreamController<List<GuardFeedSession>>.broadcast();
 
   List<GuardFeedSession> sessions = [
     GuardFeedSession(
@@ -43,6 +47,11 @@ class MockGuardRepository implements GuardRepository {
     ),
   ];
 
+  void pushLiveSessions(List<GuardFeedSession> live) {
+    sessions = live;
+    feedController.add(live);
+  }
+
   @override
   Future<GuardKpiModel> getKpis() async => kpis;
 
@@ -71,8 +80,9 @@ class MockGuardRepository implements GuardRepository {
   }
 
   @override
-  Stream<List<GuardFeedSession>> streamFeed() {
-    return Stream.value(sessions);
+  Stream<List<GuardFeedSession>> streamFeed() async* {
+    yield List<GuardFeedSession>.from(sessions);
+    yield* feedController.stream;
   }
 
   @override
@@ -298,6 +308,103 @@ void main() {
 
       expect(find.text('Happy Mart - Exit Guard'), findsOneWidget);
       expect(find.byKey(const Key('guard_search_input')), findsOneWidget);
+    });
+
+    testWidgets('SG-048: Real-Time Stream automatically pushes new sessions to feed without user action',
+        (tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      // Initially renders 3 sessions
+      expect(find.text('Muhammad Salman'), findsOneWidget);
+      expect(find.text('Ayesha Malik'), findsOneWidget);
+      expect(find.text('Hamza Khan'), findsNothing);
+
+      // Simulate real-time arrival of new shopper through stream
+      final newLiveList = [
+        GuardFeedSession(
+          sessionId: 'SE-999888-AU',
+          customerName: 'Hamza Khan',
+          status: 'PAID',
+          paymentMethod: 'EASYPAISA',
+          itemCount: 5,
+          totalAmount: 4200.00,
+          timestamp: DateTime.now(),
+        ),
+        ...mockRepo.sessions,
+      ];
+
+      mockRepo.pushLiveSessions(newLiveList);
+      await tester.pumpAndSettle();
+
+      // Verify the new session immediately appears in UI
+      expect(find.text('Hamza Khan'), findsOneWidget);
+      expect(find.text('999888-SE'), findsOneWidget);
+      expect(find.text('PKR 4200.00'), findsOneWidget);
+    });
+
+    testWidgets('SG-048: Real-time stream respects active tab filter',
+        (tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      // Tap [Paid] filter tab
+      await tester.tap(find.text('Paid'));
+      await tester.pumpAndSettle();
+
+      // Push mixed list
+      final mixedList = [
+        GuardFeedSession(
+          sessionId: 'SE-111222-AU',
+          customerName: 'Zainab Bibi',
+          status: 'PAID',
+          paymentMethod: 'CASH',
+          totalAmount: 1800.00,
+          timestamp: DateTime.now(),
+        ),
+        GuardFeedSession(
+          sessionId: 'SE-333444-AU',
+          customerName: 'Bilal Hassan',
+          status: 'PENDING_PAYMENT',
+          paymentMethod: 'CASH',
+          totalAmount: 950.00,
+          timestamp: DateTime.now(),
+        ),
+      ];
+
+      mockRepo.pushLiveSessions(mixedList);
+      await tester.pumpAndSettle();
+
+      // Only PAID session is visible under Paid tab
+      expect(find.text('Zainab Bibi'), findsOneWidget);
+      expect(find.text('Bilal Hassan'), findsNothing);
+    });
+
+    testWidgets('SG-048: DefaultGuardRepository streamFeed & live manipulation contract',
+        (tester) async {
+      final defaultRepo = DefaultGuardRepository();
+      final stream = defaultRepo.streamFeed();
+
+      final firstEvent = await stream.first;
+      expect(firstEvent.isNotEmpty, isTrue);
+
+      final newSession = GuardFeedSession(
+        sessionId: 'SE-777666-AU',
+        customerName: 'Kashif Ali',
+        status: 'PAID',
+        totalAmount: 1200.0,
+        timestamp: DateTime.now(),
+      );
+
+      defaultRepo.addLiveSession(newSession);
+      final updated = await defaultRepo.getRecentSessions();
+      expect(updated.first.sessionId, 'SE-777666-AU');
+      expect(updated.first.customerName, 'Kashif Ali');
+
+      // Update status
+      defaultRepo.updateSessionStatus('SE-777666-AU', 'EXIT_CLEARED');
+      final cleared = await defaultRepo.getRecentSessions();
+      expect(cleared.first.status, 'EXIT_CLEARED');
     });
   });
 }

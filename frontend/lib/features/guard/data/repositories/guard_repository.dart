@@ -120,22 +120,37 @@ class DefaultGuardRepository implements GuardRepository {
     return sessions;
   }
 
+  final StreamController<List<GuardFeedSession>> _feedStreamController =
+      StreamController<List<GuardFeedSession>>.broadcast();
+
   @override
-  Stream<List<GuardFeedSession>> streamFeed() {
-    final controller = StreamController<List<GuardFeedSession>>.broadcast();
-    Timer? timer;
-    controller.onListen = () {
-      controller.add(_mockSessions);
-      timer = Timer.periodic(const Duration(seconds: 10), (_) {
-        if (!controller.isClosed) {
-          controller.add(_mockSessions);
-        }
-      });
-    };
-    controller.onCancel = () {
-      timer?.cancel();
-    };
-    return controller.stream;
+  Stream<List<GuardFeedSession>> streamFeed() async* {
+    yield List<GuardFeedSession>.from(_mockSessions);
+    yield* _feedStreamController.stream;
+  }
+
+  /// Broadcasts an updated session list to the live guard feed
+  void emitLiveSessions(List<GuardFeedSession> sessions) {
+    _mockSessions
+      ..clear()
+      ..addAll(sessions);
+    _feedStreamController.add(List<GuardFeedSession>.from(_mockSessions));
+  }
+
+  /// Inserts a newly arrived shopper session at top of live feed
+  void addLiveSession(GuardFeedSession session) {
+    _mockSessions.insert(0, session);
+    _feedStreamController.add(List<GuardFeedSession>.from(_mockSessions));
+  }
+
+  /// Updates status of a session in live feed (e.g. PENDING -> PAID or PAID -> EXIT_CLEARED)
+  void updateSessionStatus(String sessionId, String newStatus) {
+    final idx = _mockSessions.indexWhere((s) => s.sessionId == sessionId);
+    if (idx != -1) {
+      final existing = _mockSessions[idx];
+      _mockSessions[idx] = existing.copyWith(status: newStatus);
+      _feedStreamController.add(List<GuardFeedSession>.from(_mockSessions));
+    }
   }
 
   @override
@@ -230,6 +245,7 @@ class DefaultGuardRepository implements GuardRepository {
           }),
         );
         if (res.data is Map && res.data['data'] != null) {
+          updateSessionStatus(sessionId, 'EXIT_CLEARED');
           return Map<String, dynamic>.from(res.data['data'] as Map);
         }
       } catch (e) {
@@ -237,6 +253,7 @@ class DefaultGuardRepository implements GuardRepository {
       }
     }
 
+    updateSessionStatus(sessionId, 'EXIT_CLEARED');
     return {
       'session_id': sessionId,
       'status': 'EXIT_CLEARED',

@@ -53,6 +53,26 @@ class GuardFeedSession extends Equatable {
         'timestamp': timestamp.toIso8601String(),
       };
 
+  GuardFeedSession copyWith({
+    String? sessionId,
+    String? customerName,
+    String? status,
+    String? paymentMethod,
+    int? itemCount,
+    double? totalAmount,
+    DateTime? timestamp,
+  }) {
+    return GuardFeedSession(
+      sessionId: sessionId ?? this.sessionId,
+      customerName: customerName ?? this.customerName,
+      status: status ?? this.status,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      itemCount: itemCount ?? this.itemCount,
+      totalAmount: totalAmount ?? this.totalAmount,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
+
   @override
   List<Object?> get props => [
         sessionId,

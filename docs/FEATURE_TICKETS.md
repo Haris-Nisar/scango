@@ -488,7 +488,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Real-Time Stream for Guard Terminal
 - **Description**: Configures Firestore collection listener streaming active and paid shopping sessions into the guard list.
 - **Priority**: P0 | **Component**: Flutter | **Dependencies**: SG-040
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 ---
 

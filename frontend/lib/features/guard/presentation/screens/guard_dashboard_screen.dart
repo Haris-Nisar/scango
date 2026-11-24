@@ -91,13 +91,30 @@ class _GuardDashboardScreenState extends State<GuardDashboardScreen> {
   }
 
   void _subscribeToFeed() {
+    _feedSubscription?.cancel();
     _feedSubscription = _repository.streamFeed().listen((liveSessions) {
       if (!mounted) return;
-      if (_searchController.text.isEmpty && _selectedFilter == 'ALL') {
-        setState(() {
-          _sessions = liveSessions;
-        });
+      var filtered = List<GuardFeedSession>.from(liveSessions);
+
+      if (_selectedFilter != 'ALL') {
+        if (_selectedFilter == 'PAID') {
+          filtered = filtered.where((s) => s.status == 'PAID').toList();
+        } else if (_selectedFilter == 'PENDING') {
+          filtered = filtered.where((s) => s.status == 'PENDING_PAYMENT').toList();
+        }
       }
+
+      if (_searchController.text.trim().isNotEmpty) {
+        final q = _searchController.text.trim().toLowerCase();
+        filtered = filtered.where((s) =>
+            s.sessionId.toLowerCase().contains(q) ||
+            s.displayId.toLowerCase().contains(q) ||
+            s.customerName.toLowerCase().contains(q)).toList();
+      }
+
+      setState(() {
+        _sessions = filtered;
+      });
     });
   }
 
