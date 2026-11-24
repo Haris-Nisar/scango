@@ -499,7 +499,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement Backend Audit Logger
 - **Description**: Appends immutable records to `audit_logs` for session starts, payment events, cash confirmations, and exit clearances.
 - **Priority**: P0 | **Component**: Backend / Database | **Dependencies**: SG-002
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 #### SG-050: Security Anomaly Detection
 - **Epic**: EPIC-17

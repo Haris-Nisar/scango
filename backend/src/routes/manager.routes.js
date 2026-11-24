@@ -19,4 +19,12 @@ router.use(requireRole(['STORE_MANAGER']));
  */
 router.get('/metrics', managerController.getMetrics);
 
+/**
+ * Audit Log Endpoints (EPIC-17 / SG-049)
+ * GET /api/v1/manager/audit-logs
+ * GET /api/v1/manager/audit-logs/:id
+ */
+router.get('/audit-logs', managerController.getAuditLogs);
+router.get('/audit-logs/:id', managerController.getAuditLogById);
+
 module.exports = router;
