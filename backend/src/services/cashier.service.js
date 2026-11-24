@@ -293,7 +293,7 @@ class CashierService {
 
     // 10. Valid OTP: Atomically transition session status to PAID and settle
     const nowIso = new Date().toISOString();
-    const changeReturned = Math.max(0, actualCashReceived - payableTotal);
+    const changeReturned = Math.max(0, Math.round((actualCashReceived - payableTotal) * 100) / 100);
     const updatedCashOtp = {
       ...cashOtp,
       is_redeemed: true,

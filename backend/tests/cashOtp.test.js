@@ -287,7 +287,7 @@ async function runTests() {
     );
 
     // Verify hash matches salt + plaintext code
-    const salt = process.env.CASH_OTP_SALT || 'scango_cash_otp_salt_2026';
+    const salt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
     const expectedHash = hashCashOtp(data6.otp_code, salt);
     assert(
       sessionData.cash_otp.otp_hash === expectedHash,

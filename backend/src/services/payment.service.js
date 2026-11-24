@@ -18,7 +18,7 @@ class PaymentService {
   constructor() {
     this.jazzcashSalt = process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182';
     this.easypaisaHashKey = process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026';
-    this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scango_cash_otp_salt_2026';
+    this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
   }
 
   /**
