@@ -7,6 +7,7 @@
  *   npm run seed:staff
  */
 
+require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const { auth, db } = require('../src/config/firebase');
 const logger = require('../src/config/logger');
 
