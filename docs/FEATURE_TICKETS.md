@@ -452,7 +452,7 @@ This backlog decomposes the complete Scan&Go platform into actionable, testable 
 - **Feature Name**: Implement `POST /api/v1/gate/clear-exit`
 - **Description**: Marks `receipt.is_redeemed = true` and `session.status = 'EXIT_CLEARED'`; triggers customer exit greeting.
 - **Priority**: P0 | **Component**: Backend / Security | **Dependencies**: SG-042
-- **Complexity**: M | **Status**: Not Started
+- **Complexity**: M | **Status**: Completed
 
 ---
 

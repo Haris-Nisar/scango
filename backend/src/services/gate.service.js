@@ -241,11 +241,17 @@ class GateService {
 
     logger.info(`[GateService] Customer exit cleared for session [${sessionId}] by officer [${guardUid}].`);
 
+    const exitGreeting = 'Thank you for shopping at Happy Mart! Have a wonderful day.';
+
     return {
       session_id: sessionId,
       status: SESSION_STATUS.EXIT_CLEARED,
       cleared_at: nowIso,
       cleared_by: guardUid,
+      receipt_no: session.receipt?.receipt_no || null,
+      customer_name: session.customer_name || 'Customer',
+      exit_greeting: exitGreeting,
+      is_redeemed: true,
     };
   }
 }

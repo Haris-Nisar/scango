@@ -198,7 +198,37 @@ async function runTests() {
     assert(unpaidRes.body.data.status === 'UNPAID', 'Unpaid session returns status: UNPAID');
 
     console.log('\n--- SECTION 4: Turnstile Exit Clearing (SG-044) ---');
-    // Test 6: Clear exit on paid session
+    // Test 6: Missing session_id validation
+    const missingSessionRes = await makeRequest(
+      'POST',
+      '/gate/clear-exit',
+      {},
+      { Authorization: `Bearer ${guardToken}` }
+    );
+    assert(missingSessionRes.status === 400, 'Rejects missing session_id with 400');
+    assert(missingSessionRes.body.error.code === 'VALIDATION_FAILED', 'Returns VALIDATION_FAILED');
+
+    // Test 7: Non-existent session returns 404
+    const nonExistentRes = await makeRequest(
+      'POST',
+      '/gate/clear-exit',
+      { session_id: 'SE-DOES-NOT-EXIST-AU' },
+      { Authorization: `Bearer ${guardToken}` }
+    );
+    assert(nonExistentRes.status === 404, 'Returns 404 for non-existent session');
+    assert(nonExistentRes.body.error.code === 'SESSION_NOT_FOUND', 'Returns SESSION_NOT_FOUND');
+
+    // Test 8: Attempting to clear exit on unpaid session returns 400
+    const clearUnpaidRes = await makeRequest(
+      'POST',
+      '/gate/clear-exit',
+      { session_id: unpaidSessionId },
+      { Authorization: `Bearer ${guardToken}` }
+    );
+    assert(clearUnpaidRes.status === 400, 'Rejects exit clearance for unpaid session with 400');
+    assert(clearUnpaidRes.body.error.code === 'SESSION_NOT_PAID', 'Returns SESSION_NOT_PAID');
+
+    // Test 9: Clear exit on paid session
     const clearRes = await makeRequest(
       'POST',
       '/gate/clear-exit',
@@ -208,8 +238,17 @@ async function runTests() {
     assert(clearRes.status === 200, 'Clear exit returns 200 OK');
     assert(clearRes.body.data.status === SESSION_STATUS.EXIT_CLEARED, 'Status updated to EXIT_CLEARED');
     assert(clearRes.body.data.cleared_by === guardUid, 'cleared_by records guard UID');
+    assert(clearRes.body.data.is_redeemed === true, 'receipt marked as redeemed');
+    assert(clearRes.body.data.exit_greeting.includes('Thank you'), 'Exit greeting returned');
 
-    // Test 7: Verify burned/redeemed token rejection (Replay protection)
+    // Test 10: Verify persistence in Firestore
+    const updatedSessionSnap = await db.collection('shopping_sessions').doc(validSessionId).get();
+    const updatedSessionData = updatedSessionSnap.data();
+    assert(updatedSessionData.status === SESSION_STATUS.EXIT_CLEARED, 'Firestore session has status EXIT_CLEARED');
+    assert(updatedSessionData.receipt.is_redeemed === true, 'Firestore session receipt has is_redeemed: true');
+    assert(updatedSessionData.cleared_by === guardUid, 'Firestore records cleared_by');
+
+    // Test 11: Verify burned/redeemed token rejection (Replay protection)
     const replayVerifyRes = await makeRequest(
       'POST',
       '/gate/verify-receipt',
@@ -219,7 +258,7 @@ async function runTests() {
     assert(replayVerifyRes.body.data.isValid === false, 'Replayed receipt reports isValid: false');
     assert(replayVerifyRes.body.data.status === 'ALREADY_REDEEMED', 'Replayed receipt reports ALREADY_REDEEMED');
 
-    // Test 8: Subsequent clear-exit on cleared session rejected
+    // Test 12: Subsequent clear-exit on cleared session rejected
     const replayClearRes = await makeRequest(
       'POST',
       '/gate/clear-exit',
