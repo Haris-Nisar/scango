@@ -7,7 +7,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
-import '../../navigation/presentation/screens/main_navigation_shell.dart';
+import '../../../navigation/presentation/screens/main_navigation_shell.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
