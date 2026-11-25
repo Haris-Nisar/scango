@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
+import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
 import '../../data/models/session_model.dart';
 import '../../data/repositories/session_repository.dart';
 
@@ -107,9 +108,9 @@ class _PaymentProcessingWaitingScreenState
   void _navigateToReceipt() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => DigitalQrReceiptScreen(
-          sessionId: widget.sessionId,
+        builder: (_) => EndingGreetingScreen(
           session: _session,
+          paymentMethod: 'Online Gateway',
         ),
       ),
     );

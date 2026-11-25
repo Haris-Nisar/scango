@@ -8,6 +8,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/qr_receipt_model.dart';
 import '../../data/repositories/receipt_repository.dart';
+import 'ending_greeting_screen.dart';
 
 /// Digital QR Receipt View (Screen CUST-18)
 /// High-density vector QR code display with receipt summary and exit turnstile instructions
@@ -713,6 +714,15 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
           onPressed: () {
             if (widget.onDone != null) {
               widget.onDone!();
+            } else if (widget.session != null) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => EndingGreetingScreen(
+                    session: widget.session!,
+                    initialStage: GreetingStage.thankYouValuableTime,
+                  ),
+                ),
+              );
             } else {
               Navigator.of(context).popUntil((route) => route.isFirst);
             }

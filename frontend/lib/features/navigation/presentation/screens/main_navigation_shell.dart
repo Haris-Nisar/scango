@@ -68,17 +68,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   void _handleCenterAction() {
-    if (widget.onStartSessionTap != null) {
-      widget.onStartSessionTap!();
-      return;
-    }
-
-    final currentState = _sessionBloc.state;
-    if (currentState is SessionActive) {
-      _navigateToSessionScreen(context, currentState.session);
-    } else {
-      _showStartSessionModal(context);
-    }
+    _showStartSessionModal(context);
   }
 
   void _navigateToSessionScreen(BuildContext context, SessionModel session) {
@@ -100,6 +90,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       builder: (ctx) => _SessionStartModalSheet(
         onConfirm: () async {
           Navigator.pop(ctx);
+          final currentState = _sessionBloc.state;
+          if (currentState is SessionActive) {
+            _navigateToSessionScreen(context, currentState.session);
+            return;
+          }
+
           _sessionBloc.add(const SessionStartRequested());
 
           final nextState = await _sessionBloc.stream.firstWhere(

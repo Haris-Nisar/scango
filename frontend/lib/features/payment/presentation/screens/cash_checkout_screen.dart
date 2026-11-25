@@ -8,6 +8,7 @@ import '../../../session/data/models/session_model.dart';
 import '../../data/models/cash_otp_model.dart';
 import '../../data/repositories/payment_repository.dart';
 import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
+import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
 
 /// Screen SG-034: Customer Cash Checkout Screen (Flutter)
 /// Displays 4-digit Cash OTP, 10-minute countdown timer, total payable amount,
@@ -328,9 +329,9 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                 } else {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => DigitalQrReceiptScreen(
-                        sessionId: widget.session.sessionId,
+                      builder: (context) => EndingGreetingScreen(
                         session: widget.session,
+                        paymentMethod: 'Hand Cash',
                       ),
                     ),
                   );

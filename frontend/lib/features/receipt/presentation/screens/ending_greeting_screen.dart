@@ -7,6 +7,7 @@ import 'digital_qr_receipt_screen.dart';
 class EndingGreetingScreen extends StatefulWidget {
   final SessionModel session;
   final String paymentMethod;
+  final GreetingStage initialStage;
 
   static const Color brandNavy = Color(0xFF1A3D63);
 
@@ -14,6 +15,7 @@ class EndingGreetingScreen extends StatefulWidget {
     super.key,
     required this.session,
     this.paymentMethod = 'Online Pay',
+    this.initialStage = GreetingStage.amountPaidSuccess,
   });
 
   @override
@@ -27,10 +29,29 @@ enum GreetingStage {
 }
 
 class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
-  GreetingStage _currentStage = GreetingStage.amountPaidSuccess;
+  late GreetingStage _currentStage;
   Timer? _stageTimer;
 
   static const Color brandNavy = Color(0xFF1A3D63);
+
+  @override
+  void initState() {
+    super.initState();
+    _currentStage = widget.initialStage;
+    if (_currentStage == GreetingStage.amountPaidSuccess) {
+      // Auto-advance to Exit Gate Receipt after 3.5 seconds if user does not tap the button
+      _stageTimer = Timer(const Duration(milliseconds: 3500), () {
+        if (!mounted) return;
+        _onScanExitGateQrTapped();
+      });
+    } else if (_currentStage == GreetingStage.thankYouValuableTime) {
+      // Auto-return to home after 3 seconds on Thank You screen
+      _stageTimer = Timer(const Duration(milliseconds: 3000), () {
+        if (!mounted) return;
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -39,31 +60,15 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
   }
 
   void _onScanExitGateQrTapped() {
-    // Transition to Stage 2: Packaging in Progress (Image 2 Panel 1)
-    setState(() {
-      _currentStage = GreetingStage.packingInProgress;
-    });
-
-    // After 2.5 seconds, transition to Stage 3: Thank You (Image 2 Panel 2)
-    _stageTimer = Timer(const Duration(milliseconds: 2500), () {
-      if (!mounted) return;
-      setState(() {
-        _currentStage = GreetingStage.thankYouValuableTime;
-      });
-
-      // After 2.5 seconds in Thank You, route to final Digital QR Receipt
-      _stageTimer = Timer(const Duration(milliseconds: 2500), () {
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => DigitalQrReceiptScreen(
-              sessionId: widget.session.sessionId,
-              session: widget.session,
-            ),
-          ),
-        );
-      });
-    });
+    _stageTimer?.cancel();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DigitalQrReceiptScreen(
+          sessionId: widget.session.sessionId,
+          session: widget.session,
+        ),
+      ),
+    );
   }
 
   @override
@@ -99,8 +104,8 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
         // Illustration: Man pushing shopping cart (assets/images/amount_paid.png)
         Image.asset(
           'assets/images/amount_paid.png',
-          width: 210,
-          height: 180,
+          width: 220,
+          height: 190,
           fit: BoxFit.contain,
         ),
 
@@ -110,9 +115,9 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
           'Amount Paid Successfully',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 18.0,
+            fontSize: 19.0,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: brandNavy,
           ),
         ),
         const SizedBox(height: 8),
@@ -120,7 +125,8 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
           'Go and Get Receipt from the Gate',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 14.0,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w500,
             color: Colors.black87,
           ),
         ),
@@ -164,77 +170,113 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
 
   /// 2. Image 2 Panel 1: Packaging in Progress
   Widget _buildPackingInProgressView() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Navy Circle Badge Illustration (assets/images/packing_in_progress.png)
-          Image.asset(
-            'assets/images/packing_in_progress.png',
-            width: 170,
-            height: 170,
-            fit: BoxFit.contain,
-          ),
-
-          const SizedBox(height: 36),
-
-          const Text(
-            'Please Wait',
-            style: TextStyle(
-              fontSize: 18.0,
-              fontWeight: FontWeight.bold,
-              color: brandNavy,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        _stageTimer?.cancel();
+        setState(() {
+          _currentStage = GreetingStage.thankYouValuableTime;
+        });
+        _stageTimer = Timer(const Duration(milliseconds: 2200), () {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => DigitalQrReceiptScreen(
+                sessionId: widget.session.sessionId,
+                session: widget.session,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Packaging and receipt printing in Progress....',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.0,
-              color: Colors.black87,
+          );
+        });
+      },
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Navy Circle Badge Illustration (assets/images/packing_in_progress.png)
+            Image.asset(
+              'assets/images/packing_in_progress.png',
+              width: 175,
+              height: 175,
+              fit: BoxFit.contain,
             ),
-          ),
-        ],
+
+            const SizedBox(height: 36),
+
+            const Text(
+              'Please Wait',
+              style: TextStyle(
+                fontSize: 19.0,
+                fontWeight: FontWeight.bold,
+                color: brandNavy,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Packaging and receipt printing in Progress....',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   /// 3. Image 2 Panel 2: Thank You For Your Valuable Time
   Widget _buildThankYouView() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Happy Customer Thank You Illustration (assets/images/thank_you.png)
-          Image.asset(
-            'assets/images/thank_you.png',
-            width: 180,
-            height: 180,
-            fit: BoxFit.contain,
-          ),
-
-          const SizedBox(height: 36),
-
-          const Text(
-            'Thank You For Your Valuable Time',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 18.0,
-              fontWeight: FontWeight.bold,
-              color: brandNavy,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        _stageTimer?.cancel();
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => DigitalQrReceiptScreen(
+              sessionId: widget.session.sessionId,
+              session: widget.session,
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'You May Go Now',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.0,
-              color: Colors.black87,
+        );
+      },
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Happy Customer Thank You Illustration (assets/images/thank_you.png)
+            Image.asset(
+              'assets/images/thank_you.png',
+              width: 190,
+              height: 190,
+              fit: BoxFit.contain,
             ),
-          ),
-        ],
+
+            const SizedBox(height: 36),
+
+            const Text(
+              'Thank You For Your Valuable Time',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 19.0,
+                fontWeight: FontWeight.bold,
+                color: brandNavy,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'You May Go Now',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
