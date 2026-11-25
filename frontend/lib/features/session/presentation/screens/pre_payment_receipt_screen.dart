@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/widgets/circular_back_button.dart';
+import '../../../payment/presentation/screens/cash_checkout_screen.dart';
 import '../../../payment/presentation/screens/payment_method_screen.dart';
-import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
 import '../../data/models/session_model.dart';
 
 /// Screen: Receipt / Thermal Bill Slip (Matching Image 1 Panel 1: Receipt)
@@ -27,24 +28,8 @@ class PrePaymentReceiptScreen extends StatelessWidget {
         backgroundColor: brandNavy,
         elevation: 0,
         centerTitle: true,
-        leading: GestureDetector(
-          onTap: () => Navigator.of(context).maybePop(),
-          child: Center(
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.arrow_back_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-            ),
-          ),
+        leading: CircularBackButton(
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
           'Receipt',
@@ -107,7 +92,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // 3. Hand Cash Button (Solid Navy)
+              // 3. Hand Cash Button (Solid Navy) - Navigates to Session ID Cashier Counter display
               GestureDetector(
                 onTap: () {
                   if (onHandCash != null) {
@@ -116,10 +101,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => EndingGreetingScreen(
-                          session: session,
-                          paymentMethod: 'Hand Cash',
-                        ),
+                        builder: (_) => CashCheckoutScreen(session: session),
                       ),
                     );
                   }

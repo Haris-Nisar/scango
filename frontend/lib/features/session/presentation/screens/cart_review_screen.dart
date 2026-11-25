@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
@@ -60,24 +61,8 @@ class CartReviewScreen extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: brandNavy,
             elevation: 0,
-            leading: GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Center(
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-              ),
+            leading: CircularBackButton(
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
             title: const Text(
               'Shopping Cart',

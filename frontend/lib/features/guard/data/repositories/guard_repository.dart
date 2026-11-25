@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../models/guard_feed_session.dart';
 import '../models/guard_kpi_model.dart';
@@ -36,7 +37,7 @@ class DefaultGuardRepository implements GuardRepository {
   // Seeded mock session feed matching reference/UI/gate_guard/Home.png
   final List<GuardFeedSession> _mockSessions = [
     GuardFeedSession(
-      sessionId: 'SE-233689-AU',
+      sessionId: '233689',
       customerName: 'Valued Customer',
       status: 'PAID',
       paymentMethod: 'JAZZCASH',
@@ -45,7 +46,7 @@ class DefaultGuardRepository implements GuardRepository {
       timestamp: DateTime.now().subtract(const Duration(minutes: 2)),
     ),
     GuardFeedSession(
-      sessionId: 'SE-104928-AU',
+      sessionId: '104928',
       customerName: 'Ayesha Malik',
       status: 'PAID',
       paymentMethod: 'EASYPAISA',
@@ -54,7 +55,7 @@ class DefaultGuardRepository implements GuardRepository {
       timestamp: DateTime.now().subtract(const Duration(minutes: 6)),
     ),
     GuardFeedSession(
-      sessionId: 'SE-559124-AU',
+      sessionId: '559124',
       customerName: 'Usman Tariq',
       status: 'PENDING_PAYMENT',
       paymentMethod: 'CASH',
@@ -63,7 +64,7 @@ class DefaultGuardRepository implements GuardRepository {
       timestamp: DateTime.now().subtract(const Duration(minutes: 11)),
     ),
     GuardFeedSession(
-      sessionId: 'SE-339102-AU',
+      sessionId: '339102',
       customerName: 'Zainab Bibi',
       status: 'PAID',
       paymentMethod: 'DEBIT_CARD',
@@ -72,7 +73,7 @@ class DefaultGuardRepository implements GuardRepository {
       timestamp: DateTime.now().subtract(const Duration(minutes: 18)),
     ),
     GuardFeedSession(
-      sessionId: 'SE-881204-AU',
+      sessionId: '881204',
       customerName: 'Hamza Ahmed',
       status: 'PENDING_PAYMENT',
       paymentMethod: 'CASH',
@@ -185,6 +186,27 @@ class DefaultGuardRepository implements GuardRepository {
       }
     }
 
+    // Live Firestore lookup for actual customer session verification at Exit Gate
+    try {
+      final doc = await FirebaseFirestore.instance.collection('shopping_sessions').doc(cleanPayload).get();
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        final status = data['status'] ?? 'ACTIVE';
+        return {
+          'isValid': status == 'PAID',
+          'status': status,
+          'session_id': cleanPayload,
+          'receipt_no': '$cleanPayload-SE',
+          'customer_name': data['customer_name'] ?? 'Valued Customer',
+          'total_amount': (data['total_amount'] as num?)?.toDouble() ?? 0.0,
+          'payment_method': data['payment_method'] ?? 'CASH',
+          'item_count': (data['items'] as List?)?.length ?? 1,
+          'items': data['items'] ?? [],
+          'issued_at': data['paid_at'] ?? DateTime.now().toIso8601String(),
+        };
+      }
+    } catch (_) {}
+
     // High-fidelity fallback for offline / test simulation
     if (cleanPayload.toUpperCase().contains('UNPAID') ||
         cleanPayload.toUpperCase().contains('ALERT') ||
@@ -193,7 +215,7 @@ class DefaultGuardRepository implements GuardRepository {
         'isValid': false,
         'status': 'UNPAID',
         'reason': 'SECURITY_ALERT_UNPAID',
-        'session_id': 'SE-UNPAID-999',
+        'session_id': 'UNPAID',
         'customer_name': 'Unpaid Customer',
         'total_amount': 3890.00,
         'unauthorized_items': [
@@ -209,7 +231,7 @@ class DefaultGuardRepository implements GuardRepository {
         'isValid': false,
         'status': 'ALREADY_REDEEMED',
         'reason': 'RECEIPT_ALREADY_REDEEMED',
-        'session_id': 'SE-233689-AU',
+        'session_id': '233689',
         'receipt_no': '233689-SE',
       };
     }
@@ -217,7 +239,7 @@ class DefaultGuardRepository implements GuardRepository {
     return {
       'isValid': true,
       'status': 'PAID',
-      'session_id': 'SE-233689-AU',
+      'session_id': '233689',
       'receipt_no': '233689-SE',
       'customer_name': 'Valued Customer',
       'total_amount': 2530.00,

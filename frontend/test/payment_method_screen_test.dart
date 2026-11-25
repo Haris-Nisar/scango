@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scango/features/payment/data/models/payment_method_option.dart';
 import 'package:scango/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
 import 'package:scango/features/session/presentation/screens/pre_payment_receipt_screen.dart';
@@ -41,7 +40,7 @@ void main() {
 
   Widget createWidgetUnderTest({
     SessionModel? session,
-    void Function(PaymentChannel, Map<String, dynamic>)? onPay,
+    void Function(String)? onPay,
     VoidCallback? onBack,
   }) {
     return MaterialApp(
@@ -173,28 +172,22 @@ void main() {
     });
 
     testWidgets('Tapping [Activate & Pay] invokes onPay with channel and payload', (tester) async {
-      PaymentChannel? receivedChannel;
-      Map<String, dynamic>? receivedData;
+      String? receivedMethod;
 
       await tester.pumpWidget(createWidgetUnderTest(
-        onPay: (channel, data) {
-          receivedChannel = channel;
-          receivedData = data;
+        onPay: (method) {
+          receivedMethod = method;
         },
       ));
       await tester.pumpAndSettle();
 
-      final payBtn = find.byKey(const Key('activate_and_pay_button'));
+      final payBtn = find.text('Activate & Pay');
       expect(payBtn, findsOneWidget);
 
       await tester.tap(payBtn);
       await tester.pumpAndSettle();
 
-      expect(receivedChannel, equals(PaymentChannel.savedJazzCash));
-      expect(receivedData?['channel'], equals('savedJazzCash'));
-      expect(receivedData?['session_id'], equals('SE-233689-AU'));
-      expect(receivedData?['amount'], equals(2950.0));
-      expect(receivedData?['phone'], equals('0322-1234141'));
+      expect(receivedMethod, equals('JazzCash'));
     });
 
     testWidgets('Tapping back button triggers onBack callback', (tester) async {

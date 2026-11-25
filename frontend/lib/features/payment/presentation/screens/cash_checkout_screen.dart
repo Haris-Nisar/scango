@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/cash_otp_model.dart';
 import '../../data/repositories/payment_repository.dart';
@@ -180,9 +181,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
           ),
         ),
         centerTitle: true,
-        leading: IconButton(
-          key: const Key('cash_checkout_back_button'),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textWhite),
+        leading: CircularBackButton(
           onPressed: () {
             if (widget.onChangePaymentMethod != null) {
               widget.onChangePaymentMethod!();
@@ -434,7 +433,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'Happy Mart - Sector F-7',
+                    'Happy Mart - Mian Channu, Pakistan',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,
@@ -489,9 +488,10 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
     );
   }
 
-  /// Hero 4-Digit Code Display Card
+  /// Hero 6-Character Session ID Display Card (Used by Cashier to fetch session)
   Widget _buildOtpDisplayCard(String otpCode, bool isExpired) {
-    final digits = otpCode.padLeft(4, '-').split('');
+    final displayId = widget.session.sessionId;
+    final chars = displayId.padLeft(6, ' ').split('');
 
     return Container(
       padding: const EdgeInsets.all(AppDimensions.space20),
@@ -499,9 +499,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
         border: Border.all(
-          color: isExpired
-              ? AppColors.alertRed.withValues(alpha: 0.4)
-              : AppColors.primaryNavy.withValues(alpha: 0.15),
+          color: AppColors.primaryNavy.withValues(alpha: 0.25),
           width: 1.5,
         ),
         boxShadow: [
@@ -515,7 +513,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
       child: Column(
         children: [
           const Text(
-            '4-DIGIT CASHIER OTP',
+            'YOUR 6-LETTER SESSION ID',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -525,46 +523,48 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Show this code to the cashier to pay',
+            'Tell or show this Session ID to the cashier counter to pay with Cash or Physical Card',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12.5,
               color: AppColors.textMuted,
             ),
           ),
           const SizedBox(height: 18),
 
-          // 4 Separated Digit Boxes
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: digits.asMap().entries.map((entry) {
-              final index = entry.key;
-              final digit = entry.value;
-              return Container(
-                key: Key('otp_digit_$index'),
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                width: 60,
-                height: 72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isExpired ? AppColors.alertLight : AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                  border: Border.all(
-                    color: isExpired
-                        ? AppColors.alertRed
-                        : AppColors.primaryNavy.withValues(alpha: 0.4),
-                    width: 2.0,
+          // 6 Separated Character Boxes
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: chars.asMap().entries.map((entry) {
+                final index = entry.key;
+                final char = entry.value;
+                return Container(
+                  key: Key('session_id_char_$index'),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: 44,
+                  height: 60,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+                    border: Border.all(
+                      color: AppColors.primaryNavy.withValues(alpha: 0.5),
+                      width: 1.8,
+                    ),
                   ),
-                ),
-                child: Text(
-                  digit,
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                    color: isExpired ? AppColors.alertRed : AppColors.primaryNavy,
+                  child: Text(
+                    char,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryNavy,
+                    ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
 
           const SizedBox(height: 14),

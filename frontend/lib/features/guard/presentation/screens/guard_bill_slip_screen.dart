@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../data/repositories/guard_repository.dart';
 
@@ -310,12 +311,10 @@ class _GuardBillSlipScreenState extends State<GuardBillSlipScreen> {
           Row(
             children: [
               if (widget.onClose != null)
-                IconButton(
-                  key: const Key('guard_slip_back_button'),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                CircularBackButton(
+                  size: 32,
+                  iconSize: 18,
                   onPressed: widget.onClose,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
                 ),
               if (widget.onClose != null) const SizedBox(width: 8),
               Container(

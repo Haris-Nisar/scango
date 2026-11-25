@@ -419,7 +419,7 @@ function openUploadModal() {
   urlInputContainer.classList.add('hidden');
   toggleUrlModeBtn.textContent = 'Or paste image URL';
 
-  modalTitle.textContent = 'Upload New Product to Scan&Go';
+  modalTitle.textContent = 'Upload New Product to Happy Mart';
   saveBtnText.textContent = 'Save Product to Cloud';
   modalError.classList.add('hidden');
   modalSuccess.classList.add('hidden');
@@ -618,7 +618,7 @@ printQrBtn.addEventListener('click', () => {
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Scan&Go Product QR - ${activeQrProduct.name}</title>
+        <title>Happy Mart Product QR - ${activeQrProduct.name}</title>
         <style>
           body { font-family: system-ui, -apple-system, sans-serif; text-align: center; padding: 24px; margin: 0; }
           .card { border: 2px dashed #cbd5e1; border-radius: 16px; padding: 20px; max-width: 280px; margin: 0 auto; }

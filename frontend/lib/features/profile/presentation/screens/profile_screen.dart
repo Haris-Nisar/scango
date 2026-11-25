@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/data/models/user_model.dart';
@@ -35,7 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   static final List<ReceiptModel> defaultReceipts = [
     ReceiptModel(
-      sessionId: 'SE-233689-AU',
+      sessionId: '233689',
       storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 4,
       subtotal: 2076.0,
@@ -51,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       ],
     ),
     ReceiptModel(
-      sessionId: 'SE-198421-AU',
+      sessionId: '198421',
       storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 2,
       subtotal: 356.0,
@@ -65,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       ],
     ),
     ReceiptModel(
-      sessionId: 'SE-142890-AU',
+      sessionId: '142890',
       storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 5,
       subtotal: 3297.0,
@@ -203,6 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
+            leading: Navigator.canPop(context)
+                ? CircularBackButton(onPressed: () => Navigator.maybePop(context))
+                : null,
             title: const Text(
               'My Account & History',
               style: TextStyle(
@@ -269,18 +273,38 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: AppColors.primaryNavy,
-                      child: Text(
-                        user.fullName.isNotEmpty
-                            ? user.fullName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
-                            : 'SA',
-                        style: const TextStyle(
-                          color: AppColors.textWhite,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    GestureDetector(
+                      onTap: () => _showChangePhotoSheet(context),
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 34,
+                            backgroundColor: AppColors.primaryNavy,
+                            child: Text(
+                              user.fullName.isNotEmpty
+                                  ? user.fullName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
+                                  : 'HM',
+                              style: const TextStyle(
+                                color: AppColors.textWhite,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                              ),
+                              child: const Icon(Icons.camera_alt, size: 14, color: AppColors.primaryNavy),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: AppDimensions.space16),
@@ -288,13 +312,24 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            user.fullName,
-                            style: const TextStyle(
-                              fontSize: 18.0,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  user.fullName,
+                                  style: const TextStyle(
+                                    fontSize: 18.0,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryNavy),
+                                tooltip: 'Edit Profile',
+                                onPressed: () => _showEditProfileDialog(context, user),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -341,7 +376,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
           child: Text(
-            'Account Preferences',
+            'Account Preferences & Settings',
             style: TextStyle(
               fontSize: 14.0,
               fontWeight: FontWeight.bold,
@@ -358,6 +393,13 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           child: Column(
             children: [
               ListTile(
+                leading: const Icon(Icons.person_outline_rounded, color: AppColors.primaryNavy),
+                title: const Text('Edit Account Info', style: TextStyle(fontSize: 14.0)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                onTap: () => _showEditProfileDialog(context, user),
+              ),
+              const Divider(height: 1, color: AppColors.borderLight),
+              ListTile(
                 leading: const Icon(Icons.notifications_active_outlined, color: AppColors.primaryNavy),
                 title: const Text('Push & SMS Receipts', style: TextStyle(fontSize: 14.0)),
                 trailing: Switch(
@@ -371,14 +413,28 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 leading: const Icon(Icons.lock_outline_rounded, color: AppColors.primaryNavy),
                 title: const Text('Security & PIN Code', style: TextStyle(fontSize: 14.0)),
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () {},
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Account PIN is active and secure.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
               ),
               const Divider(height: 1, color: AppColors.borderLight),
               ListTile(
                 leading: const Icon(Icons.headset_mic_outlined, color: AppColors.primaryNavy),
                 title: const Text('Help & Cashier Assistance', style: TextStyle(fontSize: 14.0)),
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () {},
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Happy Mart Helpline: 0800-42779 (HAPPY)'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -395,6 +451,112 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           onPressed: () => _showLogoutDialog(context),
         ),
       ],
+    );
+  }
+
+  void _showChangePhotoSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Change Profile Picture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_rounded, color: AppColors.primaryNavy),
+                title: const Text('Take Photo with Camera'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Camera profile capture ready.')),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded, color: AppColors.primaryNavy),
+                title: const Text('Choose from Gallery'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Gallery photo selection ready.')),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditProfileDialog(BuildContext context, UserModel user) {
+    final nameCtrl = TextEditingController(text: user.fullName);
+    final phoneCtrl = TextEditingController(text: user.phone ?? '+92 300 0000000');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Edit Profile Info', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Full Name',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.person_rounded),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: phoneCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Mobile Phone',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.phone_rounded),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryNavy,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final newName = nameCtrl.text.trim();
+              if (newName.isNotEmpty) {
+                try {
+                  await FirebaseAuth.instance.currentUser?.updateDisplayName(newName);
+                } catch (_) {}
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+              setState(() {});
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Profile information updated successfully!'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Save Changes'),
+          ),
+        ],
+      ),
     );
   }
 

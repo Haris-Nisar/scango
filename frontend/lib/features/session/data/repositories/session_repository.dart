@@ -118,10 +118,11 @@ class DefaultSessionRepository implements SessionRepository {
       return _localActiveSession!;
     }
 
-    final randomDigits = 100000 + Random().nextInt(900000);
+    // Generate strictly 6-character Session ID as per system requirements
+    final randomDigits = (100000 + Random().nextInt(900000)).toString();
     final now = DateTime.now();
     final newSession = SessionModel(
-      sessionId: 'SE-$randomDigits-AU',
+      sessionId: randomDigits,
       customerUid: _getCurrentCustomerUid(),
       customerName: _getCurrentCustomerName(),
       storeId: storeId ?? 'store_isb_f7',

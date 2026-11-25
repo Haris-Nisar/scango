@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/status_badge.dart';
@@ -87,26 +88,11 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
       _errorMessage = null;
     });
 
-    final otp = _otpController.text.trim();
-    if (otp.isEmpty) {
-      setState(() {
-        _errorMessage = 'Please enter customer 4-digit Cash OTP';
-      });
-      return;
-    }
-
-    if (otp.length < 4) {
-      setState(() {
-        _errorMessage = 'Cash OTP must be at least 4 digits';
-      });
-      return;
-    }
-
     final tendered = double.tryParse(_cashTenderedController.text.trim());
     if (tendered != null && tendered < widget.session.totalAmount) {
       setState(() {
         _errorMessage =
-            'Cash received (PKR $tendered) is less than total payable (PKR ${widget.session.totalAmount})';
+            'Amount received (PKR $tendered) is less than total payable (PKR ${widget.session.totalAmount})';
       });
       return;
     }
@@ -118,7 +104,7 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
     try {
       final result = await _repository.verifyCashPayment(
         sessionId: widget.session.sessionId,
-        otpCode: otp,
+        otpCode: widget.session.sessionId,
         cashReceived: tendered ?? widget.session.totalAmount,
       );
 
@@ -158,6 +144,9 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.primaryNavy,
         elevation: 0,
+        leading: CircularBackButton(
+          onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -398,24 +387,34 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Cash Tender & OTP Verification',
+            'Cash & Physical Card Payment Tender',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.primaryNavy,
             ),
           ),
-          const SizedBox(height: AppDimensions.space16),
-          // OTP input field
-          CustomTextField(
-            key: const Key('cashier_otp_input'),
-            label: 'Customer 4-Digit Cash OTP',
-            hintText: 'Enter 4-digit code (e.g. 4812)...',
-            controller: _otpController,
-            keyboardType: TextInputType.number,
-            prefixIcon: const Icon(
-              Icons.lock_clock,
-              color: AppColors.primaryNavy,
+          const SizedBox(height: AppDimensions.space12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.primaryNavy.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.primaryNavy.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: AppColors.successGreen, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Customer Session ID: ${widget.session.sessionId}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryNavy,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppDimensions.space16),

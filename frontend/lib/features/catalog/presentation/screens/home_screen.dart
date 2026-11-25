@@ -7,6 +7,8 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository.dart';
+import '../../data/services/online_cart_service.dart';
+import '../../../scanner/presentation/widgets/add_to_cart_sheet.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
@@ -457,13 +459,20 @@ class _HomeScreenViewState extends State<HomeScreenView> {
             ),
           ),
 
-          // Right Column: Sleek Smartphone Graphic
+          // Right Column: Real Smartphone Product Image
           Expanded(
             flex: 4,
             child: Container(
               height: 110,
               alignment: Alignment.centerRight,
-              child: _buildPhoneGraphic(),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset(
+                  'assets/images/discount_phone.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => _buildPhoneGraphic(),
+                ),
+              ),
             ),
           ),
         ],
@@ -642,6 +651,24 @@ class _HomeScreenViewState extends State<HomeScreenView> {
     );
   }
 
+  void _openProductDetails(BuildContext context, ProductModel product) {
+    AddToCartSheet.show(
+      context,
+      product: product,
+      onAddToCart: (prod, quantity, notes) {
+        OnlineCartService().addItem(prod, quantity: quantity);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${prod.name} (x$quantity) added to your online cart!'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: brandNavy,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildContentSliver(BuildContext context, ProductState state) {
     if (state is ProductLoadingState) {
       return const SliverToBoxAdapter(
@@ -686,8 +713,11 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                 onTap: () {
                   if (widget.onProductSelected != null) {
                     widget.onProductSelected!(product);
+                  } else {
+                    _openProductDetails(context, product);
                   }
                 },
+                onAddToCart: () => _openProductDetails(context, product),
               );
             },
             childCount: state.products.length,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../catalog/data/services/online_cart_service.dart';
 
 /// Messages and Store Alerts Destination Screen (Index 1)
 class MessagesTabScreen extends StatelessWidget {
@@ -51,7 +52,7 @@ class MessagesTabScreen extends StatelessWidget {
       body: ListView.separated(
         padding: const EdgeInsets.all(AppDimensions.paddingMedium),
         itemCount: notifications.length,
-        separatorBuilder: (_, _) => const SizedBox(height: AppDimensions.space12),
+        separatorBuilder: (context, index) => const SizedBox(height: AppDimensions.space12),
         itemBuilder: (context, index) {
           final item = notifications[index];
           final isUnread = item['unread'] as bool;
@@ -138,77 +139,224 @@ class MessagesTabScreen extends StatelessWidget {
   }
 }
 
-/// Cart Tab Destination Screen (Index 3)
+/// Cart Tab Destination Screen (Index 3) - Dedicated Online Shopping Cart
 class CartTabScreen extends StatelessWidget {
   final VoidCallback? onStartSessionTap;
+  final VoidCallback? onBrowseCatalogTap;
 
   const CartTabScreen({
     super.key,
     this.onStartSessionTap,
+    this.onBrowseCatalogTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          'Active Shopping Cart',
-          style: TextStyle(
-            color: AppColors.primaryNavy,
-            fontSize: 18.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: AppColors.cardWhite,
-        elevation: 0.5,
-        centerTitle: false,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/images/cart2.png',
-                width: 72,
-                height: 72,
-                fit: BoxFit.contain,
+    return ListenableBuilder(
+      listenable: OnlineCartService(),
+      builder: (context, _) {
+        final onlineCart = OnlineCartService();
+        final hasItems = onlineCart.items.isNotEmpty;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: const Text(
+              'Online Shopping Cart',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18.0,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: AppDimensions.space20),
-              const Text(
-                'Your Cart is Empty',
-                style: TextStyle(
-                  fontSize: 20.0,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+            ),
+            backgroundColor: const Color(0xFF1A3D63),
+            elevation: 0,
+            centerTitle: true,
+            actions: [
+              if (hasItems)
+                TextButton(
+                  onPressed: () => onlineCart.clear(),
+                  child: const Text('Clear', style: TextStyle(color: Colors.white70)),
                 ),
-              ),
-              const SizedBox(height: AppDimensions.space8),
-              const Text(
-                'Start a shopping session and scan retail barcodes to add products to your basket.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.0,
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: AppDimensions.space24),
-              PrimaryButton(
-                label: 'Start Shopping Session',
-                icon: const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  color: AppColors.textWhite,
-                  size: 20,
-                ),
-                onPressed: onStartSessionTap ?? () {},
-              ),
             ],
           ),
-        ),
-      ),
+          body: hasItems
+              ? Column(
+                  children: [
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: onlineCart.items.length,
+                        separatorBuilder: (context, index) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = onlineCart.items[index];
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade200),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    item.product.imageUrl,
+                                    width: 50,
+                                    height: 50,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      width: 50,
+                                      height: 50,
+                                      color: Colors.grey.shade100,
+                                      child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFF1A3D63)),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.product.name,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'PKR ${item.product.price.toStringAsFixed(0)} each',
+                                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.remove_circle_outline, size: 20),
+                                      onPressed: () => onlineCart.updateQuantity(item.product.id, item.quantity - 1),
+                                    ),
+                                    Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    IconButton(
+                                      icon: const Icon(Icons.add_circle_outline, size: 20, color: Color(0xFF1A3D63)),
+                                      onPressed: () => onlineCart.updateQuantity(item.product.id, item.quantity + 1),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, -3),
+                          ),
+                        ],
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Total Amount:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                Text('PKR ${onlineCart.subtotal.toStringAsFixed(0)}',
+                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1A3D63))),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF1A3D63),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Online Delivery Checkout is currently in demo mode.'),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                child: const Text('Order Online / Delivery Checkout',
+                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          'assets/images/cart2.png',
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(height: AppDimensions.space20),
+                        const Text(
+                          'Your Online Cart is Empty',
+                          style: TextStyle(
+                            fontSize: 20.0,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: AppDimensions.space8),
+                        const Text(
+                          'Browse the catalog to add items for home delivery, or start an in-store session to scan products inside Happy Mart.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: AppDimensions.space24),
+                        PrimaryButton(
+                          label: 'Start In-Store Session',
+                          icon: const Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: AppColors.textWhite,
+                            size: 20,
+                          ),
+                          onPressed: onStartSessionTap ?? () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        );
+      },
     );
   }
 }

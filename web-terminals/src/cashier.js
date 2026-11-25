@@ -11,7 +11,7 @@ const searchErrorText = document.getElementById('search-error-text');
 
 const settlementCard = document.getElementById('settlement-card');
 const sessionStatusBadge = document.getElementById('session-status-badge');
-const otpInput = document.getElementById('otp-input');
+const activeSessionPill = document.getElementById('active-session-pill');
 const cashReceivedInput = document.getElementById('cash-received-input');
 const changeDueDisplay = document.getElementById('change-due-display');
 const settleForm = document.getElementById('settle-form');
@@ -125,13 +125,14 @@ searchForm.addEventListener('submit', async (e) => {
     } else {
       sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-amber';
       settleBtn.disabled = false;
-      settleBtn.textContent = 'Verify OTP & Settle Payment';
+      settleBtn.textContent = 'Confirm Payment & Settle';
     }
 
-    // Pre-fill exact total
+    // Pre-fill exact total & display loaded session
+    if (activeSessionPill) activeSessionPill.textContent = session.session_id;
     cashReceivedInput.value = payableTotal.toFixed(2);
     updateChange();
-    otpInput.focus();
+    cashReceivedInput.focus();
 
   } catch (err) {
     searchErrorText.textContent = err.message || 'Session lookup failed';
@@ -148,14 +149,8 @@ settleForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!currentSession) return;
 
-  const otp = otpInput.value.trim();
+  const sessionId = currentSession.session_id;
   const cash = parseFloat(cashReceivedInput.value) || 0;
-
-  if (otp.length !== 4) {
-    settleErrorText.textContent = 'Please enter a valid 4-digit Cash OTP';
-    settleError.classList.remove('hidden');
-    return;
-  }
 
   if (cash < payableTotal) {
     settleErrorText.textContent = `Insufficient cash. Total payable is ${formatPkr(payableTotal)}`;
@@ -172,7 +167,7 @@ settleForm.addEventListener('submit', async (e) => {
     const res = await CashierApi.verifyPayment({
       sessionId: currentSession.session_id,
       cashReceived: cash,
-      cashOtp: otp,
+      cashOtp: sessionId,
       cashierUid: StaffAuth.currentUid,
       counterId: 'Counter #01'
     });
@@ -184,9 +179,9 @@ settleForm.addEventListener('submit', async (e) => {
     settleBtn.textContent = 'Payment Completed';
 
   } catch (err) {
-    settleErrorText.textContent = err.message || 'OTP Verification Failed';
+    settleErrorText.textContent = err.message || 'Settlement Failed';
     settleError.classList.remove('hidden');
     settleBtn.disabled = false;
-    settleBtn.innerHTML = '<span>Verify OTP & Settle Payment</span>';
+    settleBtn.innerHTML = '<span>Confirm Payment & Settle</span>';
   }
 });

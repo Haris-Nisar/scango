@@ -22,58 +22,114 @@ class CustomBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: brandNavy,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
+      decoration: const BoxDecoration(
+        color: Colors.transparent,
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          // 1. Navy Bottom Bar Base
+          Container(
+            decoration: const BoxDecoration(
+              color: brandNavy,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 10,
+                  offset: Offset(0, -3),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    // 1. Home
+                    _buildNavItem(
+                      index: 0,
+                      imageAsset: 'assets/images/menu_home.png',
+                      label: 'Home',
+                    ),
+
+                    // 2. Messages
+                    _buildNavItem(
+                      index: 1,
+                      imageAsset: 'assets/images/menu_messages.png',
+                      label: 'Messages',
+                      badgeCount: unreadMessagesCount,
+                    ),
+
+                    // 3. Center Space reserved for elevated Start Session
+                    const Expanded(
+                      child: SizedBox(),
+                    ),
+
+                    // 4. Cart
+                    _buildNavItem(
+                      index: 3,
+                      imageAsset: 'assets/images/menu_cart.png',
+                      label: 'Cart',
+                      badgeCount: cartBadgeCount,
+                    ),
+
+                    // 5. Profile
+                    _buildNavItem(
+                      index: 4,
+                      imageAsset: 'assets/images/menu_account.png',
+                      label: 'Profile',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // 2. Center Elevated Arch with Significantly Bigger Start Session Icon
+          Positioned(
+            top: -16,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onCenterActionTap,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 50,
+                    decoration: const BoxDecoration(
+                      color: brandNavy,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                    ),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Image.asset(
+                      'assets/images/menu_start_session.png',
+                      width: 44.0,
+                      height: 38.0,
+                      color: Colors.white,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(height: 1.0),
+                  const Text(
+                    'Start Session',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.0,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 5.0),
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              // 1. Home
-              _buildNavItem(
-                index: 0,
-                imageAsset: 'assets/images/menu_home.png',
-                label: 'Home',
-              ),
-
-              // 2. Messages
-              _buildNavItem(
-                index: 1,
-                imageAsset: 'assets/images/menu_messages.png',
-                label: 'Messages',
-                badgeCount: unreadMessagesCount,
-              ),
-
-              // 3. Center: Start Session
-              _buildCenterNavItem(),
-
-              // 4. Cart
-              _buildNavItem(
-                index: 3,
-                imageAsset: 'assets/images/menu_cart.png',
-                label: 'Cart',
-                badgeCount: cartBadgeCount,
-              ),
-
-              // 5. Profile
-              _buildNavItem(
-                index: 4,
-                imageAsset: 'assets/images/menu_account.png',
-                label: 'Profile',
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -140,39 +196,6 @@ class CustomBottomNavBar extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterNavItem() {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onCenterActionTap,
-        child: Container(
-          color: Colors.transparent,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/images/menu_start_session.png',
-                width: 32.0,
-                height: 28.0,
-                color: Colors.white,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(height: 2.0),
-              const Text(
-                'Start Session',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10.0,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

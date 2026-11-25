@@ -1,4 +1,4 @@
-// Scan&Go Unified Web API Client for Staff Terminals
+// Happy Mart Unified Web API Client for Staff Terminals
 export const StaffRoles = {
   CASHIER: 'CASHIER',
   GATE_GUARD: 'GATE_GUARD',

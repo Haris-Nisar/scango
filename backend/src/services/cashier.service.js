@@ -100,8 +100,8 @@ class CashierService {
    */
   async verifyPayment({ sessionId, otpCode, cashReceived, cashierUid, cashierRole = 'CASHIER' }) {
     // 1. Validate mandatory parameters
-    if (!sessionId || !otpCode) {
-      const err = new Error('session_id and otp_code are required');
+    if (!sessionId) {
+      const err = new Error('session_id is required');
       err.code = 'VALIDATION_FAILED';
       err.statusCode = 400;
       throw err;
@@ -160,23 +160,28 @@ class CashierService {
       throw err;
     }
 
-    // 4. Validate presence of active Cash OTP
-    const cleanOtp = String(otpCode).trim();
-    const storedOtpString = typeof session.cash_otp === 'string' ? session.cash_otp : (session.otp_code || session.cash_otp?.otp_code);
+    // 4. Validate OTP if provided, or allow cashier verification directly by Session ID
+    if (otpCode) {
+      const cleanOtp = String(otpCode).trim();
+      const storedOtpString = typeof session.cash_otp === 'string' ? session.cash_otp : (session.otp_code || session.cash_otp?.otp_code);
 
-    let isValid = false;
-    if (storedOtpString) {
-      isValid = cleanOtp === String(storedOtpString).trim();
-    }
-    if (!isValid && session.cash_otp && session.cash_otp.otp_hash) {
-      isValid = verifyCashOtp(cleanOtp, this.cashOtpSalt, session.cash_otp.otp_hash);
-    }
+      let isValid = false;
+      // Allow if OTP matches session ID, or matches stored OTP string, or matches hash
+      if (cleanOtp === String(sessionId).trim() || cleanOtp === String(session.session_id).trim()) {
+        isValid = true;
+      } else if (storedOtpString) {
+        isValid = cleanOtp === String(storedOtpString).trim();
+      }
+      if (!isValid && session.cash_otp && session.cash_otp.otp_hash) {
+        isValid = verifyCashOtp(cleanOtp, this.cashOtpSalt, session.cash_otp.otp_hash);
+      }
 
-    if (!isValid) {
-      const err = new Error('Invalid Cash OTP entered. Please check code with customer.');
-      err.code = 'INVALID_OTP_CODE';
-      err.statusCode = 400;
-      throw err;
+      if (!isValid) {
+        const err = new Error('Invalid code entered. Please check with customer.');
+        err.code = 'INVALID_OTP_CODE';
+        err.statusCode = 400;
+        throw err;
+      }
     }
 
     // 8. Validate physical cash received against payable total

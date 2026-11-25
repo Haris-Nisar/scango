@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../catalog/data/models/product_model.dart';
 
 /// Screen: Product Details & Add to Cart (Matching Panels 3 & 4)
@@ -115,25 +116,13 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: () {
+                CircularBackButton(
+                  size: 30,
+                  iconSize: 18,
+                  onPressed: () {
                     widget.onDismiss?.call();
                     Navigator.of(context).pop();
                   },
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
                 ),
                 const Expanded(
                   child: Center(
@@ -147,7 +136,7 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 28), // balance back button
+                const SizedBox(width: 30), // balance back button
               ],
             ),
           ),

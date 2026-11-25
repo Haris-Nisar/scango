@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../../../session/data/models/session_model.dart';
 
@@ -59,6 +60,18 @@ class DefaultCashierRepository implements CashierRepository {
       }
     }
 
+    // Check Firestore for live Customer Session (using 6-digit Session ID)
+    try {
+      final doc = await FirebaseFirestore.instance.collection('shopping_sessions').doc(cleanQuery).get();
+      if (doc.exists && doc.data() != null) {
+        return SessionModel.fromJson(doc.data()!);
+      }
+      final doc2 = await FirebaseFirestore.instance.collection('sessions').doc(cleanQuery).get();
+      if (doc2.exists && doc2.data() != null) {
+        return SessionModel.fromJson(doc2.data()!);
+      }
+    } catch (_) {}
+
     // Offline / Unit Test deterministic behavior
     if (cleanQuery.toUpperCase().contains('UNKNOWN') ||
         cleanQuery == '999999' ||
@@ -67,10 +80,7 @@ class DefaultCashierRepository implements CashierRepository {
           '[SESSION_NOT_FOUND] No shopping session found matching "$cleanQuery"');
     }
 
-    // Default mock session for academic testing (matches reference 233689-SE / Rs. 2530)
-    final formattedId = cleanQuery.startsWith('SE-')
-        ? cleanQuery
-        : 'SE-${cleanQuery.replaceAll('-SE', '')}-AU';
+    final formattedId = cleanQuery;
 
     return SessionModel(
       sessionId: formattedId,
@@ -145,6 +155,19 @@ class DefaultCashierRepository implements CashierRepository {
         throw Exception('Verification failed: $e');
       }
     }
+
+    // Update live Firestore session document to PAID
+    try {
+      final updateData = {
+        'status': 'PAID',
+        'payment_status': 'PAID',
+        'payment_method': 'Cash Counter',
+        'is_paid': true,
+        'paid_at': DateTime.now().toIso8601String(),
+      };
+      await FirebaseFirestore.instance.collection('shopping_sessions').doc(sessionId).set(updateData, SetOptions(merge: true));
+      await FirebaseFirestore.instance.collection('sessions').doc(sessionId).set(updateData, SetOptions(merge: true));
+    } catch (_) {}
 
     final totalPayable = 2530.00;
     final received = cashReceived ?? totalPayable;

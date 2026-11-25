@@ -15,7 +15,7 @@ class MockPaymentRepository implements PaymentRepository {
   MockPaymentRepository({this.mockOtp});
 
   @override
-  Future<CashOtpModel> requestCashOtp(String sessionId) async {
+  Future<CashOtpModel> requestCashOtp(String sessionId, {double? totalPayable}) async {
     requestCount++;
     return mockOtp ??
         CashOtpModel(

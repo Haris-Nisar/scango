@@ -28,6 +28,9 @@ class ProductModel extends Equatable {
     this.isActive = true,
   }) : unitPrice = unitPrice ?? price;
 
+  /// Unique identifier (alias for barcode)
+  String get id => barcode;
+
   /// Formatted price string in PKR currency (e.g. "Rs. 130")
   String get formattedPrice => 'Rs. ${price.toStringAsFixed(0)}';
 

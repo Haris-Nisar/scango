@@ -1,5 +1,5 @@
 Add-Type -AssemblyName System.Drawing
-$srcPath = 'c:\FYP\Haris_FYP\scango\assets\app-icon.jpeg'
+$srcPath = 'c:\FYP\Haris_FYP\scango\assets\app-icon2.png'
 $src = [System.Drawing.Image]::FromFile($srcPath)
 $densities = @{
     'mipmap-mdpi' = 48

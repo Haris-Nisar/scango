@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/qr_receipt_model.dart';
@@ -122,6 +123,9 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
         backgroundColor: AppColors.primaryNavy,
         elevation: 0,
         centerTitle: true,
+        leading: CircularBackButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         iconTheme: const IconThemeData(color: AppColors.textWhite),
         title: const Text(
           'Exit Gate Receipt',
