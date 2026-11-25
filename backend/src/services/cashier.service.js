@@ -161,8 +161,8 @@ class CashierService {
     }
 
     // 4. Validate OTP if provided, or allow cashier verification directly by Session ID
+    const cleanOtp = otpCode ? String(otpCode).trim() : String(sessionId).trim();
     if (otpCode) {
-      const cleanOtp = String(otpCode).trim();
       const storedOtpString = typeof session.cash_otp === 'string' ? session.cash_otp : (session.otp_code || session.cash_otp?.otp_code);
 
       let isValid = false;

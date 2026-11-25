@@ -115,9 +115,11 @@ class _HappyMartSplashScreenState extends State<HappyMartSplashScreen> {
                   ],
                 ),
                 padding: const EdgeInsets.all(16),
-                child: Image.asset(
-                  'assets/images/app-logo.png',
-                  fit: BoxFit.contain,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/app-icon-dark.jpeg',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -184,9 +186,11 @@ class WelcomeScreen extends StatelessWidget {
                   ],
                 ),
                 padding: const EdgeInsets.all(12),
-                child: Image.asset(
-                  'assets/images/app-logo.png',
-                  fit: BoxFit.contain,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/app-icon-dark.jpeg',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
