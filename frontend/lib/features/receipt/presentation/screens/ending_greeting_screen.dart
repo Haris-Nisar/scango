@@ -96,15 +96,12 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       children: [
         const Spacer(),
 
-        // Illustration: Man pushing shopping cart
-        Container(
-          width: 200,
+        // Illustration: Man pushing shopping cart (assets/images/amount_paid.png)
+        Image.asset(
+          'assets/images/amount_paid.png',
+          width: 210,
           height: 180,
-          alignment: Alignment.center,
-          child: CustomPaint(
-            size: const Size(190, 170),
-            painter: _CartCustomerIllustrationPainter(),
-          ),
+          fit: BoxFit.contain,
         ),
 
         const SizedBox(height: 28),
@@ -171,55 +168,12 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Navy Circle Badge with Graphic & Text
-          Container(
-            width: 140,
-            height: 140,
-            decoration: const BoxDecoration(
-              color: brandNavy,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x331A3D63),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'PACKING\nIN PROGRESS',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                const Text(
-                  'ORDER 12:05 PM',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 22),
-                    SizedBox(width: 6),
-                    Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 22),
-                  ],
-                ),
-              ],
-            ),
+          // Navy Circle Badge Illustration (assets/images/packing_in_progress.png)
+          Image.asset(
+            'assets/images/packing_in_progress.png',
+            width: 170,
+            height: 170,
+            fit: BoxFit.contain,
           ),
 
           const SizedBox(height: 36),
@@ -252,15 +206,12 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Happy Customer Thank You Illustration
-          Container(
-            width: 170,
-            height: 170,
-            alignment: Alignment.center,
-            child: CustomPaint(
-              size: const Size(160, 160),
-              painter: _ThankYouIllustrationPainter(),
-            ),
+          // Happy Customer Thank You Illustration (assets/images/thank_you.png)
+          Image.asset(
+            'assets/images/thank_you.png',
+            width: 180,
+            height: 180,
+            fit: BoxFit.contain,
           ),
 
           const SizedBox(height: 36),
@@ -287,197 +238,4 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       ),
     );
   }
-}
-
-/// Custom Vector Painter for Image 1 Panel 4 (Man with Cart)
-class _CartCustomerIllustrationPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paintNavy = Paint()
-      ..color = const Color(0xFF1A3D63)
-      ..style = PaintingStyle.fill;
-
-    final paintStroke = Paint()
-      ..color = const Color(0xFF1A3D63)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-
-    final paintGrocery = Paint()
-      ..color = const Color(0xFFE57373)
-      ..style = PaintingStyle.fill;
-
-    final paintGrocery2 = Paint()
-      ..color = const Color(0xFF81C784)
-      ..style = PaintingStyle.fill;
-
-    final paintGrocery3 = Paint()
-      ..color = const Color(0xFFFFB74D)
-      ..style = PaintingStyle.fill;
-
-    // Draw Shopping Cart on Left
-    final cartPath = Path()
-      ..moveTo(size.width * 0.15, size.height * 0.45)
-      ..lineTo(size.width * 0.48, size.height * 0.45)
-      ..lineTo(size.width * 0.42, size.height * 0.75)
-      ..lineTo(size.width * 0.20, size.height * 0.75)
-      ..close();
-    canvas.drawPath(cartPath, paintStroke);
-
-    // Cart grid lines
-    canvas.drawLine(
-      Offset(size.width * 0.25, size.height * 0.45),
-      Offset(size.width * 0.27, size.height * 0.75),
-      paintStroke,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.35, size.height * 0.45),
-      Offset(size.width * 0.35, size.height * 0.75),
-      paintStroke,
-    );
-
-    // Cart Wheels
-    canvas.drawCircle(Offset(size.width * 0.24, size.height * 0.85), 8, paintNavy);
-    canvas.drawCircle(Offset(size.width * 0.40, size.height * 0.85), 8, paintNavy);
-
-    // Groceries inside cart
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.18, size.height * 0.32, 18, 22),
-        const Radius.circular(4),
-      ),
-      paintGrocery,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.26, size.height * 0.26, 20, 28),
-        const Radius.circular(4),
-      ),
-      paintGrocery2,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.34, size.height * 0.34, 18, 20),
-        const Radius.circular(4),
-      ),
-      paintGrocery3,
-    );
-
-    // Customer Figure on Right
-    // Head
-    canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.22), 16, paintNavy);
-
-    // Body
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.64, size.height * 0.36, 26, 42),
-        const Radius.circular(8),
-      ),
-      paintNavy,
-    );
-
-    // Arms pushing cart
-    canvas.drawLine(
-      Offset(size.width * 0.66, size.height * 0.42),
-      Offset(size.width * 0.50, size.height * 0.48),
-      paintStroke,
-    );
-
-    // Legs walking
-    canvas.drawLine(
-      Offset(size.width * 0.68, size.height * 0.78),
-      Offset(size.width * 0.62, size.height * 0.94),
-      paintStroke,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.74, size.height * 0.78),
-      Offset(size.width * 0.82, size.height * 0.94),
-      paintStroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Custom Vector Painter for Image 2 Panel 2 (Thank You Character)
-class _ThankYouIllustrationPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paintNavy = Paint()
-      ..color = const Color(0xFF1A3D63)
-      ..style = PaintingStyle.fill;
-
-    final paintSpeech = Paint()
-      ..color = const Color(0xFF1A3D63)
-      ..style = PaintingStyle.fill;
-
-    // Speech Bubble on top right
-    final bubbleRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.52, size.height * 0.08, 68, 38),
-      const Radius.circular(12),
-    );
-    canvas.drawRRect(bubbleRect, paintSpeech);
-
-    // Speech bubble tail
-    final tailPath = Path()
-      ..moveTo(size.width * 0.62, size.height * 0.30)
-      ..lineTo(size.width * 0.56, size.height * 0.38)
-      ..lineTo(size.width * 0.68, size.height * 0.30)
-      ..close();
-    canvas.drawPath(tailPath, paintSpeech);
-
-    // "THANK YOU!" text in bubble
-    const textSpan = TextSpan(
-      text: 'THANK\nYOU!',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 10,
-        fontWeight: FontWeight.w900,
-        height: 1.1,
-      ),
-    );
-    final textPainter = TextPainter(
-      text: textSpan,
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout(maxWidth: 68);
-    textPainter.paint(canvas, Offset(size.width * 0.52 + (68 - textPainter.width) / 2, size.height * 0.12));
-
-    // Person Head
-    canvas.drawCircle(Offset(size.width * 0.42, size.height * 0.42), 22, paintNavy);
-
-    // Body with hand on chest
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width * 0.28, size.height * 0.64, 46, 50),
-        const Radius.circular(14),
-      ),
-      paintNavy,
-    );
-
-    // Raised arm waving/celebrating
-    final armPath = Path()
-      ..moveTo(size.width * 0.58, size.height * 0.70)
-      ..lineTo(size.width * 0.72, size.height * 0.52)
-      ..lineTo(size.width * 0.76, size.height * 0.56)
-      ..lineTo(size.width * 0.64, size.height * 0.78)
-      ..close();
-    canvas.drawPath(armPath, paintNavy);
-    canvas.drawCircle(Offset(size.width * 0.74, size.height * 0.50), 6, paintNavy);
-
-    // Celebration star bursts
-    final paintStar = Paint()
-      ..color = const Color(0xFF1A3D63)
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    canvas.drawLine(Offset(size.width * 0.20, size.height * 0.38), Offset(size.width * 0.24, size.height * 0.34), paintStar);
-    canvas.drawLine(Offset(size.width * 0.22, size.height * 0.48), Offset(size.width * 0.16, size.height * 0.50), paintStar);
-    canvas.drawLine(Offset(size.width * 0.28, size.height * 0.30), Offset(size.width * 0.26, size.height * 0.24), paintStar);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

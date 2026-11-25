@@ -107,18 +107,11 @@ class CartReviewScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: brandNavy.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.shopping_cart_outlined,
-                size: 52,
-                color: brandNavy,
-              ),
+            Image.asset(
+              'assets/images/cart2.png',
+              width: 72,
+              height: 72,
+              fit: BoxFit.contain,
             ),
             const SizedBox(height: 20),
             const Text(

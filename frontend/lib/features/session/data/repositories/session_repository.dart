@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../../../catalog/data/repositories/product_repository.dart';
 import '../models/session_model.dart';
 
@@ -42,6 +43,29 @@ class DefaultSessionRepository implements SessionRepository {
 
   // In-memory local session state for headless test / offline fallback execution
   SessionModel? _localActiveSession;
+
+  String _getCurrentCustomerUid() {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) return uid;
+    } catch (_) {}
+    return 'cust_mobile_user_01';
+  }
+
+  String _getCurrentCustomerName() {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+          return user.displayName!.trim();
+        }
+        if (user.email != null && user.email!.trim().isNotEmpty) {
+          return user.email!.split('@')[0];
+        }
+      }
+    } catch (_) {}
+    return 'Valued Customer';
+  }
 
   DefaultSessionRepository({
     this.dio,
@@ -98,8 +122,8 @@ class DefaultSessionRepository implements SessionRepository {
     final now = DateTime.now();
     final newSession = SessionModel(
       sessionId: 'SE-$randomDigits-AU',
-      customerUid: 'cust_mobile_user_01',
-      customerName: 'Muhammad Salman',
+      customerUid: _getCurrentCustomerUid(),
+      customerName: _getCurrentCustomerName(),
       storeId: storeId ?? 'store_isb_f7',
       status: 'ACTIVE',
       subtotal: 0.0,
@@ -175,8 +199,8 @@ class DefaultSessionRepository implements SessionRepository {
     final now = DateTime.now();
     final cancelled = (_localActiveSession ?? SessionModel(
       sessionId: sessionId,
-      customerUid: 'cust_mobile_user_01',
-      customerName: 'Muhammad Salman',
+      customerUid: _getCurrentCustomerUid(),
+      customerName: _getCurrentCustomerName(),
     )).copyWith(
       status: 'CANCELLED',
       cancelReason: reason ?? 'USER_CANCELLED',
@@ -228,8 +252,8 @@ class DefaultSessionRepository implements SessionRepository {
           final updatedSession = (_localActiveSession ??
                   SessionModel(
                     sessionId: sessionId,
-                    customerUid: 'cust_mobile_user_01',
-                    customerName: 'Muhammad Salman',
+                    customerUid: _getCurrentCustomerUid(),
+                    customerName: _getCurrentCustomerName(),
                   ))
               .copyWith(
             subtotal: (data['subtotal'] as num?)?.toDouble() ?? 0.0,
@@ -250,8 +274,8 @@ class DefaultSessionRepository implements SessionRepository {
     final currentSession = _localActiveSession ??
         SessionModel(
           sessionId: sessionId,
-          customerUid: 'cust_mobile_user_01',
-          customerName: 'Muhammad Salman',
+          customerUid: _getCurrentCustomerUid(),
+          customerName: _getCurrentCustomerName(),
           startTime: DateTime.now(),
           createdAt: DateTime.now(),
         );
@@ -343,8 +367,8 @@ class DefaultSessionRepository implements SessionRepository {
           final updatedSession = (_localActiveSession ??
                   SessionModel(
                     sessionId: sessionId,
-                    customerUid: 'cust_mobile_user_01',
-                    customerName: 'Muhammad Salman',
+                    customerUid: _getCurrentCustomerUid(),
+                    customerName: _getCurrentCustomerName(),
                   ))
               .copyWith(
             subtotal: (data['subtotal'] as num?)?.toDouble() ?? 0.0,
@@ -365,8 +389,8 @@ class DefaultSessionRepository implements SessionRepository {
     final currentSession = _localActiveSession ??
         SessionModel(
           sessionId: sessionId,
-          customerUid: 'cust_mobile_user_01',
-          customerName: 'Muhammad Salman',
+          customerUid: _getCurrentCustomerUid(),
+          customerName: _getCurrentCustomerName(),
         );
 
     final cleanBarcode = barcode.trim();
@@ -433,8 +457,8 @@ class DefaultSessionRepository implements SessionRepository {
           final updatedSession = (_localActiveSession ??
                   SessionModel(
                     sessionId: sessionId,
-                    customerUid: 'cust_mobile_user_01',
-                    customerName: 'Muhammad Salman',
+                    customerUid: _getCurrentCustomerUid(),
+                    customerName: _getCurrentCustomerName(),
                   ))
               .copyWith(
             subtotal: 0.0,
@@ -453,8 +477,8 @@ class DefaultSessionRepository implements SessionRepository {
     final currentSession = _localActiveSession ??
         SessionModel(
           sessionId: sessionId,
-          customerUid: 'cust_mobile_user_01',
-          customerName: 'Muhammad Salman',
+          customerUid: _getCurrentCustomerUid(),
+          customerName: _getCurrentCustomerName(),
           startTime: DateTime.now(),
           createdAt: DateTime.now(),
         );
@@ -501,8 +525,8 @@ class DefaultSessionRepository implements SessionRepository {
     final currentSession = _localActiveSession ??
         SessionModel(
           sessionId: sessionId,
-          customerUid: 'cust_mobile_user_01',
-          customerName: 'Muhammad Salman',
+          customerUid: _getCurrentCustomerUid(),
+          customerName: _getCurrentCustomerName(),
           startTime: DateTime.now(),
           createdAt: DateTime.now(),
         );
@@ -548,8 +572,8 @@ class DefaultSessionRepository implements SessionRepository {
     final current = _localActiveSession ??
         SessionModel(
           sessionId: sessionId,
-          customerUid: 'cust_mobile_user_01',
-          customerName: 'Muhammad Salman',
+          customerUid: _getCurrentCustomerUid(),
+          customerName: _getCurrentCustomerName(),
           startTime: DateTime.now(),
           createdAt: DateTime.now(),
         );

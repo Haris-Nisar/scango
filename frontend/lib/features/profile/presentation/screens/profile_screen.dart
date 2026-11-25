@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -7,6 +8,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../../auth/data/models/user_model.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../data/models/payment_method_model.dart';
 import '../../data/models/receipt_model.dart';
 import '../widgets/receipt_detail_dialog.dart';
@@ -34,7 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   static final List<ReceiptModel> defaultReceipts = [
     ReceiptModel(
       sessionId: 'SE-233689-AU',
-      storeName: 'Scan&Go - Sector F-7, Islamabad',
+      storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 4,
       subtotal: 2076.0,
       gst: 374.0,
@@ -50,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     ),
     ReceiptModel(
       sessionId: 'SE-198421-AU',
-      storeName: 'Scan&Go - Sector F-7, Islamabad',
+      storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 2,
       subtotal: 356.0,
       gst: 64.0,
@@ -64,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     ),
     ReceiptModel(
       sessionId: 'SE-142890-AU',
-      storeName: 'Scan&Go - Blue Area, Islamabad',
+      storeName: 'Happy Mart - Mian Channu, Pakistan',
       itemsCount: 5,
       subtotal: 3297.0,
       gst: 593.0,
@@ -126,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
         ),
         title: const Text('Confirm Logout'),
-        content: const Text('Are you sure you want to log out of your Scan&Go account?'),
+        content: const Text('Are you sure you want to log out of your Happy Mart account?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -143,6 +145,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 widget.onLogout!();
               } else {
                 context.read<AuthBloc>().add(const AuthLogoutRequested());
+                try {
+                  FirebaseAuth.instance.signOut();
+                } catch (_) {}
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Logged out successfully.'),
@@ -160,64 +165,90 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final user = widget.user ??
-        const UserModel(
-          uid: 'usr_salman_101',
-          fullName: 'Salman Ahmed',
-          email: 'salman.ahmed@scango.pk',
-          phone: '+92 301 7654321',
-          role: 'CUSTOMER',
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, authState) {
+        UserModel user;
+        if (widget.user != null) {
+          user = widget.user!;
+        } else if (authState is AuthAuthenticated) {
+          user = authState.user;
+        } else {
+          final fbUser = FirebaseAuth.instance.currentUser;
+          if (fbUser != null) {
+            final name = (fbUser.displayName != null && fbUser.displayName!.trim().isNotEmpty)
+                ? fbUser.displayName!.trim()
+                : (fbUser.email != null && fbUser.email!.trim().isNotEmpty
+                    ? fbUser.email!.split('@')[0]
+                    : 'Customer');
+            user = UserModel(
+              uid: fbUser.uid,
+              fullName: name,
+              email: fbUser.email ?? 'customer@happymart.pk',
+              phone: fbUser.phoneNumber ?? '+92 300 0000000',
+              role: 'CUSTOMER',
+            );
+          } else {
+            user = const UserModel(
+              uid: 'guest',
+              fullName: 'Guest User',
+              email: 'guest@happymart.pk',
+              phone: 'Not provided',
+              role: 'GUEST',
+            );
+          }
+        }
+
+        final receipts = widget.customReceipts ?? defaultReceipts;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: const Text(
+              'My Account & History',
+              style: TextStyle(
+                color: AppColors.primaryNavy,
+                fontSize: 18.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            backgroundColor: AppColors.cardWhite,
+            elevation: 0.5,
+            centerTitle: false,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.logout_rounded, color: AppColors.alertRed),
+                tooltip: 'Log Out',
+                onPressed: () => _showLogoutDialog(context),
+              ),
+            ],
+            bottom: TabBar(
+              controller: _tabController,
+              labelColor: AppColors.primaryNavy,
+              unselectedLabelColor: AppColors.textMuted,
+              indicatorColor: AppColors.primaryNavy,
+              indicatorWeight: 3.0,
+              tabs: const [
+                Tab(text: 'Profile'),
+                Tab(text: 'Receipts'),
+                Tab(text: 'Payment'),
+              ],
+            ),
+          ),
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              // Tab 1: Profile Details & Settings
+              _buildProfileTab(context, user),
+
+              // Tab 2: Receipts / Purchase History
+              _buildReceiptsTab(context, receipts),
+
+              // Tab 3: Saved Payment Methods
+              _buildPaymentMethodsTab(context),
+            ],
+          ),
         );
-
-    final receipts = widget.customReceipts ?? defaultReceipts;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          'My Account & History',
-          style: TextStyle(
-            color: AppColors.primaryNavy,
-            fontSize: 18.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: AppColors.cardWhite,
-        elevation: 0.5,
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout_rounded, color: AppColors.alertRed),
-            tooltip: 'Log Out',
-            onPressed: () => _showLogoutDialog(context),
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primaryNavy,
-          unselectedLabelColor: AppColors.textMuted,
-          indicatorColor: AppColors.primaryNavy,
-          indicatorWeight: 3.0,
-          tabs: const [
-            Tab(text: 'Profile'),
-            Tab(text: 'Receipts'),
-            Tab(text: 'Payment'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // Tab 1: Profile Details & Settings
-          _buildProfileTab(context, user),
-
-          // Tab 2: Receipts / Purchase History
-          _buildReceiptsTab(context, receipts),
-
-          // Tab 3: Saved Payment Methods
-          _buildPaymentMethodsTab(context),
-        ],
-      ),
+      },
     );
   }
 
@@ -299,7 +330,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 const Divider(height: 24, thickness: 1, color: AppColors.borderLight),
                 _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', user.phone ?? '+92 300 0000000'),
                 const SizedBox(height: 8),
-                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Scan&Go - Sector F-7, Islamabad'),
+                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Happy Mart - Mian Channu, Pakistan'),
               ],
             ),
           ),

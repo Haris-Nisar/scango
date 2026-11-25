@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/qr_receipt_model.dart';
 import '../../../session/data/models/session_model.dart';
 
@@ -177,9 +178,24 @@ class DefaultReceiptRepository implements ReceiptRepository {
       paidAt: paidAt,
       issuedAt: paidAt,
       isRedeemed: receiptMap['is_redeemed'] as bool? ?? data['status'] == 'EXIT_CLEARED',
-      customerName: (data['customer_name'] as String?) ?? 'Muhammad Salman',
+      customerName: (data['customer_name'] as String?) ?? _getCurrentCustomerName(),
       items: items,
     );
+  }
+
+  String _getCurrentCustomerName() {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        if (user.displayName != null && user.displayName!.trim().isNotEmpty) {
+          return user.displayName!.trim();
+        }
+        if (user.email != null && user.email!.trim().isNotEmpty) {
+          return user.email!.split('@')[0];
+        }
+      }
+    } catch (_) {}
+    return 'Valued Customer';
   }
 
   QrReceiptModel _generateMockReceipt(String sessionId) {
@@ -221,7 +237,7 @@ class DefaultReceiptRepository implements ReceiptRepository {
       paidAt: now,
       issuedAt: now,
       isRedeemed: false,
-      customerName: 'Muhammad Salman',
+      customerName: _getCurrentCustomerName(),
       items: items,
     );
   }

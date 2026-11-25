@@ -36,7 +36,7 @@ class QrReceiptModel extends Equatable {
     this.isRedeemed = false,
     this.clearedAt,
     this.guardUid,
-    this.customerName = 'Muhammad Salman',
+    this.customerName = 'Valued Customer',
     this.items = const [],
   });
 
@@ -76,7 +76,7 @@ class QrReceiptModel extends Equatable {
       isRedeemed: receiptMap['is_redeemed'] as bool? ?? json['is_redeemed'] as bool? ?? false,
       clearedAt: rawClearedAt != null ? DateTime.tryParse(rawClearedAt) : null,
       guardUid: receiptMap['guard_uid'] as String? ?? json['guard_uid'] as String?,
-      customerName: json['customer_name'] as String? ?? 'Muhammad Salman',
+      customerName: json['customer_name'] as String? ?? 'Valued Customer',
       items: parsedItems,
     );
   }

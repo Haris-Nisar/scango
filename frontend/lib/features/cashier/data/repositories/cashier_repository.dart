@@ -74,8 +74,8 @@ class DefaultCashierRepository implements CashierRepository {
 
     return SessionModel(
       sessionId: formattedId,
-      customerUid: 'cust_salman_101',
-      customerName: 'Muhammad Salman',
+      customerUid: 'cust_101',
+      customerName: 'Valued Customer',
       status: 'PENDING_PAYMENT',
       subtotal: 2144.07,
       taxAmount: 385.93,

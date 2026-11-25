@@ -1,6 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository.dart';
@@ -265,35 +268,55 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                     onPressed: widget.onNotificationTap ?? () {},
                   ),
                   const SizedBox(width: 2),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, authState) {
+                      String label = 'Login';
+                      if (authState is AuthAuthenticated) {
+                        label = authState.user.fullName.split(' ').first;
+                      } else {
+                        final fb = FirebaseAuth.instance.currentUser;
+                        if (fb != null) {
+                          if (fb.displayName != null && fb.displayName!.isNotEmpty) {
+                            label = fb.displayName!.split(' ').first;
+                          } else if (fb.email != null && fb.email!.isNotEmpty) {
+                            label = fb.email!.split('@').first;
+                          }
+                        }
+                      }
+
+                      return GestureDetector(
+                        onTap: () {
+                          if (label == 'Login') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.1),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              color: brandNavy,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       );
                     },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Text(
-                        'Login',
-                        style: TextStyle(
-                          color: brandNavy,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),

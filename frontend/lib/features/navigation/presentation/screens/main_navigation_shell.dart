@@ -183,50 +183,12 @@ class _SessionStartModalSheet extends StatelessWidget {
         children: [
           const SizedBox(height: 12),
 
-          // Center Graphic: Big Navy Icon of Hand Holding Phone
-          Container(
+          // Center Graphic: start_session_icon2.png
+          Image.asset(
+            'assets/images/start_session_icon2.png',
             width: 100,
             height: 90,
-            alignment: Alignment.center,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  Icons.phone_iphone_rounded,
-                  size: 72,
-                  color: brandNavy,
-                ),
-                Positioned(
-                  left: 14,
-                  bottom: 12,
-                  child: Icon(
-                    Icons.pan_tool_rounded,
-                    size: 38,
-                    color: brandNavy.withValues(alpha: 0.9),
-                  ),
-                ),
-                Positioned(
-                  right: 22,
-                  top: 26,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: brandNavy, width: 1.5),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.qr_code_rounded,
-                        size: 11,
-                        color: brandNavy,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            fit: BoxFit.contain,
           ),
           const SizedBox(height: 28),
 

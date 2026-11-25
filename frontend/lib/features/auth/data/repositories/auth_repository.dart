@@ -197,8 +197,8 @@ class DefaultAuthRepository implements AuthRepository {
 
     const fallbackUser = UserModel(
       uid: 'google_usr_10928374',
-      fullName: 'Salman Ahmad (Google)',
-      email: 'salman.google@gmail.com',
+      fullName: 'Happy Mart User',
+      email: 'user.google@gmail.com',
       role: 'CUSTOMER',
     );
     _currentUser = fallbackUser;

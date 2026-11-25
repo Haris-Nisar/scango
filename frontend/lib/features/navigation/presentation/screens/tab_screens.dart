@@ -170,18 +170,11 @@ class CartTabScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryNavy.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.shopping_cart_outlined,
-                  size: 52,
-                  color: AppColors.primaryNavy,
-                ),
+              Image.asset(
+                'assets/images/cart2.png',
+                width: 72,
+                height: 72,
+                fit: BoxFit.contain,
               ),
               const SizedBox(height: AppDimensions.space20),
               const Text(

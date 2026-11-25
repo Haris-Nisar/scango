@@ -42,14 +42,14 @@ class CustomBottomNavBar extends StatelessWidget {
               // 1. Home
               _buildNavItem(
                 index: 0,
-                icon: Icons.home_rounded,
+                imageAsset: 'assets/images/menu_home.png',
                 label: 'Home',
               ),
 
               // 2. Messages
               _buildNavItem(
                 index: 1,
-                icon: Icons.chat_bubble_rounded,
+                imageAsset: 'assets/images/menu_messages.png',
                 label: 'Messages',
                 badgeCount: unreadMessagesCount,
               ),
@@ -60,7 +60,7 @@ class CustomBottomNavBar extends StatelessWidget {
               // 4. Cart
               _buildNavItem(
                 index: 3,
-                icon: Icons.shopping_cart_rounded,
+                imageAsset: 'assets/images/menu_cart.png',
                 label: 'Cart',
                 badgeCount: cartBadgeCount,
               ),
@@ -68,7 +68,7 @@ class CustomBottomNavBar extends StatelessWidget {
               // 5. Profile
               _buildNavItem(
                 index: 4,
-                icon: Icons.person_rounded,
+                imageAsset: 'assets/images/menu_account.png',
                 label: 'Profile',
               ),
             ],
@@ -80,7 +80,7 @@ class CustomBottomNavBar extends StatelessWidget {
 
   Widget _buildNavItem({
     required int index,
-    required IconData icon,
+    required String imageAsset,
     required String label,
     int badgeCount = 0,
   }) {
@@ -96,10 +96,12 @@ class CustomBottomNavBar extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(
-                  icon,
+                Image.asset(
+                  imageAsset,
                   color: color,
-                  size: 22.0,
+                  width: 22.0,
+                  height: 22.0,
+                  fit: BoxFit.contain,
                 ),
                 if (badgeCount > 0)
                   Positioned(
@@ -152,32 +154,12 @@ class CustomBottomNavBar extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 38,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.smartphone_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    Positioned(
-                      right: 4,
-                      bottom: 4,
-                      child: Icon(
-                        Icons.qr_code_2_rounded,
-                        color: Colors.white,
-                        size: 11,
-                      ),
-                    ),
-                  ],
-                ),
+              Image.asset(
+                'assets/images/menu_start_session.png',
+                width: 32.0,
+                height: 28.0,
+                color: Colors.white,
+                fit: BoxFit.contain,
               ),
               const SizedBox(height: 2.0),
               const Text(

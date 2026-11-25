@@ -37,7 +37,7 @@ class DefaultGuardRepository implements GuardRepository {
   final List<GuardFeedSession> _mockSessions = [
     GuardFeedSession(
       sessionId: 'SE-233689-AU',
-      customerName: 'Muhammad Salman',
+      customerName: 'Valued Customer',
       status: 'PAID',
       paymentMethod: 'JAZZCASH',
       itemCount: 3,
@@ -219,7 +219,7 @@ class DefaultGuardRepository implements GuardRepository {
       'status': 'PAID',
       'session_id': 'SE-233689-AU',
       'receipt_no': '233689-SE',
-      'customer_name': 'Muhammad Salman',
+      'customer_name': 'Valued Customer',
       'total_amount': 2530.00,
       'payment_method': 'JAZZCASH',
       'item_count': 3,

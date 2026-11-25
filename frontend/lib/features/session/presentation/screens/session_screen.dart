@@ -237,10 +237,11 @@ class SessionScreen extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
-                              Icons.shopping_cart_rounded,
-                              size: 56,
-                              color: brandNavy,
+                            Image.asset(
+                              'assets/images/cart2.png',
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.contain,
                             ),
                             const SizedBox(height: 14),
                             Text(
