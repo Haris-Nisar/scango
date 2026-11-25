@@ -124,7 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Join Scan&Go',
+                    'Join Happy Mart',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,

@@ -33,7 +33,7 @@ class ScanGoApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'Scan&Go',
+        title: 'Happy Mart',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         home: BlocBuilder<AuthBloc, AuthState>(
@@ -87,31 +87,28 @@ class WelcomeScreen extends StatelessWidget {
               const Spacer(),
               // Store Logo Container
               Container(
-                width: 100,
-                height: 100,
+                width: 110,
+                height: 110,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
+                      color: Colors.black.withValues(alpha: 0.15),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/images/app-icon.png',
-                    width: 100,
-                    height: 100,
-                    fit: BoxFit.cover,
-                  ),
+                padding: const EdgeInsets.all(12),
+                child: Image.asset(
+                  'assets/images/app-logo.png',
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 24),
               const Text(
-                'SCAN&GO',
+                'HAPPY MART',
                 style: TextStyle(
                   color: AppColors.textWhite,
                   fontSize: 28,
@@ -121,7 +118,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Scan&Go Retail Automation',
+                'Happy Mart Smart Retail & Self-Checkout',
                 style: TextStyle(
                   color: AppColors.textWhite.withValues(alpha: 0.8),
                   fontSize: 16,

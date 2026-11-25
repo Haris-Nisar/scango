@@ -434,7 +434,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'Scan&Go - Sector F-7',
+                    'Happy Mart - Sector F-7',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,

@@ -290,7 +290,7 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SCAN&GO',
+                  'HAPPY MART',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,

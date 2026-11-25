@@ -256,7 +256,7 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                 const Row(
                   children: [
                     Text(
-                      'Scan&Go',
+                      'Happy Mart',
                       style: TextStyle(
                         fontSize: 16.0,
                         fontWeight: FontWeight.bold,

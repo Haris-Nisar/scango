@@ -95,8 +95,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     // App Logo Icon
                     Center(
                       child: Container(
-                        width: 76,
-                        height: 76,
+                        width: 90,
+                        height: 90,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -108,13 +108,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ],
                         ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/app-icon.png',
-                            width: 76,
-                            height: 76,
-                            fit: BoxFit.cover,
-                          ),
+                        padding: const EdgeInsets.all(12),
+                        child: Image.asset(
+                          'assets/images/app-logo.png',
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ),
@@ -132,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: AppDimensions.space8),
                     const Text(
-                      'Sign in to your Scan&Go account to start self-checkout',
+                      'Sign in to your Happy Mart account to start self-checkout',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
