@@ -1,4 +1,28 @@
-import { GuardApi, CashierApi, StaffAuth } from './api.js';
+import { GuardApi, CashierApi, StaffAuth, StaffRoles } from './api.js';
+
+// Auth State Check
+const guardUser = StaffAuth.getUser();
+if (!guardUser || (guardUser.role !== 'GATE_GUARD' && guardUser.role !== 'ADMIN' && guardUser.role !== 'STORE_MANAGER')) {
+  StaffAuth.setCredentials({
+    role: StaffRoles.GATE_GUARD,
+    uid: 'staff_guard_01',
+    email: 'guard@happymart.pk',
+    name: 'Turnstile Guard Officer'
+  });
+}
+
+const guardUserName = document.getElementById('guard-user-name');
+if (guardUserName && guardUser) {
+  guardUserName.textContent = guardUser.name || guardUser.email;
+}
+
+const guardLogoutBtn = document.getElementById('guard-logout-btn');
+if (guardLogoutBtn) {
+  guardLogoutBtn.addEventListener('click', () => {
+    StaffAuth.clearCredentials();
+    window.location.href = '/index.html';
+  });
+}
 
 let activeSession = null;
 let html5QrCode = null;

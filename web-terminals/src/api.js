@@ -6,25 +6,91 @@ export const StaffRoles = {
   ADMIN: 'ADMIN'
 };
 
-// Default development staff tokens matching seedStaff.js
+// Staff Session & Auth Token Management
 export const StaffAuth = {
-  currentRole: localStorage.getItem('scango_staff_role') || StaffRoles.STORE_MANAGER,
-  currentUid: localStorage.getItem('scango_staff_uid') || 'staff_manager_01',
+  currentRole: localStorage.getItem('scango_staff_role') || null,
+  currentUid: localStorage.getItem('scango_staff_uid') || null,
+  currentEmail: localStorage.getItem('scango_staff_email') || null,
+  currentName: localStorage.getItem('scango_staff_name') || null,
+  token: localStorage.getItem('scango_staff_token') || null,
 
-  setCredentials(role, uid) {
+  setCredentials({ role, uid, email, name, token }) {
     this.currentRole = role;
     this.currentUid = uid;
+    this.currentEmail = email;
+    this.currentName = name;
+    this.token = token || `staff_${role.toLowerCase()}_${uid}`;
+
     localStorage.setItem('scango_staff_role', role);
     localStorage.setItem('scango_staff_uid', uid);
+    if (email) localStorage.setItem('scango_staff_email', email);
+    if (name) localStorage.setItem('scango_staff_name', name);
+    localStorage.setItem('scango_staff_token', this.token);
+  },
+
+  clearCredentials() {
+    this.currentRole = null;
+    this.currentUid = null;
+    this.currentEmail = null;
+    this.currentName = null;
+    this.token = null;
+
+    localStorage.removeItem('scango_staff_role');
+    localStorage.removeItem('scango_staff_uid');
+    localStorage.removeItem('scango_staff_email');
+    localStorage.removeItem('scango_staff_name');
+    localStorage.removeItem('scango_staff_token');
+  },
+
+  isAuthenticated() {
+    return Boolean(localStorage.getItem('scango_staff_role') && (localStorage.getItem('scango_staff_token') || localStorage.getItem('scango_staff_uid')));
+  },
+
+  getUser() {
+    if (!this.isAuthenticated()) return null;
+    return {
+      role: localStorage.getItem('scango_staff_role'),
+      uid: localStorage.getItem('scango_staff_uid'),
+      email: localStorage.getItem('scango_staff_email'),
+      name: localStorage.getItem('scango_staff_name') || 'Staff User'
+    };
   },
 
   getHeaders() {
+    const bearer = this.token || localStorage.getItem('scango_staff_token') || this.currentUid || 'staff_admin_01';
+    const role = this.currentRole || localStorage.getItem('scango_staff_role') || 'ADMIN';
+    const uid = this.currentUid || localStorage.getItem('scango_staff_uid') || 'staff_admin_01';
+
     return {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${this.currentUid}`,
-      'x-mock-role': this.currentRole,
-      'x-mock-uid': this.currentUid
+      'Authorization': `Bearer ${bearer}`,
+      'x-mock-role': role,
+      'x-mock-uid': uid
     };
+  }
+};
+
+// Staff & Admin Auth Calls
+export const AuthApi = {
+  async login(email, password, role = null) {
+    const res = await apiRequest('/auth/login', 'POST', { email, password, role });
+    if (res && res.data) {
+      const { token, user } = res.data;
+      StaffAuth.setCredentials({
+        role: user.role,
+        uid: user.uid,
+        email: user.email,
+        name: user.name,
+        token: token
+      });
+      return res.data;
+    }
+    throw new Error('Authentication response invalid');
+  },
+
+  logout() {
+    StaffAuth.clearCredentials();
+    window.location.href = '/index.html';
   }
 };
 
@@ -150,8 +216,38 @@ export const ManagerApi = {
   },
 
   async resolveAlert(alertId, resolutionNotes) {
-    return apiRequest(`/manager/security-alerts/${alertId}/resolve`, 'POST', {
-      notes: resolutionNotes
+    return apiRequest(`/manager/security-alerts/${alertId}/resolve`, 'PATCH', {
+      resolution_notes: resolutionNotes
+    });
+  },
+
+  // Staff & Access Credentials Management (Admin Full Access)
+  async getStaff() {
+    return apiRequest('/manager/staff');
+  },
+
+  async createStaff({ name, email, password, role }) {
+    return apiRequest('/manager/staff', 'POST', { name, email, password, role });
+  },
+
+  async toggleStaffStatus(staffId) {
+    return apiRequest(`/manager/staff/${staffId}/toggle`, 'PATCH');
+  },
+
+  async deleteStaff(staffId) {
+    return apiRequest(`/manager/staff/${staffId}`, 'DELETE');
+  },
+
+  // Hardware Gate Screens & Turnstiles Control
+  async getStations() {
+    return apiRequest('/manager/stations');
+  },
+
+  async toggleStation(stationId, enabled, isLocked) {
+    return apiRequest('/manager/stations/toggle', 'POST', {
+      station_id: stationId,
+      enabled,
+      is_locked: isLocked
     });
   }
 };

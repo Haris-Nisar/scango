@@ -14,7 +14,7 @@ const { requireRole } = require('../middlewares/role.middleware');
 router.post(
   '/verify-receipt',
   verifyAuth,
-  requireRole(['GATE_GUARD', 'STORE_MANAGER']),
+  requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => gateController.verifyReceipt(req, res, next)
 );
 
@@ -22,7 +22,7 @@ router.post(
 router.post(
   '/clear-exit',
   verifyAuth,
-  requireRole(['GATE_GUARD', 'STORE_MANAGER']),
+  requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => gateController.clearExit(req, res, next)
 );
 

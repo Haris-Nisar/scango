@@ -14,7 +14,7 @@ const { requireRole } = require('../middlewares/role.middleware');
 router.get(
   '/lookup/:query',
   verifyAuth,
-  requireRole(['CASHIER', 'STORE_MANAGER']),
+  requireRole(['CASHIER', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => cashierController.lookupSession(req, res, next)
 );
 
@@ -22,7 +22,7 @@ router.get(
 router.post(
   '/verify-payment',
   verifyAuth,
-  requireRole(['CASHIER', 'STORE_MANAGER']),
+  requireRole(['CASHIER', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => cashierController.verifyPayment(req, res, next)
 );
 

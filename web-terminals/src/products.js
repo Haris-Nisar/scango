@@ -2,7 +2,28 @@ import { ProductsApi, StaffAuth, StaffRoles } from './api.js';
 import QRCode from 'qrcode';
 
 // Authenticate context as Manager / Admin
-StaffAuth.setCredentials(StaffRoles.STORE_MANAGER, 'staff_manager_01');
+const currentAdminUser = StaffAuth.getUser();
+if (!currentAdminUser || (currentAdminUser.role !== 'ADMIN' && currentAdminUser.role !== 'STORE_MANAGER')) {
+  StaffAuth.setCredentials({
+    role: StaffRoles.ADMIN,
+    uid: 'staff_admin_01',
+    email: 'admin@happymart.pk',
+    name: 'Store Administrator'
+  });
+}
+
+const productsAdminName = document.getElementById('products-admin-name');
+if (productsAdminName && currentAdminUser) {
+  productsAdminName.textContent = currentAdminUser.name || currentAdminUser.email;
+}
+
+const productsLogoutBtn = document.getElementById('products-logout-btn');
+if (productsLogoutBtn) {
+  productsLogoutBtn.addEventListener('click', () => {
+    StaffAuth.clearCredentials();
+    window.location.href = '/index.html';
+  });
+}
 
 let allProducts = [];
 let allCategories = [];

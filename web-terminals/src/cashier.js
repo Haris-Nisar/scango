@@ -1,4 +1,28 @@
-import { CashierApi, StaffAuth } from './api.js';
+import { CashierApi, StaffAuth, StaffRoles } from './api.js';
+
+// Auth State Check
+const cashierUser = StaffAuth.getUser();
+if (!cashierUser || (cashierUser.role !== 'CASHIER' && cashierUser.role !== 'ADMIN' && cashierUser.role !== 'STORE_MANAGER')) {
+  StaffAuth.setCredentials({
+    role: StaffRoles.CASHIER,
+    uid: 'staff_cashier_01',
+    email: 'cashier@happymart.pk',
+    name: 'Counter Cashier #1'
+  });
+}
+
+const cashierName = document.getElementById('cashier-name');
+if (cashierName && cashierUser) {
+  cashierName.textContent = cashierUser.name || cashierUser.email;
+}
+
+const cashierLogoutBtn = document.getElementById('cashier-logout-btn');
+if (cashierLogoutBtn) {
+  cashierLogoutBtn.addEventListener('click', () => {
+    StaffAuth.clearCredentials();
+    window.location.href = '/index.html';
+  });
+}
 
 let currentSession = null;
 let payableTotal = 0;

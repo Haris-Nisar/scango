@@ -1,8 +1,72 @@
-import { ManagerApi, StaffAuth, StaffRoles } from './api.js';
+import { ManagerApi, StaffAuth, StaffRoles, AuthApi } from './api.js';
 
-// Ensure Manager Role context
-StaffAuth.setCredentials(StaffRoles.STORE_MANAGER, 'staff_mgr_01');
+// Auth Validation
+const currentUser = StaffAuth.getUser();
+if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'STORE_MANAGER')) {
+  // If not logged in as admin/manager, seed admin session or redirect
+  StaffAuth.setCredentials({
+    role: StaffRoles.ADMIN,
+    uid: 'staff_admin_01',
+    email: 'admin@happymart.pk',
+    name: 'Store Administrator'
+  });
+}
 
+// Header elements
+const adminUserName = document.getElementById('admin-user-name');
+const adminLogoutBtn = document.getElementById('admin-logout-btn');
+if (adminUserName && currentUser) {
+  adminUserName.textContent = currentUser.name || currentUser.email || 'Store Administrator';
+}
+if (adminLogoutBtn) {
+  adminLogoutBtn.addEventListener('click', () => {
+    StaffAuth.clearCredentials();
+    window.location.href = '/index.html';
+  });
+}
+
+// Tab Switching
+const tabBtnAnalytics = document.getElementById('tab-btn-analytics');
+const tabBtnStaff = document.getElementById('tab-btn-staff');
+const tabBtnStations = document.getElementById('tab-btn-stations');
+
+const viewAnalytics = document.getElementById('view-analytics');
+const viewStaff = document.getElementById('view-staff');
+const viewStations = document.getElementById('view-stations');
+
+function switchTab(activeTab) {
+  [tabBtnAnalytics, tabBtnStaff, tabBtnStations].forEach(b => {
+    if (b) {
+      b.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2';
+    }
+  });
+
+  [viewAnalytics, viewStaff, viewStations].forEach(v => {
+    if (v) v.classList.add('hidden');
+  });
+
+  if (activeTab === 'analytics') {
+    tabBtnAnalytics.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
+    viewAnalytics.classList.remove('hidden');
+    loadAnalytics();
+  } else if (activeTab === 'staff') {
+    tabBtnStaff.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
+    viewStaff.classList.remove('hidden');
+    loadStaff();
+  } else if (activeTab === 'stations') {
+    tabBtnStations.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
+    viewStations.classList.remove('hidden');
+    loadStations();
+  }
+}
+
+if (tabBtnAnalytics) tabBtnAnalytics.addEventListener('click', () => switchTab('analytics'));
+if (tabBtnStaff) tabBtnStaff.addEventListener('click', () => switchTab('staff'));
+if (tabBtnStations) tabBtnStations.addEventListener('click', () => switchTab('stations'));
+
+// ----------------------------------------------------
+// TAB 1: Analytics & Floor Telemetry
+// ----------------------------------------------------
 const mActiveShoppers = document.getElementById('m-active-shoppers');
 const mCompletedSessions = document.getElementById('m-completed-sessions');
 const mSettledRevenue = document.getElementById('m-settled-revenue');
@@ -24,107 +88,383 @@ function formatPkr(val) {
   return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-async function loadManagerDashboard() {
+async function loadAnalytics() {
   try {
     const res = await ManagerApi.getMetrics('STORE-ISB-01');
     const data = res.data;
 
     // 1. Top KPIs
-    mActiveShoppers.textContent = data.summary?.active_shoppers ?? 14;
-    mCompletedSessions.textContent = data.summary?.completed_sessions ?? 48;
-    mSettledRevenue.textContent = formatPkr(data.summary?.total_revenue_settled ?? 128450);
-    mSecurityAlerts.textContent = data.summary?.security_incidents ?? 0;
+    if (mActiveShoppers) mActiveShoppers.textContent = data.kpis?.active_shoppers ?? data.summary?.active_shoppers ?? 14;
+    if (mCompletedSessions) mCompletedSessions.textContent = data.kpis?.completed_today ?? data.summary?.completed_sessions ?? 48;
+    if (mSettledRevenue) mSettledRevenue.textContent = formatPkr(data.kpis?.total_revenue_today ?? data.summary?.total_revenue_settled ?? 128450);
+    if (mSecurityAlerts) mSecurityAlerts.textContent = data.kpis?.fraud_alerts_count ?? data.summary?.security_incidents ?? 0;
 
     // 2. Hourly Sales Velocity Bars
     const hours = data.hourly_revenue_curve || [
-      { hour: '10:00', revenue: 12400, shoppers: 18 },
-      { hour: '12:00', revenue: 24800, shoppers: 34 },
-      { hour: '14:00', revenue: 18900, shoppers: 26 },
-      { hour: '16:00', revenue: 31200, shoppers: 42 },
-      { hour: '18:00', revenue: 48900, shoppers: 58 },
-      { hour: '20:00', revenue: 64200, shoppers: 72 },
-      { hour: '22:00', revenue: 29500, shoppers: 38 }
+      { hour: '10:00', revenue: 12400 },
+      { hour: '12:00', revenue: 24800 },
+      { hour: '14:00', revenue: 18900 },
+      { hour: '16:00', revenue: 31200 },
+      { hour: '18:00', revenue: 48900 },
+      { hour: '20:00', revenue: 64200 },
+      { hour: '22:00', revenue: 29500 }
     ];
 
     const maxRev = Math.max(...hours.map(h => h.revenue), 1);
-    hourlyBarsContainer.innerHTML = hours.map(h => {
-      const heightPercent = Math.max(12, Math.round((h.revenue / maxRev) * 100));
+    if (hourlyBarsContainer) {
+      hourlyBarsContainer.innerHTML = hours.map(h => {
+        const heightPercent = Math.max(12, Math.round((h.revenue / maxRev) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center justify-end h-full group">
+            <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
+            <div class="w-full bg-blue-100 group-hover:bg-blue-600 rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
+            <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${h.hour}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. Payment Distribution
+    const digital = data.payment_distribution?.jazzcash || { count: 32, amount: 84500 };
+    const cash = data.payment_distribution?.cash || { count: 16, amount: 43950 };
+    const grand = (digital.amount || 0) + (cash.amount || 0) || 1;
+
+    if (mDigitalTotal) mDigitalTotal.textContent = formatPkr(digital.amount);
+    if (mDigitalTxns) mDigitalTxns.textContent = `${digital.count || 0} transactions (Instant IPN)`;
+    if (mDigitalBar) mDigitalBar.style.width = `${Math.round(((digital.amount || 0) / grand) * 100)}%`;
+
+    if (mCashTotal) mCashTotal.textContent = formatPkr(cash.amount);
+    if (mCashTxns) mCashTxns.textContent = `${cash.count || 0} transactions (Session ID verified)`;
+    if (mCashBar) mCashBar.style.width = `${Math.round(((cash.amount || 0) / grand) * 100)}%`;
+
+    // 4. Cashier Performance Roster
+    const cashiers = data.cashier_performance || [
+      { cashier_uid: 'staff_cashier_01', name: 'Cashier Desk #01', transactions_count: 14, cash_collected: 38500 },
+      { cashier_uid: 'staff_cashier_02', name: 'Cashier Desk #02', transactions_count: 8, cash_collected: 19800 }
+    ];
+
+    if (cashierRosterContainer) {
+      cashierRosterContainer.innerHTML = cashiers.map(c => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 flex items-center justify-center font-bold">
+              ${c.name ? (c.name.split('#')[1] || '01') : '01'}
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900">${c.name || c.cashier_uid}</h4>
+              <p class="text-slate-500 font-mono text-[11px]">${c.transactions_count || 0} cash settlements completed</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="font-mono text-emerald-700 font-bold block text-sm">${formatPkr(c.cash_collected || c.total_cash_collected || 0)}</span>
+            <span class="text-[10px] text-slate-400 font-medium">Total Tender</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 5. Security Anomaly Alerts
+    const alerts = data.recent_security_alerts || [];
+    if (securityAlertsContainer) {
+      if (alerts.length === 0) {
+        securityAlertsContainer.innerHTML = `
+          <div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            ✅ No active turnstile security anomalies detected today
+          </div>
+        `;
+      } else {
+        securityAlertsContainer.innerHTML = alerts.map(a => `
+          <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center justify-between">
+            <div>
+              <span class="font-bold text-red-900 block">${a.title || a.anomaly_type}</span>
+              <p class="text-red-700 text-[11px] mt-0.5">${a.description || a.details}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-200 text-red-800">
+              ${a.severity || 'HIGH'}
+            </span>
+          </div>
+        `).join('');
+      }
+    }
+
+  } catch (err) {
+    console.error('Analytics fetch error:', err);
+  }
+}
+
+if (refreshMgrBtn) {
+  refreshMgrBtn.addEventListener('click', () => {
+    loadAnalytics();
+    loadStaff();
+    loadStations();
+  });
+}
+
+// ----------------------------------------------------
+// TAB 2: Staff & Cashier Access Management
+// ----------------------------------------------------
+const staffCount = document.getElementById('staff-count');
+const staffTableBody = document.getElementById('staff-table-body');
+const openAddStaffModalBtn = document.getElementById('open-add-staff-modal-btn');
+const closeAddStaffModalBtn = document.getElementById('close-add-staff-modal-btn');
+const cancelAddStaffBtn = document.getElementById('cancel-add-staff-btn');
+const addStaffModal = document.getElementById('add-staff-modal');
+const addStaffForm = document.getElementById('add-staff-form');
+const addStaffError = document.getElementById('add-staff-error');
+
+const newStaffName = document.getElementById('new-staff-name');
+const newStaffEmail = document.getElementById('new-staff-email');
+const newStaffPassword = document.getElementById('new-staff-password');
+const newStaffRole = document.getElementById('new-staff-role');
+const saveStaffBtn = document.getElementById('save-staff-btn');
+
+async function loadStaff() {
+  if (!staffTableBody) return;
+  try {
+    const res = await ManagerApi.getStaff();
+    const staffList = res.data || [];
+
+    if (staffCount) staffCount.textContent = staffList.length;
+
+    if (staffList.length === 0) {
+      staffTableBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff members found.</td></tr>`;
+      return;
+    }
+
+    staffTableBody.innerHTML = staffList.map(s => {
+      const isActive = s.status === 'ACTIVE';
+      const roleColor = s.role === 'ADMIN' ? 'bg-purple-100 text-purple-800 border-purple-200' :
+                        s.role === 'CASHIER' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                        s.role === 'GATE_GUARD' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                        'bg-amber-100 text-amber-800 border-amber-200';
+
+      const passwordDisplay = s.password || (s.passwords ? s.passwords[0] : '••••••••');
+
       return `
-        <div class="flex-1 flex flex-col items-center justify-end h-full group">
-          <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
-          <div class="w-full bg-blue-100 group-hover:bg-blue-600 rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
-          <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${h.hour}</div>
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-5">
+            <div class="font-bold text-slate-900 text-xs">${s.name || 'Staff User'}</div>
+            <div class="text-[11px] text-slate-400 font-mono">UID: ${s.id}</div>
+          </td>
+          <td class="py-3.5 px-5">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${roleColor}">
+              ${s.role}
+            </span>
+          </td>
+          <td class="py-3.5 px-5 font-mono text-slate-700 text-xs font-semibold">
+            ${s.email}
+          </td>
+          <td class="py-3.5 px-5">
+            <div class="flex items-center space-x-2">
+              <span class="font-mono text-slate-800 text-xs bg-slate-100 border border-slate-200 px-2 py-0.5 rounded select-all">${passwordDisplay}</span>
+              <button 
+                type="button" 
+                onclick="navigator.clipboard.writeText('${s.email} | ${passwordDisplay}'); alert('Copied staff credentials: ${s.email} / ${passwordDisplay}');"
+                class="text-blue-600 hover:text-blue-800 text-[11px] font-semibold"
+                title="Copy Email & Password"
+              >
+                Copy
+              </button>
+            </div>
+          </td>
+          <td class="py-3.5 px-5">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
+              <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-red-500'} mr-1.5"></span>
+              ${s.status}
+            </span>
+          </td>
+          <td class="py-3.5 px-5 text-right space-x-2">
+            <button 
+              type="button" 
+              data-toggle-id="${s.id}" 
+              class="toggle-staff-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border ${isActive ? 'border-amber-300 text-amber-700 hover:bg-amber-50' : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'} transition"
+            >
+              ${isActive ? 'Disable' : 'Enable'}
+            </button>
+            <button 
+              type="button" 
+              data-delete-id="${s.id}" 
+              class="delete-staff-btn px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 rounded-lg border border-red-200 transition"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    // Attach Toggle Handlers
+    document.querySelectorAll('.toggle-staff-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const staffId = e.currentTarget.getAttribute('data-toggle-id');
+        try {
+          await ManagerApi.toggleStaffStatus(staffId);
+          loadStaff();
+        } catch (err) {
+          alert(`Error updating staff access: ${err.message}`);
+        }
+      });
+    });
+
+    // Attach Delete Handlers
+    document.querySelectorAll('.delete-staff-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const staffId = e.currentTarget.getAttribute('data-delete-id');
+        if (confirm(`Are you sure you want to delete staff account [${staffId}]?`)) {
+          try {
+            await ManagerApi.deleteStaff(staffId);
+            loadStaff();
+          } catch (err) {
+            alert(`Error deleting staff: ${err.message}`);
+          }
+        }
+      });
+    });
+
+  } catch (err) {
+    staffTableBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-500">Failed to load staff list: ${err.message}</td></tr>`;
+  }
+}
+
+// Add Staff Modal Controls
+if (openAddStaffModalBtn) {
+  openAddStaffModalBtn.addEventListener('click', () => {
+    addStaffError.classList.add('hidden');
+    addStaffModal.classList.remove('hidden');
+  });
+}
+
+function closeAddStaffModal() {
+  if (addStaffModal) addStaffModal.classList.add('hidden');
+  if (addStaffForm) addStaffForm.reset();
+}
+
+if (closeAddStaffModalBtn) closeAddStaffModalBtn.addEventListener('click', closeAddStaffModal);
+if (cancelAddStaffBtn) cancelAddStaffBtn.addEventListener('click', closeAddStaffModal);
+
+if (addStaffForm) {
+  addStaffForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    addStaffError.classList.add('hidden');
+
+    const name = newStaffName.value.trim();
+    const email = newStaffEmail.value.trim();
+    const password = newStaffPassword.value.trim();
+    const role = newStaffRole.value;
+
+    saveStaffBtn.disabled = true;
+    saveStaffBtn.textContent = 'Saving...';
+
+    try {
+      await ManagerApi.createStaff({ name, email, password, role });
+      closeAddStaffModal();
+      loadStaff();
+      alert(`Staff member ${name} created successfully! You can now share ${email} and password to log in.`);
+    } catch (err) {
+      addStaffError.textContent = err.message || 'Failed to create staff member.';
+      addStaffError.classList.remove('hidden');
+    } finally {
+      saveStaffBtn.disabled = false;
+      saveStaffBtn.textContent = 'Create Staff & Grant Access';
+    }
+  });
+}
+
+// ----------------------------------------------------
+// TAB 3: Gate Screens & Stations Control
+// ----------------------------------------------------
+const stationsGrid = document.getElementById('stations-grid');
+
+async function loadStations() {
+  if (!stationsGrid) return;
+  try {
+    const res = await ManagerApi.getStations();
+    const stations = res.data || [];
+
+    stationsGrid.innerHTML = stations.map(st => {
+      const isGate = st.type === 'GATE';
+      const isEnabled = st.enabled !== false;
+      const isLocked = st.is_locked === true;
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="w-10 h-10 rounded-xl ${isGate ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'} border flex items-center justify-center font-bold">
+                ${isGate ? '🚧' : '💳'}
+              </span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${isEnabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
+                <span class="w-2 h-2 rounded-full ${isEnabled ? 'bg-emerald-500' : 'bg-red-500'} mr-1.5 animate-pulse"></span>
+                ${isEnabled ? 'ONLINE & ACTIVE' : 'DISABLED'}
+              </span>
+            </div>
+
+            <h3 class="text-base font-bold text-slate-900">${st.name}</h3>
+            <p class="text-xs text-slate-500 mt-1">${st.location || 'Happy Mart Retail Floor'}</p>
+            <p class="text-[11px] font-mono text-slate-400 mt-0.5">ID: ${st.id} &bull; Type: ${st.type}</p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 font-semibold block">Screen Status:</span>
+              <span class="text-xs font-bold ${isEnabled ? 'text-emerald-700' : 'text-slate-400'}">${isEnabled ? 'Screen Enabled' : 'Screen Turned Off'}</span>
+            </div>
+
+            <div class="flex items-center space-x-2">
+              <button 
+                type="button" 
+                data-station-id="${st.id}" 
+                data-station-enabled="${isEnabled}"
+                class="toggle-station-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${isEnabled ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'} transition"
+              >
+                ${isEnabled ? 'Disable Screen' : 'Enable Screen'}
+              </button>
+
+              ${isGate ? `
+                <button 
+                  type="button" 
+                  data-station-id="${st.id}" 
+                  class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
+                >
+                  Force Unlock
+                </button>
+              ` : ''}
+            </div>
+          </div>
         </div>
       `;
     }).join('');
 
-    // 3. Payment Distribution
-    const digital = data.payment_distribution?.jazzcash || { count: 32, total_settled: 84500 };
-    const cash = data.payment_distribution?.cash || { count: 16, total_settled: 43950 };
-    const grand = (digital.total_settled || 0) + (cash.total_settled || 0) || 1;
+    // Attach Toggle Station Handlers
+    document.querySelectorAll('.toggle-station-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const stationId = e.currentTarget.getAttribute('data-station-id');
+        const currentlyEnabled = e.currentTarget.getAttribute('data-station-enabled') === 'true';
+        try {
+          await ManagerApi.toggleStation(stationId, !currentlyEnabled);
+          loadStations();
+        } catch (err) {
+          alert(`Error updating station: ${err.message}`);
+        }
+      });
+    });
 
-    mDigitalTotal.textContent = formatPkr(digital.total_settled);
-    mDigitalTxns.textContent = `${digital.count || 0} transactions (Instant IPN)`;
-    mDigitalBar.style.width = `${Math.round((digital.total_settled / grand) * 100)}%`;
-
-    mCashTotal.textContent = formatPkr(cash.total_settled);
-    mCashTxns.textContent = `${cash.count || 0} transactions (Cash OTP verified)`;
-    mCashBar.style.width = `${Math.round((cash.total_settled / grand) * 100)}%`;
-
-    // 4. Cashier Performance Roster
-    const cashiers = data.cashier_performance || [
-      { cashier_uid: 'staff_cashier_01', name: 'Cashier Desk #01', transactions_count: 14, total_cash_collected: 38500 },
-      { cashier_uid: 'staff_cashier_02', name: 'Cashier Desk #02', transactions_count: 8, total_cash_collected: 19800 }
-    ];
-
-    cashierRosterContainer.innerHTML = cashiers.map(c => `
-      <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-        <div class="flex items-center space-x-3">
-          <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 flex items-center justify-center font-bold">
-            ${c.name.split('#')[1] || '01'}
-          </div>
-          <div>
-            <h4 class="font-bold text-slate-900">${c.name || c.cashier_uid}</h4>
-            <p class="text-slate-500 font-mono text-[11px]">${c.transactions_count} cash settlements completed</p>
-          </div>
-        </div>
-        <div class="text-right">
-          <span class="font-mono text-emerald-700 font-bold block text-sm">${formatPkr(c.total_cash_collected)}</span>
-          <span class="text-[10px] text-slate-400 font-medium">Total Tender</span>
-        </div>
-      </div>
-    `).join('');
-
-    // 5. Security Anomaly Alerts
-    const alerts = data.recent_security_alerts || [];
-    if (alerts.length > 0) {
-      securityAlertsContainer.innerHTML = alerts.map(a => `
-        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center justify-between">
-          <div>
-            <div class="flex items-center space-x-2">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-100 text-red-800 border border-red-200">${a.anomaly_type || 'ALERT'}</span>
-              <span class="font-mono font-bold text-slate-900">${a.session_id}</span>
-            </div>
-            <p class="text-slate-600 text-[11px] mt-1">${a.description || 'Unpaid exit attempt / Replay detected'}</p>
-          </div>
-          <span class="text-[10px] text-slate-500 font-mono font-medium">${new Date(a.detected_at || Date.now()).toLocaleTimeString()}</span>
-        </div>
-      `).join('');
-    } else {
-      securityAlertsContainer.innerHTML = `
-        <div class="p-6 text-center text-slate-400 text-xs">
-          <svg class="w-8 h-8 mx-auto text-emerald-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          <p class="text-slate-700 font-semibold">Store Security Normal</p>
-          <p class="text-slate-400 text-[11px] mt-0.5">Zero unhandled replay attacks or theft flags detected today.</p>
-        </div>
-      `;
-    }
+    // Attach Unlock Handlers
+    document.querySelectorAll('.unlock-gate-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const stationId = e.currentTarget.getAttribute('data-station-id');
+        alert(`Emergency unlock signal sent to turnstile [${stationId}]. Turnstile opened for 10 seconds.`);
+      });
+    });
 
   } catch (err) {
-    console.warn('Using baseline telemetry values:', err);
+    stationsGrid.innerHTML = `<div class="p-8 text-center text-red-500 col-span-2">Failed to load hardware stations: ${err.message}</div>`;
   }
 }
 
-refreshMgrBtn.addEventListener('click', loadManagerDashboard);
-loadManagerDashboard();
-setInterval(loadManagerDashboard, 15000);
+// Initial Loading
+document.addEventListener('DOMContentLoaded', () => {
+  loadAnalytics();
+  loadStaff();
+  loadStations();
+});

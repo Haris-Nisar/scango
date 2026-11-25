@@ -129,6 +129,102 @@ class ManagerController {
       next(error);
     }
   }
+
+  /**
+   * GET /api/v1/manager/staff
+   */
+  async getStaffList(req, res, next) {
+    try {
+      const staff = await managerService.getStaffList();
+      return successResponse(res, staff, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/manager/staff
+   */
+  async createStaff(req, res, next) {
+    try {
+      const { name, email, password, role } = req.body || {};
+      const created = await managerService.createStaff({
+        name,
+        email,
+        password,
+        role,
+        createdBy: req.user.uid,
+      });
+      return successResponse(res, created, 201);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode);
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * PATCH /api/v1/manager/staff/:id/toggle
+   */
+  async toggleStaffStatus(req, res, next) {
+    try {
+      const staffId = req.params.id;
+      const updated = await managerService.toggleStaffStatus(staffId);
+      return successResponse(res, updated, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode);
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * DELETE /api/v1/manager/staff/:id
+   */
+  async deleteStaff(req, res, next) {
+    try {
+      const staffId = req.params.id;
+      const result = await managerService.deleteStaff(staffId);
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * GET /api/v1/manager/stations
+   */
+  async getStations(req, res, next) {
+    try {
+      const stations = await managerService.getStations();
+      return successResponse(res, stations, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/manager/stations/toggle
+   */
+  async toggleStation(req, res, next) {
+    try {
+      const { station_id, stationId, enabled, is_locked, isLocked } = req.body || {};
+      const id = station_id || stationId;
+      if (!id) {
+        return errorResponse(res, 'station_id is required', 400);
+      }
+      const updated = await managerService.toggleStation({
+        stationId: id,
+        enabled,
+        isLocked: is_locked !== undefined ? is_locked : isLocked,
+      });
+      return successResponse(res, updated, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = new ManagerController();

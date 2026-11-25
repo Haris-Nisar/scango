@@ -47,6 +47,28 @@ class AuthController {
   }
 
   /**
+   * @route   POST /api/v1/auth/login
+   * @desc    Staff & Admin portal authentication with role check
+   * @access  Public
+   */
+  async login(req, res, next) {
+    try {
+      const { email, password, role } = req.body || {};
+      if (!email || !password) {
+        return errorResponse(res, 'Email and password are required', 400, 'MISSING_CREDENTIALS');
+      }
+
+      const result = await authService.loginStaff({ email, password, requiredRole: role });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode, error.code || 'AUTH_FAILED');
+      }
+      next(error);
+    }
+  }
+
+  /**
    * @route   GET /api/v1/auth/profile/:uid
    * @desc    Retrieve user profile by UID
    * @access  Public / Authenticated

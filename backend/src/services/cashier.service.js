@@ -118,8 +118,23 @@ class CashierService {
     }
 
     // 2. Fetch session from Firestore
-    const sessionRef = db.collection('shopping_sessions').doc(sessionId);
-    const sessionSnap = await sessionRef.get();
+    let sessionRef = db.collection('shopping_sessions').doc(sessionId);
+    let sessionSnap = await sessionRef.get();
+
+    if (!sessionSnap.exists) {
+      const clean = String(sessionId).replace(/^SE-|-AU$/gi, '').trim();
+      const altSnap = await db.collection('shopping_sessions').doc(clean).get();
+      if (altSnap.exists) {
+        sessionRef = db.collection('shopping_sessions').doc(clean);
+        sessionSnap = altSnap;
+      } else {
+        const altSnap2 = await db.collection('shopping_sessions').doc(`SE-${clean}-AU`).get();
+        if (altSnap2.exists) {
+          sessionRef = db.collection('shopping_sessions').doc(`SE-${clean}-AU`);
+          sessionSnap = altSnap2;
+        }
+      }
+    }
 
     if (!sessionSnap.exists) {
       const err = new Error(`Shopping session [${sessionId}] not found`);

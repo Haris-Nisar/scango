@@ -32,8 +32,8 @@ const requireRole = (allowedRoles) => {
 
     const userRole = req.user.role;
 
-    // 2. Check if user role matches one of the allowed roles
-    if (!roles.includes(userRole)) {
+    // 2. Check if user role matches one of the allowed roles (ADMIN has superuser access)
+    if (userRole !== 'ADMIN' && !roles.includes(userRole)) {
       logger.warn(
         `Access denied for UID=${req.user.uid} with Role=${userRole}. Required one of: [${roles.join(', ')}]`
       );

@@ -449,7 +449,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                   borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
                 ),
                 child: Text(
-                  widget.session.sessionId,
+                  widget.session.sessionId.replaceAll(RegExp(r'^SE-|-AU$', caseSensitive: false), '').trim(),
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontWeight: FontWeight.bold,
@@ -490,7 +490,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
 
   /// Hero 6-Character Session ID Display Card (Used by Cashier to fetch session)
   Widget _buildOtpDisplayCard(String otpCode, bool isExpired) {
-    final displayId = widget.session.sessionId;
+    final displayId = widget.session.sessionId.replaceAll(RegExp(r'^SE-|-AU$', caseSensitive: false), '').trim();
     final chars = displayId.padLeft(6, ' ').split('');
 
     return Container(
@@ -684,29 +684,29 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
           _buildStepRow(
             stepNumber: '1',
             icon: Icons.store_rounded,
-            title: 'Proceed to any Fast-Track Cashier',
-            description: 'Walk to any available cashier counter at Scan&Go.',
+            title: 'Proceed to Cashier Counter',
+            description: 'Walk to any available cashier counter at Happy Mart.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(
             stepNumber: '2',
             icon: Icons.pin_rounded,
-            title: 'Provide Session ID & 4-Digit Code',
-            description: 'The cashier will input the code into their terminal.',
+            title: 'Provide 6-Character Session ID',
+            description: 'Tell or show your Session ID to the cashier to load your cart.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(
             stepNumber: '3',
             icon: Icons.payments_rounded,
-            title: 'Hand Physical Cash',
-            description: 'Give the exact payable amount to the cashier.',
+            title: 'Pay with Cash or Physical Card',
+            description: 'Hand cash or swipe/insert your card with the cashier.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(
             stepNumber: '4',
             icon: Icons.qr_code_2_rounded,
             title: 'Instant Exit QR Receipt',
-            description: 'Your exit receipt will generate automatically upon verification.',
+            description: 'Your exit receipt will appear instantly on your screen.',
           ),
         ],
       ),

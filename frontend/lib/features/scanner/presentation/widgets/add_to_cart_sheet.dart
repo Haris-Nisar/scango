@@ -174,6 +174,7 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
               ],
             ),
             child: Stack(
+              alignment: Alignment.topCenter,
               children: [
                 // Close button top-left
                 Positioned(
@@ -202,48 +203,55 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                 ),
 
                 // Center Image, Name & Price
-                Column(
-                  children: [
-                    const SizedBox(height: 8),
-                    Container(
-                      height: 90,
-                      width: 120,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(10),
+                SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 90,
+                        width: 120,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: widget.product.imageUrl.isNotEmpty
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  widget.product.imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
+                                ),
+                              )
+                            : _buildPlaceholderImage(),
                       ),
-                      child: widget.product.imageUrl.isNotEmpty
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.network(
-                                widget.product.imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
-                              ),
-                            )
-                          : _buildPlaceholderImage(),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.product.name.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                        letterSpacing: 0.3,
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          widget.product.name.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Rs.${widget.product.price.toStringAsFixed(0)}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Rs.${widget.product.price.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -252,16 +260,19 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
           const SizedBox(height: 16),
 
           // Quantity Stepper Section
-          const Text(
-            'Quantity',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+          const Center(
+            child: Text(
+              'Quantity',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
             ),
           ),
           const SizedBox(height: 8),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Minus Button
               GestureDetector(
@@ -410,9 +421,11 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
   Widget _buildSuccessView() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
           Container(
             width: 68,
             height: 68,
@@ -448,8 +461,9 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
           const SizedBox(height: 20),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildPlaceholderImage() {
     return Center(

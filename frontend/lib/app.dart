@@ -91,47 +91,11 @@ class WelcomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Spacer(),
-              // Store Logo Container
-              Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(12),
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/images/app-icon-dark.jpeg',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'HAPPY MART',
-                style: TextStyle(
-                  color: AppColors.textWhite,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Happy Mart Smart Retail & Self-Checkout',
-                style: TextStyle(
-                  color: AppColors.textWhite.withValues(alpha: 0.8),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                ),
+              // Happy Mart White Brand Logo
+              Image.asset(
+                'assets/images/happy_mart_white_logo.png',
+                width: 220,
+                fit: BoxFit.contain,
               ),
               const Spacer(),
               PrimaryButton(

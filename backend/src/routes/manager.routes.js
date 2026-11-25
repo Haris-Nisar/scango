@@ -9,15 +9,35 @@ const { requireRole } = require('../middlewares/role.middleware');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 13
  */
 
-// All manager routes require valid JWT and STORE_MANAGER role
+// All manager routes require valid JWT and STORE_MANAGER or ADMIN role
 router.use(verifyAuth);
-router.use(requireRole(['STORE_MANAGER']));
+router.use(requireRole(['STORE_MANAGER', 'ADMIN']));
 
 /**
  * GET /api/v1/manager/metrics
  * Returns floor occupancy, hourly sales curve, payment distribution, and fraud alerts
  */
 router.get('/metrics', managerController.getMetrics);
+
+/**
+ * Staff & Credentials Management (Admin Full Access)
+ * GET /api/v1/manager/staff
+ * POST /api/v1/manager/staff
+ * PATCH /api/v1/manager/staff/:id/toggle
+ * DELETE /api/v1/manager/staff/:id
+ */
+router.get('/staff', managerController.getStaffList);
+router.post('/staff', managerController.createStaff);
+router.patch('/staff/:id/toggle', managerController.toggleStaffStatus);
+router.delete('/staff/:id', managerController.deleteStaff);
+
+/**
+ * Gate Screens & Station Turnstile Control
+ * GET /api/v1/manager/stations
+ * POST /api/v1/manager/stations/toggle
+ */
+router.get('/stations', managerController.getStations);
+router.post('/stations/toggle', managerController.toggleStation);
 
 /**
  * Audit Log Endpoints (EPIC-17 / SG-049)
