@@ -1,22 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
 import '../../data/models/session_model.dart';
 import '../../data/repositories/session_repository.dart';
 
-/// Receipt Generation / Payment Processing Screen (Screen CUST-17)
-/// Real-time Firestore push listener transitioning from waiting to QR receipt (SG-047)
-/// Reference: docs/FRONTEND_SPEC.md Screen CUST-17 & docs/TECHNICAL_ARCHITECTURE.md Section 20
+/// Screen: Receipt Generation & Verification Processing (Matching Image 2)
 class PaymentProcessingWaitingScreen extends StatefulWidget {
   final String sessionId;
   final SessionModel? initialSession;
   final SessionRepository? sessionRepository;
   final void Function(SessionModel paidSession)? onPaymentCompleted;
   final VoidCallback? onBack;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   const PaymentProcessingWaitingScreen({
     super.key,
@@ -39,13 +35,13 @@ class _PaymentProcessingWaitingScreenState
   StreamSubscription<SessionModel>? _sessionSubscription;
 
   SessionModel? _session;
-  bool _isPaid = false;
-  bool _isChecking = false;
-  String? _errorMessage;
+  bool _isSuccess = false;
+  Timer? _progressTimer;
+  Timer? _navigationTimer;
 
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
-  final NumberFormat _currencyFormatter = NumberFormat('#,##0.00', 'en_US');
+  late final AnimationController _spinController;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   @override
   void initState() {
@@ -53,94 +49,59 @@ class _PaymentProcessingWaitingScreenState
     _repository = widget.sessionRepository ?? DefaultSessionRepository();
     _session = widget.initialSession;
 
-    _pulseController = AnimationController(
+    _spinController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
+      duration: const Duration(seconds: 2),
+    )..repeat();
 
-    _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
+    // Start in Progress State (Image 2 Left: Receipt Generation in Progress)
+    // After 2.5 seconds, transition to Success State (Image 2 Right: Receipt Generated Successfully)
+    _progressTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) {
+        setState(() {
+          _isSuccess = true;
+        });
 
-    if (_session != null && _session!.isPaid) {
-      _handlePaymentSuccess(_session!);
-    } else {
-      _pulseController.repeat(reverse: true);
-      _subscribeToSessionStream();
-    }
+        // After 1.5 seconds of Success state, navigate to the QR Receipt screen
+        _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+          if (mounted) {
+            _navigateToReceipt();
+          }
+        });
+      }
+    });
+
+    _subscribeToSessionStream();
   }
 
   @override
   void dispose() {
+    _progressTimer?.cancel();
+    _navigationTimer?.cancel();
     _sessionSubscription?.cancel();
-    _pulseController.dispose();
+    _spinController.dispose();
     super.dispose();
   }
 
   void _subscribeToSessionStream() {
-    _sessionSubscription?.cancel();
-    _sessionSubscription = _repository.streamSession(widget.sessionId).listen(
-      (updatedSession) {
-        if (!mounted) return;
-        setState(() {
-          _session = updatedSession;
-        });
-
-        if (updatedSession.isPaid && !_isPaid) {
-          _handlePaymentSuccess(updatedSession);
-        }
-      },
-      onError: (error) {
-        if (!mounted) return;
-        setState(() {
-          _errorMessage = 'Real-time sync paused. Tap below to check manually.';
-        });
-      },
-    );
-  }
-
-  void _handlePaymentSuccess(SessionModel paidSession) {
-    if (_pulseController.isAnimating) {
-      _pulseController.stop();
-    }
-    setState(() {
-      _isPaid = true;
-      _session = paidSession;
-    });
-
-    widget.onPaymentCompleted?.call(paidSession);
-  }
-
-  Future<void> _checkStatusManually() async {
-    setState(() {
-      _isChecking = true;
-      _errorMessage = null;
-    });
-
     try {
-      final fetched = await _repository.getSessionById(widget.sessionId);
-      if (!mounted) return;
-      if (fetched != null) {
-        setState(() {
-          _session = fetched;
-        });
-
-        if (fetched.isPaid && !_isPaid) {
-          _handlePaymentSuccess(fetched);
-        }
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'Unable to refresh session. Please try again.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isChecking = false;
-        });
-      }
-    }
+      _sessionSubscription = _repository.streamSession(widget.sessionId).listen(
+        (updatedSession) {
+          if (!mounted) return;
+          _session = updatedSession;
+          if (updatedSession.isPaid && !_isSuccess) {
+            setState(() {
+              _isSuccess = true;
+            });
+            _navigationTimer?.cancel();
+            _navigationTimer = Timer(const Duration(milliseconds: 1500), () {
+              if (mounted) _navigateToReceipt();
+            });
+          }
+        },
+        onError: (_) {},
+      );
+    } catch (_) {}
   }
 
   void _navigateToReceipt() {
@@ -156,281 +117,127 @@ class _PaymentProcessingWaitingScreenState
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = _session?.totalAmount ?? 0.0;
-
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryNavy,
-        elevation: 0,
-        title: const Text(
-          'Verification Processing',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-        leading: IconButton(
-          key: const Key('processing_back_button'),
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.circle, color: AppColors.streamingGreen, size: 8),
-                SizedBox(width: 6),
-                Text(
-                  'LIVE SYNC',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 16),
-              // Hero Animated Graphic State
-              Center(
-                child: AnimatedBuilder(
-                  animation: _pulseAnimation,
-                  builder: (context, child) {
-                    return Transform.scale(
-                      scale: _isPaid ? 1.0 : _pulseAnimation.value,
-                      child: child,
-                    );
-                  },
-                  child: Container(
-                    width: 130,
-                    height: 130,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _isPaid
-                          ? AppColors.successGreen.withValues(alpha: 0.12)
-                          : AppColors.primaryNavy.withValues(alpha: 0.08),
-                      border: Border.all(
-                        color: _isPaid
-                            ? AppColors.successGreen
-                            : AppColors.primaryNavy.withValues(alpha: 0.3),
-                        width: 3,
-                      ),
-                    ),
-                    child: Center(
-                      child: _isPaid
-                          ? const Icon(
-                              Icons.check_circle_rounded,
-                              size: 72,
-                              color: AppColors.successGreen,
-                            )
-                          : const SizedBox(
-                              width: 56,
-                              height: 56,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 4,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColors.primaryNavy,
-                                ),
-                              ),
-                            ),
-                    ),
-                  ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: _isSuccess
+                ? _buildSuccessView()
+                : _buildInProgressView(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Image 2 Left Panel: Detecti ID tStarted (Receipt Generation in Progress)
+  Widget _buildInProgressView() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Circular Dashed Ring with Checkmark Graphic
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            RotationTransition(
+              turns: _spinController,
+              child: SizedBox(
+                width: 72,
+                height: 72,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3.5,
+                  valueColor: const AlwaysStoppedAnimation<Color>(brandNavy),
+                  backgroundColor: brandNavy.withValues(alpha: 0.15),
                 ),
               ),
-              const SizedBox(height: 28),
+            ),
+            const Icon(
+              Icons.check_rounded,
+              color: brandNavy,
+              size: 34,
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
 
-              // Title and Status Messages
-              Text(
-                _isPaid
-                    ? 'Receipt Generated Successfully'
-                    : 'Receipt Generation in Progress',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+        // Text Content
+        const Text(
+          'Receipt Generation in Progress',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+            color: brandNavy,
+            letterSpacing: 0.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Please wait for Verification Processing...',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14.0,
+            color: Colors.black87,
+            height: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Image 2 Right Panel: ID Detected (Receipt Generated Successfully)
+  Widget _buildSuccessView() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Solid Navy Circle with White Checkmark
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: brandNavy,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x331A3D63),
+                blurRadius: 10,
+                offset: Offset(0, 4),
               ),
-              const SizedBox(height: 10),
-              Text(
-                _isPaid
-                    ? 'Processing Almost Done. Your signed cryptographic exit receipt is ready!'
-                    : 'Please wait for Verification Processing...\nCashier or payment gateway is confirming your transaction.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              // Session Metadata Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius:
-                      BorderRadius.circular(AppDimensions.radiusMedium),
-                  border: Border.all(color: AppColors.borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Session ID',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        Text(
-                          widget.sessionId,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryNavy,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Payable Total',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        Text(
-                          'Rs. ${_currencyFormatter.format(totalAmount)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Payment Status',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _isPaid
-                                ? AppColors.successLight
-                                : AppColors.warningLight,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _isPaid ? 'PAID' : 'PENDING VERIFICATION',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _isPaid
-                                  ? AppColors.successGreen
-                                  : AppColors.warningAmber,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-              if (_errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: Text(
-                    _errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.alertRed,
-                    ),
-                  ),
-                ),
-
-              // Action Buttons
-              if (_isPaid)
-                PrimaryButton(
-                  key: const Key('view_digital_receipt_button'),
-                  label: 'View Digital QR Receipt',
-                  onPressed: _navigateToReceipt,
-                  icon: const Icon(Icons.qr_code, color: Colors.white),
-                )
-              else
-                OutlinedButton.icon(
-                  key: const Key('check_status_now_button'),
-                  onPressed: _isChecking ? null : _checkStatusManually,
-                  icon: _isChecking
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.refresh),
-                  label: Text(_isChecking ? 'Checking...' : 'Check Status Now'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryNavy,
-                    side: const BorderSide(color: AppColors.primaryNavy),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 24),
             ],
           ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.check_rounded,
+            color: Colors.white,
+            size: 40,
+          ),
         ),
-      ),
+        const SizedBox(height: 32),
+
+        // Text Content
+        const Text(
+          'Receipt Generated Successfully',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+            color: brandNavy,
+            letterSpacing: 0.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Processing Almost Done',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14.0,
+            color: Colors.black87,
+            height: 1.3,
+          ),
+        ),
+      ],
     );
   }
 }

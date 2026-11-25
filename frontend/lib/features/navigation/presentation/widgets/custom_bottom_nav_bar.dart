@@ -1,30 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
 
-/// Destination item data for bottom navigation bar
-class NavDestinationItem {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final int badgeCount;
-
-  const NavDestinationItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    this.badgeCount = 0,
-  });
-}
-
-/// Custom Bottom Navigation Bar with Center Notched FAB for Scan&Go
-/// Reference: docs/FRONTEND_SPEC.md Section 10 & UI/Mobile/Home.png
+/// Custom Bottom Navigation Bar matching Happy Mart design specification (#1A3D63)
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final VoidCallback onCenterActionTap;
   final int cartBadgeCount;
   final int unreadMessagesCount;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   const CustomBottomNavBar({
     super.key,
@@ -37,65 +21,59 @@ class CustomBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8.0,
-      color: AppColors.cardWhite,
-      surfaceTintColor: Colors.transparent,
-      elevation: 16.0,
-      shadowColor: Colors.black.withValues(alpha: 0.15),
-      padding: EdgeInsets.zero,
-      height: 64.0,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          // Left Side: Home (0) & Messages (1)
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                ),
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.chat_bubble_outline_rounded,
-                  activeIcon: Icons.chat_bubble_rounded,
-                  label: 'Messages',
-                  badgeCount: unreadMessagesCount,
-                ),
-              ],
-            ),
-          ),
-
-          // Center gap for floating action button
-          const SizedBox(width: 64.0),
-
-          // Right Side: Cart (2) & Profile (3) -> mapped to destination indexes 3 & 4
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildNavItem(
-                  index: 3,
-                  icon: Icons.shopping_cart_outlined,
-                  activeIcon: Icons.shopping_cart_rounded,
-                  label: 'Cart',
-                  badgeCount: cartBadgeCount,
-                ),
-                _buildNavItem(
-                  index: 4,
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Profile',
-                ),
-              ],
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: brandNavy,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 10,
+            offset: const Offset(0, -3),
           ),
         ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              // 1. Home
+              _buildNavItem(
+                index: 0,
+                icon: Icons.home_rounded,
+                label: 'Home',
+              ),
+
+              // 2. Messages
+              _buildNavItem(
+                index: 1,
+                icon: Icons.chat_bubble_rounded,
+                label: 'Messages',
+                badgeCount: unreadMessagesCount,
+              ),
+
+              // 3. Center: Start Session
+              _buildCenterNavItem(),
+
+              // 4. Cart
+              _buildNavItem(
+                index: 3,
+                icon: Icons.shopping_cart_rounded,
+                label: 'Cart',
+                badgeCount: cartBadgeCount,
+              ),
+
+              // 5. Profile
+              _buildNavItem(
+                index: 4,
+                icon: Icons.person_rounded,
+                label: 'Profile',
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -103,29 +81,25 @@ class CustomBottomNavBar extends StatelessWidget {
   Widget _buildNavItem({
     required int index,
     required IconData icon,
-    required IconData activeIcon,
     required String label,
     int badgeCount = 0,
   }) {
     final isSelected = currentIndex == index;
-    final color = isSelected ? AppColors.primaryNavy : AppColors.textMuted;
+    final color = isSelected ? Colors.white : Colors.white70;
 
-    return InkWell(
-      onTap: () => onTabSelected(index),
-      borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+    return Expanded(
+      child: InkWell(
+        onTap: () => onTabSelected(index),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Stack(
               clipBehavior: Clip.none,
               children: [
                 Icon(
-                  isSelected ? activeIcon : icon,
+                  icon,
                   color: color,
-                  size: 24.0,
+                  size: 22.0,
                 ),
                 if (badgeCount > 0)
                   Positioned(
@@ -134,7 +108,7 @@ class CustomBottomNavBar extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: const BoxDecoration(
-                        color: AppColors.alertRed,
+                        color: Colors.redAccent,
                         shape: BoxShape.circle,
                       ),
                       constraints: const BoxConstraints(
@@ -144,7 +118,7 @@ class CustomBottomNavBar extends StatelessWidget {
                       child: Text(
                         badgeCount > 9 ? '9+' : '$badgeCount',
                         style: const TextStyle(
-                          color: AppColors.textWhite,
+                          color: Colors.white,
                           fontSize: 9.0,
                           fontWeight: FontWeight.bold,
                         ),
@@ -159,11 +133,64 @@ class CustomBottomNavBar extends StatelessWidget {
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 11.0,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 10.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCenterNavItem() {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onCenterActionTap,
+        child: Container(
+          color: Colors.transparent,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      Icons.smartphone_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                    Positioned(
+                      right: 4,
+                      bottom: 4,
+                      child: Icon(
+                        Icons.qr_code_2_rounded,
+                        color: Colors.white,
+                        size: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2.0),
+              const Text(
+                'Start Session',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

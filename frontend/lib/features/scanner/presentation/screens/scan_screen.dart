@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../catalog/data/models/product_model.dart';
 import '../../../catalog/data/repositories/product_repository.dart';
 import '../widgets/add_to_cart_sheet.dart';
@@ -216,12 +215,6 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  Future<void> _switchCamera() async {
-    try {
-      await _controller.switchCamera();
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -258,7 +251,7 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
           ),
 
-          // 3. Top Action Controls (Close, Torch, Camera Switch)
+          // 3. Top Action Controls (Matching Panel 2: Close X, Center "Scan Product", Torch)
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -275,31 +268,31 @@ class _ScanScreenState extends State<ScanScreen> {
                     onPressed: () => Navigator.of(context).pop(),
                   ),
 
-                  // Right Controls (Flashlight & Camera Flip)
-                  Row(
-                    children: [
-                      _buildCircleButton(
-                        icon: _isTorchOn
-                            ? Icons.flash_on_rounded
-                            : Icons.flash_off_rounded,
-                        tooltip: 'Toggle Flashlight',
-                        color: _isTorchOn ? AppColors.warningAmber : Colors.white,
-                        onPressed: _toggleTorch,
-                      ),
-                      const SizedBox(width: AppDimensions.space12),
-                      _buildCircleButton(
-                        icon: Icons.flip_camera_ios_rounded,
-                        tooltip: 'Switch Camera',
-                        onPressed: _switchCamera,
-                      ),
-                    ],
+                  // Center Title: Scan Product
+                  const Text(
+                    'Scan Product',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  // Right Controls (Flashlight)
+                  _buildCircleButton(
+                    icon: _isTorchOn
+                        ? Icons.flash_on_rounded
+                        : Icons.flash_off_rounded,
+                    tooltip: 'Toggle Flashlight',
+                    color: _isTorchOn ? AppColors.warningAmber : Colors.white,
+                    onPressed: _toggleTorch,
                   ),
                 ],
               ),
             ),
           ),
 
-          // 4. Center-Bottom Instructions & Manual Entry Button
+          // 4. Center-Bottom Instructions & Manual Entry Button (Panel 2)
           Positioned(
             left: AppDimensions.paddingLarge,
             right: AppDimensions.paddingLarge,
@@ -308,61 +301,54 @@ class _ScanScreenState extends State<ScanScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Instruction Card
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMedium,
-                      vertical: AppDimensions.space8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.qr_code_scanner_rounded,
-                          size: 16,
-                          color: Color(0xFF38BDF8),
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Position Barcode within the frame',
-                          style: TextStyle(
-                            color: AppColors.textWhite,
-                            fontSize: 13.0,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                  // Plain centered instruction text matching Panel 2
+                  const Text(
+                    'Position Barcode within the frame',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.0,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.2,
                     ),
                   ),
 
                   const SizedBox(height: AppDimensions.space24),
 
-                  // Manual Barcode Entry Button (CUST-08 -> CUST-09)
-                  PrimaryButton(
-                    label: 'Enter Manually',
-                    isOutlined: true,
-                    backgroundColor: Colors.white,
-                    textColor: Colors.white,
-                    icon: const Icon(
-                      Icons.keyboard_outlined,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    onPressed: () {
+                  // Manual Barcode Entry Button - Solid Navy #1A3D63 (Panel 2)
+                  GestureDetector(
+                    onTap: () {
                       if (widget.onManualEntryTap != null) {
                         widget.onManualEntryTap!();
                       } else {
                         _showManualEntryModal(context);
                       }
                     },
+                    child: Container(
+                      height: 50,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1A3D63),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'Enter Manually',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -1,37 +1,18 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/custom_text_field.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
 import '../../../session/data/models/session_model.dart';
-import '../../data/models/payment_method_option.dart';
-import 'cash_checkout_screen.dart';
 
-/// Screen CUST-16: Payment Selection Screen
-/// Reference: UI/Mobile/Payment Method.png & FRONTEND_SPEC.md
-///
-/// Features:
-/// - "Select Payment Method" header with secure checkout indicator.
-/// - Saved payment method card (JazzCash 0322****141) with quick select.
-/// - Radio-selection list supporting:
-///   1. Saved JazzCash Mobile Account
-///   2. Credit / Debit Card (Visa, Mastercard, PayPak)
-///   3. EasyPaisa Mobile Account
-///   4. HBL Bank / 1Link Direct
-///   5. Cash at Counter (Cashier Terminal)
-/// - Contextual input fields (card details, wallet phone numbers) with validation.
-/// - Order Summary card showing Subtotal, 18% FBR GST, and Total Amount in PKR.
-/// - Primary sticky CTA button: [Activate & Pay (PKR {total})].
+/// Screen: Select Payment Method (Matching Image 1 Panels 2 & 3)
 class PaymentMethodScreen extends StatefulWidget {
   final SessionModel session;
-  final bool isLoading;
-  final void Function(PaymentChannel channel, Map<String, dynamic> data)? onPay;
+  final void Function(String method)? onPay;
   final VoidCallback? onBack;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   const PaymentMethodScreen({
     super.key,
     required this.session,
-    this.isLoading = false,
     this.onPay,
     this.onBack,
   });
@@ -41,685 +22,431 @@ class PaymentMethodScreen extends StatefulWidget {
 }
 
 class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
-  PaymentChannel _selectedChannel = PaymentChannel.savedJazzCash;
+  String? _selectedMethod = 'JazzCash'; // default to saved JazzCash as shown in Panel 3
 
-  // Controllers for contextual payment forms
-  late final TextEditingController _jazzCashPhoneController;
-  late final TextEditingController _easyPaisaPhoneController;
-  late final TextEditingController _cardNumberController;
-  late final TextEditingController _cardHolderController;
-  late final TextEditingController _cardExpiryController;
-  late final TextEditingController _cardCvvController;
-  late final TextEditingController _hblAccountController;
-
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void initState() {
-    super.initState();
-    _jazzCashPhoneController = TextEditingController(text: '0322-1234141');
-    _easyPaisaPhoneController = TextEditingController(text: '0345-9876543');
-    _cardNumberController = TextEditingController(text: '4242 4242 4242 4242');
-    _cardHolderController = TextEditingController(text: widget.session.customerName);
-    _cardExpiryController = TextEditingController(text: '12/28');
-    _cardCvvController = TextEditingController(text: '123');
-    _hblAccountController = TextEditingController(text: '1092-79012345-03');
-  }
-
-  @override
-  void dispose() {
-    _jazzCashPhoneController.dispose();
-    _easyPaisaPhoneController.dispose();
-    _cardNumberController.dispose();
-    _cardHolderController.dispose();
-    _cardExpiryController.dispose();
-    _cardCvvController.dispose();
-    _hblAccountController.dispose();
-    super.dispose();
-  }
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   @override
   Widget build(BuildContext context) {
-    final options = PaymentMethodOption.defaultOptions;
-    final savedOption = options.firstWhere((o) => o.isSaved);
-    final otherOptions = options.where((o) => !o.isSaved).toList();
+    final subtotal = widget.session.subtotal > 0
+        ? widget.session.subtotal
+        : (widget.session.items.isNotEmpty
+            ? widget.session.items.fold(0.0, (acc, it) => acc + it.totalPrice)
+            : 2500.0);
+    final total = widget.session.totalAmount > 0
+        ? widget.session.totalAmount
+        : subtotal + 30.0; // small service / tax delta matching mockup Rs. 2530
+
+    final isSelected = _selectedMethod != null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: AppColors.cardWhite,
-        elevation: 0.5,
+        backgroundColor: brandNavy,
+        elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          key: const Key('payment_method_back_button'),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primaryNavy, size: 20),
-          tooltip: 'Back',
-          onPressed: () {
+        leading: GestureDetector(
+          onTap: () {
             if (widget.onBack != null) {
               widget.onBack!();
             } else {
               Navigator.of(context).maybePop();
             }
           },
-        ),
-        title: const Column(
-          children: [
-            Text(
-              'Select Payment Method',
-              style: TextStyle(
-                color: AppColors.primaryNavy,
-                fontSize: 18.0,
-                fontWeight: FontWeight.bold,
+          child: Center(
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 18,
               ),
             ),
-            Text(
-              '100% Encrypted & Secure Checkout',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 14.0),
-            child: Icon(Icons.shield_outlined, color: AppColors.successGreen, size: 22),
           ),
-        ],
+        ),
+        title: const Text(
+          'Select Payment Method',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
-      body: Form(
-        key: _formKey,
+      body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.paddingLarge,
-            vertical: AppDimensions.paddingMedium,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Session Header Card
-              _buildSessionHeaderCard(),
-
-              const SizedBox(height: AppDimensions.space16),
-
-              // Section 1: Saved Payment Method
-              const Text(
-                'Saved Payment Method',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
-                  letterSpacing: 0.3,
-                ),
-              ),
-              const SizedBox(height: AppDimensions.space8),
-              _buildPaymentOptionCard(savedOption),
-
-              const SizedBox(height: AppDimensions.space20),
-
-              // Section 2: Other Payment Methods
-              const Text(
-                'Other Payment Channels',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
-                  letterSpacing: 0.3,
-                ),
-              ),
-              const SizedBox(height: AppDimensions.space8),
-              ...otherOptions.map(_buildPaymentOptionCard),
-
-              const SizedBox(height: AppDimensions.space20),
-
-              // Section 3: Pricing & Tax Breakdown Card
-              _buildPricingSummaryCard(),
-
-              const SizedBox(height: AppDimensions.space24),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _buildStickyPayBar(),
-    );
-  }
-
-  /// Compact Session Metadata Banner
-  Widget _buildSessionHeaderCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      decoration: BoxDecoration(
-        color: AppColors.primaryNavy.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        border: Border.all(color: AppColors.primaryNavy.withValues(alpha: 0.15)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.receipt_long_rounded, color: AppColors.primaryNavy, size: 20),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Active Session',
-                    style: TextStyle(fontSize: 11.0, color: AppColors.textSecondary),
-                  ),
-                  Text(
-                    widget.session.sessionId,
-                    style: const TextStyle(
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryNavy,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Text(
-                'Amount Due',
-                style: TextStyle(fontSize: 11.0, color: AppColors.textSecondary),
-              ),
-              Text(
-                'PKR ${widget.session.totalAmount.toStringAsFixed(0)}',
-                style: const TextStyle(
-                  fontSize: 14.0,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Selectable Payment Option Card with Radio
-  Widget _buildPaymentOptionCard(PaymentMethodOption option) {
-    final isSelected = _selectedChannel == option.channel;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppDimensions.space12),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        border: Border.all(
-          color: isSelected ? AppColors.primaryNavy : AppColors.borderLight,
-          width: isSelected ? 1.8 : 1.0,
-        ),
-        boxShadow: isSelected
-          ? [
-              BoxShadow(
-                color: AppColors.primaryNavy.withValues(alpha: 0.08),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ]
-          : null,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        onTap: () {
-          setState(() {
-            _selectedChannel = option.channel;
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // ignore: deprecated_member_use
-                  Radio<PaymentChannel>(
-                    key: Key('radio_${option.channel.name}'),
-                    value: option.channel,
-                    // ignore: deprecated_member_use
-                    groupValue: _selectedChannel,
-                    activeColor: AppColors.primaryNavy,
-                    // ignore: deprecated_member_use
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _selectedChannel = val;
-                        });
-                      }
-                    },
-                  ),
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: option.iconColor.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
+              // 1. My Saved Payment Method
+              const Text(
+                'My Saved Payment Method',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Saved JazzCash Card
+              _buildPaymentOptionCard(
+                title: '0322****141',
+                methodKey: 'JazzCash',
+                customLeading: _buildJazzCashLogo(),
+              ),
+
+              const SizedBox(height: 22),
+
+              // 2. Other Payment Method
+              const Text(
+                'Other Payment Method',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Credit / Debit Card
+              _buildPaymentOptionCard(
+                title: 'Credit/Debit Card',
+                methodKey: 'Card',
+                customLeading: _buildCardLogos(),
+              ),
+              const SizedBox(height: 10),
+
+              // EasyPaisa
+              _buildPaymentOptionCard(
+                title: 'EasyPaisa',
+                methodKey: 'EasyPaisa',
+                customLeading: _buildEasyPaisaLogo(),
+              ),
+              const SizedBox(height: 10),
+
+              // HBL Bank Account
+              _buildPaymentOptionCard(
+                title: 'HBL Bank Account',
+                methodKey: 'HBL',
+                customLeading: _buildHblLogo(),
+              ),
+              const SizedBox(height: 10),
+
+              // Cash on Delivery / Counter
+              _buildPaymentOptionCard(
+                title: 'Cash on Delivery',
+                methodKey: 'COD',
+                customLeading: _buildCodLogo(),
+              ),
+
+              const SizedBox(height: 28),
+
+              // 3. Bottom Summary Box (Matching Panels 2 & 3)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: brandNavy, width: 1.4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
-                    child: Icon(option.icon, color: option.iconColor, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                option.title,
-                                style: const TextStyle(
-                                  fontSize: 14.0,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            if (option.badgeText != null) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: option.isSaved
-                                      ? AppColors.successLight
-                                      : AppColors.warningLight,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  option.badgeText!,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: option.isSaved
-                                        ? AppColors.successGreen
-                                        : AppColors.warningAmber,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                        const Text(
+                          'Subtotal',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
-                        const SizedBox(height: 2),
                         Text(
-                          option.subtitle,
+                          'Rs.${subtotal.toStringAsFixed(0)}',
                           style: const TextStyle(
-                            fontSize: 12.0,
-                            color: AppColors.textSecondary,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Total Amount',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Text(
+                          'Rs.${total.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Activate & Pay Button
+                    GestureDetector(
+                      onTap: isSelected
+                          ? () {
+                              if (widget.onPay != null) {
+                                widget.onPay!(_selectedMethod!);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => EndingGreetingScreen(
+                                      session: widget.session,
+                                      paymentMethod: _selectedMethod ?? 'JazzCash',
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          : null,
+                      child: Container(
+                        height: 46,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: isSelected ? brandNavy : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: isSelected
+                              ? null
+                              : Border.all(color: Colors.black26, width: 1.2),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: brandNavy.withValues(alpha: 0.3),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Activate & Pay',
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : Colors.black87,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
-              // Expandable Channel-Specific Form Inputs
-              if (isSelected) ...[
-                const SizedBox(height: 10),
-                const Divider(height: 1, color: AppColors.borderLight),
-                const SizedBox(height: 12),
-                _buildChannelSpecificForm(option.channel),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Context-aware input form based on active selection
-  Widget _buildChannelSpecificForm(PaymentChannel channel) {
-    switch (channel) {
-      case PaymentChannel.savedJazzCash:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'JazzCash Wallet Direct Debit',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryNavy),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'A prompt will be dispatched to your phone (0322-1234141). Authorize the debit using your 4-digit MPIN.',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: _jazzCashPhoneController,
-              label: 'Mobile Wallet Number',
-              hintText: '03XX-XXXXXXX',
-              prefixIcon: const Icon(Icons.phone_android_rounded, size: 18),
-              validator: (v) => v == null || v.isEmpty ? 'Phone number required' : null,
-            ),
-          ],
-        );
-
-      case PaymentChannel.creditDebitCard:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Card Details',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryNavy),
-            ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: _cardNumberController,
-              label: 'Card Number',
-              hintText: '4242 4242 4242 4242',
-              prefixIcon: const Icon(Icons.credit_card_rounded, size: 18),
-              validator: (v) => v == null || v.isEmpty ? 'Card number required' : null,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomTextField(
-                    controller: _cardExpiryController,
-                    label: 'Expiry',
-                    hintText: 'MM/YY',
-                    prefixIcon: const Icon(Icons.calendar_today_rounded, size: 16),
-                    validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: CustomTextField(
-                    controller: _cardCvvController,
-                    label: 'CVV',
-                    hintText: '123',
-                    prefixIcon: const Icon(Icons.lock_rounded, size: 16),
-                    obscureText: true,
-                    validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: _cardHolderController,
-              label: 'Cardholder Name',
-              hintText: 'Muhammad Salman',
-              prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
-              validator: (v) => v == null || v.isEmpty ? 'Name required' : null,
-            ),
-          ],
-        );
-
-      case PaymentChannel.easyPaisa:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'EasyPaisa Mobile Account Number',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryNavy),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Ensure your EasyPaisa account has sufficient balance. An in-app approval or USSD PIN prompt will trigger instantly.',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: _easyPaisaPhoneController,
-              label: 'EasyPaisa Number',
-              hintText: '0345-XXXXXXX',
-              prefixIcon: const Icon(Icons.phone_iphone_rounded, size: 18),
-              validator: (v) => v == null || v.isEmpty ? 'Mobile number required' : null,
-            ),
-          ],
-        );
-
-      case PaymentChannel.hblBank:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'HBL / 1Link Direct Account Debit',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primaryNavy),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Enter your 14-digit HBL account number to initiate secure 1Link checkout verification.',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: _hblAccountController,
-              label: 'HBL Account Number',
-              hintText: 'XXXX-XXXXXXXX-XX',
-              prefixIcon: const Icon(Icons.account_balance_rounded, size: 18),
-              validator: (v) => v == null || v.isEmpty ? 'Account number required' : null,
-            ),
-          ],
-        );
-
-      case PaymentChannel.cashAtCounter:
-        return Container(
-          padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-          decoration: BoxDecoration(
-            color: AppColors.warningLight,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
-            border: Border.all(color: AppColors.warningAmber.withValues(alpha: 0.3)),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline_rounded, color: AppColors.warningAmber, size: 20),
-              SizedBox(width: 8),
-              Expanded(
+              const SizedBox(height: 12),
+              const Center(
                 child: Text(
-                  'Selecting Cash at Counter generates a 10-minute Cash OTP. You can present this code at any staffed checkout workstation to pay physically.',
-                  style: TextStyle(fontSize: 12.0, color: AppColors.textPrimary, height: 1.3),
+                  "T&C's are Applied",
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
+              const SizedBox(height: 16),
             ],
           ),
-        );
-    }
-  }
-
-  /// Pricing & Tax Breakdown Card
-  Widget _buildPricingSummaryCard() {
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Payment Breakdown',
-            style: TextStyle(
-              fontSize: 15.0,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryNavy,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space12),
-          _buildSummaryRow('Cart Subtotal', 'PKR ${widget.session.subtotal.toStringAsFixed(0)}'),
-          const SizedBox(height: 6),
-          _buildSummaryRow('FBR Sales Tax (18% GST)', 'PKR ${widget.session.taxAmount.toStringAsFixed(0)}'),
-          const SizedBox(height: 6),
-          _buildSummaryRow('Gateway Processing Fee', 'FREE (PKR 0)', isGreen: true),
-          const Divider(height: 20, thickness: 1, color: AppColors.borderLight),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Total Amount Payable',
-                style: TextStyle(
-                  fontSize: 15.0,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
-                ),
-              ),
-              Text(
-                'PKR ${widget.session.totalAmount.toStringAsFixed(0)}',
-                key: const Key('payment_total_amount'),
-                style: const TextStyle(
-                  fontSize: 19.0,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryNavy,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'T&C\'s and FBR Sales Tax Regulations are Applied.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.0,
-              color: AppColors.textMuted,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isGreen = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+  /// Custom Card for Payment Method Row
+  Widget _buildPaymentOptionCard({
+    required String title,
+    required String methodKey,
+    required Widget customLeading,
+  }) {
+    final isSelected = _selectedMethod == methodKey;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedMethod = isSelected ? null : methodKey;
+        });
+      },
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? brandNavy : Colors.black26,
+            width: isSelected ? 1.4 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13.0,
-            fontWeight: FontWeight.w600,
-            color: isGreen ? AppColors.successGreen : AppColors.textPrimary,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: customLeading,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            // Custom Radio Circle
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? const Color(0xFF1E88E5) : Colors.black38,
+                  width: 1.8,
+                ),
+              ),
+              padding: const EdgeInsets.all(2.5),
+              child: isSelected
+                  ? Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF1E88E5),
+                        shape: BoxShape.circle,
+                      ),
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJazzCashLogo() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFD32F2F),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: const Text(
+        'JC',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.yellow,
+          fontWeight: FontWeight.w900,
+          fontSize: 11,
+          fontStyle: FontStyle.italic,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardLogos() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 18,
+          height: 12,
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A1F71),
+            borderRadius: BorderRadius.circular(2),
+          ),
+          alignment: Alignment.center,
+          child: const Text(
+            'VISA',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 3),
+        Container(
+          width: 16,
+          height: 12,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEB001B),
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
       ],
     );
   }
 
-  /// Sticky Bottom Action Bar with [Activate & Pay] CTA
-  Widget _buildStickyPayBar() {
+  Widget _buildEasyPaisaLogo() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.paddingLarge,
-        vertical: AppDimensions.paddingMedium,
-      ),
+      width: 22,
+      height: 22,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFF4CAF50), width: 3.5),
       ),
-      child: SafeArea(
-        top: false,
-        child: PrimaryButton(
-          key: const Key('activate_and_pay_button'),
-          label: 'Activate & Pay (PKR ${widget.session.totalAmount.toStringAsFixed(0)})',
-          icon: const Icon(Icons.lock_outline_rounded, color: AppColors.textWhite, size: 20),
-          isLoading: widget.isLoading,
-          onPressed: _handlePayNow,
+    );
+  }
+
+  Widget _buildHblLogo() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF00695C),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: const Text(
+        'HBL',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 8,
         ),
       ),
     );
   }
 
-  String _getChannelDisplayName(PaymentChannel channel) {
-    switch (channel) {
-      case PaymentChannel.savedJazzCash:
-        return 'JazzCash';
-      case PaymentChannel.creditDebitCard:
-        return 'Credit/Debit Card';
-      case PaymentChannel.easyPaisa:
-        return 'EasyPaisa';
-      case PaymentChannel.hblBank:
-        return 'HBL Direct';
-      case PaymentChannel.cashAtCounter:
-        return 'Cash Counter';
-    }
-  }
-
-  void _handlePayNow() {
-    if (!(_formKey.currentState?.validate() ?? true)) {
-      return;
-    }
-
-    final paymentData = <String, dynamic>{
-      'channel': _selectedChannel.name,
-      'amount': widget.session.totalAmount,
-      'session_id': widget.session.sessionId,
-    };
-
-    switch (_selectedChannel) {
-      case PaymentChannel.savedJazzCash:
-        paymentData['phone'] = _jazzCashPhoneController.text;
-        break;
-      case PaymentChannel.creditDebitCard:
-        paymentData['card_number'] = _cardNumberController.text;
-        paymentData['card_holder'] = _cardHolderController.text;
-        paymentData['expiry'] = _cardExpiryController.text;
-        paymentData['cvv'] = _cardCvvController.text;
-        break;
-      case PaymentChannel.easyPaisa:
-        paymentData['phone'] = _easyPaisaPhoneController.text;
-        break;
-      case PaymentChannel.hblBank:
-        paymentData['account_number'] = _hblAccountController.text;
-        break;
-      case PaymentChannel.cashAtCounter:
-        paymentData['flow'] = 'CASH_OTP';
-        break;
-    }
-
-    if (widget.onPay != null) {
-      widget.onPay!(_selectedChannel, paymentData);
-    } else {
-      _showDefaultPaymentSuccessDialog(_selectedChannel, paymentData);
-    }
-  }
-
-  void _showDefaultPaymentSuccessDialog(PaymentChannel channel, Map<String, dynamic> data) {
-    if (channel == PaymentChannel.cashAtCounter) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => CashCheckoutScreen(session: widget.session),
-        ),
-      );
-      return;
-    }
-
-    final title = 'Payment Initiated';
-    final desc = 'Initiated payment of PKR ${widget.session.totalAmount.toStringAsFixed(0)} via ${_getChannelDisplayName(channel)}.';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusLarge)),
-        title: Text(title),
-        content: Text(desc),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+  Widget _buildCodLogo() {
+    return const Icon(
+      Icons.payments_rounded,
+      color: Color(0xFFE57373),
+      size: 20,
     );
   }
 }

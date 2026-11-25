@@ -1,30 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
-import '../widgets/add_to_cart_confirmation_dialog.dart';
 import 'pre_payment_receipt_screen.dart';
 
-/// Screen CUST-13: Shopping Cart / Checkout Review Screen
-/// (UI/Mobile/Checkout.png, Checkout-1.png to Checkout-4.png)
-///
-/// Features:
-/// - Itemized basket list with thumbnails, product names, unit prices, and line totals.
-/// - Interactive quantity steppers ([-] / [+]) and individual item deletion (X).
-/// - Navy / White Order Summary card showing Subtotal, FBR GST (18%), and Grand Total.
-/// - Clear Cart trigger with confirmation alert.
-/// - End Session trigger with cancellation confirmation.
-/// - Sticky bottom checkout action bar with total PKR amount.
+/// Screen: Shopping Cart & Checkout Review (Matching Image 1: Checkout & Scan counter)
 class CartReviewScreen extends StatelessWidget {
   final SessionModel? initialSession;
   final VoidCallback? onCheckout;
   final VoidCallback? onScanProduct;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   const CartReviewScreen({
     super.key,
@@ -37,7 +27,9 @@ class CartReviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<SessionBloc, SessionState>(
       listener: (context, state) {
-        if (state is SessionError) {
+        if (state is SessionInactive) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        } else if (state is SessionError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -55,7 +47,7 @@ class CartReviewScreen extends StatelessWidget {
           session = initialSession!;
         } else {
           session = const SessionModel(
-            sessionId: 'SE-DEMO-AU',
+            sessionId: 'SE-233689-AU',
             customerUid: 'cust_demo',
             customerName: 'Valued Customer',
           );
@@ -64,49 +56,44 @@ class CartReviewScreen extends StatelessWidget {
         final hasItems = session.items.isNotEmpty;
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: Colors.white,
           appBar: AppBar(
-            backgroundColor: AppColors.cardWhite,
-            elevation: 0.5,
+            backgroundColor: brandNavy,
+            elevation: 0,
+            leading: GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              child: Center(
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ),
+            title: const Text(
+              'Shopping Cart',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primaryNavy, size: 20),
-              tooltip: 'Back',
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-            title: Column(
-              children: [
-                const Text(
-                  'Shopping Cart',
-                  style: TextStyle(
-                    color: AppColors.primaryNavy,
-                    fontSize: 18.0,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  session.sessionId,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              if (hasItems)
-                IconButton(
-                  icon: const Icon(Icons.delete_sweep_outlined, color: AppColors.alertRed, size: 22),
-                  tooltip: 'Clear Cart',
-                  onPressed: () => _confirmClearCart(context, session),
-                ),
-            ],
           ),
           body: hasItems
               ? _buildCartContent(context, session)
               : _buildEmptyState(context, session),
-          bottomNavigationBar: hasItems ? _buildStickyCheckoutBar(context, session) : null,
+          bottomNavigationBar:
+              hasItems ? _buildStickyCheckoutBar(context, session) : null,
         );
       },
     );
@@ -115,48 +102,45 @@ class CartReviewScreen extends StatelessWidget {
   /// Empty Cart State View
   Widget _buildEmptyState(BuildContext context, SessionModel session) {
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 110,
-              height: 110,
+              width: 100,
+              height: 100,
               decoration: BoxDecoration(
-                color: AppColors.primaryNavy.withValues(alpha: 0.08),
+                color: brandNavy.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.shopping_cart_outlined,
-                size: 56,
-                color: AppColors.primaryNavy,
+                size: 52,
+                color: brandNavy,
               ),
             ),
-            const SizedBox(height: AppDimensions.space20),
+            const SizedBox(height: 20),
             const Text(
               'Your Cart is Empty',
               style: TextStyle(
-                fontSize: 20.0,
+                fontSize: 18.0,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: Colors.black87,
               ),
             ),
-            const SizedBox(height: AppDimensions.space8),
+            const SizedBox(height: 8),
             const Text(
-              'You have no items in your shopping basket. Scan barcodes in-store to add products.',
+              'You have no items in your shopping cart. Scan barcodes to add items.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.0,
-                color: AppColors.textSecondary,
-                height: 1.4,
+                fontSize: 13.5,
+                color: Colors.black54,
               ),
             ),
-            const SizedBox(height: AppDimensions.space24),
-            PrimaryButton(
-              label: 'Scan Products',
-              icon: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.textWhite, size: 20),
-              onPressed: () {
+            const SizedBox(height: 24),
+            GestureDetector(
+              onTap: () {
                 if (onScanProduct != null) {
                   onScanProduct!();
                 } else {
@@ -164,28 +148,37 @@ class CartReviewScreen extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (scanCtx) => ScanScreen(
                         onAddToCart: (product, qty, notes) {
-                          try {
-                            context.read<SessionBloc>().add(
-                                  SessionAddItemRequested(
-                                    sessionId: session.sessionId,
-                                    barcode: product.barcode,
-                                    quantity: qty,
-                                    notes: notes,
-                                    productName: product.name,
-                                  ),
-                                );
-                          } catch (_) {}
-                          AddToCartConfirmationDialog.show(
-                            scanCtx,
-                            productName: product.name,
-                            quantity: qty,
-                          );
+                          context.read<SessionBloc>().add(
+                                SessionAddItemRequested(
+                                  sessionId: session.sessionId,
+                                  barcode: product.barcode,
+                                  quantity: qty,
+                                  notes: notes,
+                                  productName: product.name,
+                                ),
+                              );
                         },
                       ),
                     ),
                   );
                 }
               },
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                decoration: BoxDecoration(
+                  color: brandNavy,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  'Scan Products',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -193,316 +186,346 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Active Cart Scrollable Content
+  /// Active Cart Scrollable Content (Matching Image 1: Checkout)
   Widget _buildCartContent(BuildContext context, SessionModel session) {
     return ListView(
-      padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        // Top header summary
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Cart Items (${session.itemCount})',
-              style: const TextStyle(
-                fontSize: 16.0,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            Text(
-              '${session.items.length} ${session.items.length == 1 ? "Product" : "Products"}',
-              style: const TextStyle(
-                fontSize: 13.0,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppDimensions.space12),
-
         // List of Cart Item Cards
         ...session.items.map((item) => _buildCartItemCard(context, session, item)),
 
-        const SizedBox(height: AppDimensions.space16),
+        const SizedBox(height: 16),
 
-        // Order Summary Card
+        // Order Summary Card (Solid Navy #1A3D63)
         _buildOrderSummaryCard(session),
 
-        const SizedBox(height: AppDimensions.space16),
+        const SizedBox(height: 20),
 
-        // Secondary Action Buttons: Clear Cart & End Session
+        // Two Action Buttons: Clear Cart & End Session
         Row(
           children: [
+            // Clear Cart (Red Outlined)
             Expanded(
-              child: PrimaryButton(
-                label: 'Clear Cart',
-                isOutlined: true,
-                backgroundColor: AppColors.alertRed,
-                textColor: AppColors.alertRed,
-                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.alertRed, size: 18),
-                onPressed: () => _confirmClearCart(context, session),
+              child: GestureDetector(
+                onTap: () => _confirmClearCart(context, session),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE53935), width: 1.5),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Clear Cart',
+                    style: TextStyle(
+                      color: Color(0xFFE53935),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: AppDimensions.space12),
+            const SizedBox(width: 14),
+
+            // End Session (Solid Navy)
             Expanded(
-              child: PrimaryButton(
-                label: 'End Session',
-                isOutlined: true,
-                backgroundColor: AppColors.primaryNavy,
-                textColor: AppColors.primaryNavy,
-                icon: const Icon(Icons.close_rounded, color: AppColors.primaryNavy, size: 18),
-                onPressed: () => _confirmEndSession(context, session),
+              child: GestureDetector(
+                onTap: () => _confirmEndSession(context, session),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: brandNavy,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'End Session',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
         ),
 
-        const SizedBox(height: AppDimensions.space24),
+        const SizedBox(height: 16),
       ],
     );
   }
 
-  /// Individual Product Card in Cart
+  /// Individual Product Card in Cart (Matching Image 1)
   Widget _buildCartItemCard(
     BuildContext context,
     SessionModel session,
     SessionItemModel item,
   ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: AppDimensions.space12),
-      padding: const EdgeInsets.all(AppDimensions.paddingMedium),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        border: Border.all(color: AppColors.borderLight),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.black12, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6.0,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Product Thumbnail with Close (X) circle button on top-left
+          Stack(
             children: [
-              // Product Thumbnail
               ClipRRect(
-                borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
+                borderRadius: BorderRadius.circular(10),
                 child: Container(
-                  width: 58,
-                  height: 58,
-                  color: AppColors.surfaceLight,
+                  width: 72,
+                  height: 72,
+                  color: Colors.grey.shade100,
                   child: item.imageUrl != null && item.imageUrl!.isNotEmpty
                       ? Image.network(
                           item.imageUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
-                            Icons.shopping_bag_outlined,
-                            color: AppColors.primaryNavy,
-                            size: 28,
-                          ),
+                          errorBuilder: (context, error, stackTrace) =>
+                              _buildItemPlaceholder(),
                         )
-                      : const Icon(
-                          Icons.shopping_bag_outlined,
-                          color: AppColors.primaryNavy,
-                          size: 28,
-                        ),
+                      : _buildItemPlaceholder(),
                 ),
               ),
-              const SizedBox(width: AppDimensions.space12),
+              Positioned(
+                left: 4,
+                top: 4,
+                child: GestureDetector(
+                  onTap: () => _confirmRemoveItem(context, session, item),
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(
+                      color: brandNavy,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 14),
 
-              // Title, Unit Price & Notes
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          // Title, Price & Quantity Stepper
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      'Rs.${item.unitPrice.toStringAsFixed(0)}',
                       style: const TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 14.0,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        height: 1.25,
+                        color: Colors.black87,
                       ),
                     ),
-                    const SizedBox(height: AppDimensions.space4),
-                    Text(
-                      'PKR ${item.unitPrice.toStringAsFixed(0)} / ${item.unit}',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (item.notes != null && item.notes!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Note: ${item.notes}',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.textMuted,
+                    // Stepper: [-] [qty] [+]
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Minus
+                        GestureDetector(
+                          onTap: () {
+                            if (item.quantity > 1) {
+                              context.read<SessionBloc>().add(
+                                    SessionUpdateItemQuantityRequested(
+                                      sessionId: session.sessionId,
+                                      barcode: item.barcode,
+                                      delta: -1,
+                                    ),
+                                  );
+                            } else {
+                              _confirmRemoveItem(context, session, item);
+                            }
+                          },
+                          child: Container(
+                            width: 32,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.black26, width: 1),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.remove_rounded,
+                              color: Colors.black54,
+                              size: 16,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+                        const SizedBox(width: 8),
 
-              // Remove Item Button (X)
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
-                tooltip: 'Remove Item',
-                onPressed: () => _confirmRemoveItem(context, session, item),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppDimensions.space12),
-          const Divider(height: 1, color: AppColors.borderLight),
-          const SizedBox(height: AppDimensions.space12),
-
-          // Stepper Controls on Left + Line Total on Right
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Quantity Stepper: [-] [qty] [+]
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                  border: Border.all(color: AppColors.borderLight),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                      onTap: () {
-                        if (item.quantity > 1) {
-                          context.read<SessionBloc>().add(
-                                SessionUpdateItemQuantityRequested(
-                                  sessionId: session.sessionId,
-                                  barcode: item.barcode,
-                                  delta: -1,
-                                ),
-                              );
-                        } else {
-                          _confirmRemoveItem(context, session, item);
-                        }
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        child: Icon(Icons.remove_rounded, size: 16, color: AppColors.primaryNavy),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        '${item.quantity}',
-                        style: const TextStyle(
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryNavy,
+                        // Quantity
+                        Container(
+                          width: 32,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: Colors.black26, width: 1),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${item.quantity}',
+                            style: const TextStyle(
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                      onTap: () {
-                        context.read<SessionBloc>().add(
-                              SessionUpdateItemQuantityRequested(
-                                sessionId: session.sessionId,
-                                barcode: item.barcode,
-                                delta: 1,
-                              ),
-                            );
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        child: Icon(Icons.add_rounded, size: 16, color: AppColors.primaryNavy),
-                      ),
+                        const SizedBox(width: 8),
+
+                        // Plus (Solid navy)
+                        GestureDetector(
+                          onTap: () {
+                            context.read<SessionBloc>().add(
+                                  SessionUpdateItemQuantityRequested(
+                                    sessionId: session.sessionId,
+                                    barcode: item.barcode,
+                                    delta: 1,
+                                  ),
+                                );
+                          },
+                          child: Container(
+                            width: 32,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: brandNavy,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-
-              // Line Total
-              Text(
-                'PKR ${item.totalPrice.toStringAsFixed(0)}',
-                style: const TextStyle(
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Order Summary Card with Subtotal, GST, and Total
-  Widget _buildOrderSummaryCard(SessionModel session) {
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Order Summary',
-            style: TextStyle(
-              fontSize: 16.0,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              ],
             ),
           ),
-          const SizedBox(height: AppDimensions.space12),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemPlaceholder() {
+    return Container(
+      color: const Color(0xFFF0F4F8),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.shopping_bag_outlined,
+        color: brandNavy,
+        size: 32,
+      ),
+    );
+  }
+
+  /// Order Summary Card (Solid Navy #1A3D63)
+  Widget _buildOrderSummaryCard(SessionModel session) {
+    final subtotal = session.subtotal > 0
+        ? session.subtotal
+        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+    final total = session.totalAmount > 0 ? session.totalAmount : subtotal;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        color: brandNavy,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: brandNavy.withValues(alpha: 0.25),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Subtotal', style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
-              Text('PKR ${session.subtotal.toStringAsFixed(0)}', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('FBR GST (18%)', style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5)),
-              Text('PKR ${session.taxAmount.toStringAsFixed(0)}', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8.0),
-            child: Divider(height: 1, color: AppColors.borderLight),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Total Amount', style: TextStyle(color: AppColors.textPrimary, fontSize: 15.0, fontWeight: FontWeight.bold)),
+              const Text(
+                'Subtotal',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               Text(
-                'PKR ${session.totalAmount.toStringAsFixed(0)}',
+                'Rs.${subtotal.toStringAsFixed(0)}',
                 style: const TextStyle(
-                  fontSize: 18.0,
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(color: Colors.white38, height: 1),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Total',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primaryNavy,
+                ),
+              ),
+              Text(
+                'Rs.${total.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
@@ -512,51 +535,172 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Sticky Bottom Checkout Bar
+  /// Sticky Bottom Checkout Bar (Solid Navy #1A3D63)
   Widget _buildStickyCheckoutBar(BuildContext context, SessionModel session) {
+    final total = session.totalAmount > 0
+        ? session.totalAmount
+        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.paddingLarge,
-        vertical: AppDimensions.paddingMedium,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      color: Colors.white,
       child: SafeArea(
         top: false,
-        child: PrimaryButton(
-          label: 'Checkout (PKR ${session.totalAmount.toStringAsFixed(0)})',
-          icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.textWhite, size: 20),
-          onPressed: () {
-            if (onCheckout != null) {
-              onCheckout!();
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PrePaymentReceiptScreen(session: session),
+        child: GestureDetector(
+          onTap: () => _showCheckoutConfirmation(context, session),
+          child: Container(
+            height: 50,
+            decoration: BoxDecoration(
+              color: brandNavy,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: brandNavy.withValues(alpha: 0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
-              );
-            }
-          },
+              ],
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Checkout',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '(Rs.${total.toStringAsFixed(0)})',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Checkout Confirmation Modal Card (Matching Image 1 Right Panel: Scan counter)
+  void _showCheckoutConfirmation(BuildContext context, SessionModel session) {
+    final total = session.totalAmount > 0
+        ? session.totalAmount
+        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Checkout',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Total : Rs.${total.toStringAsFixed(0)}',
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Ready for Receipt Generation and Payment Method.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.black87,
+                height: 1.3,
+              ),
+            ),
+            const SizedBox(height: 22),
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(ctx);
+                if (onCheckout != null) {
+                  onCheckout!();
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PrePaymentReceiptScreen(
+                        session: session,
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: Container(
+                height: 48,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: brandNavy,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: brandNavy.withValues(alpha: 0.3),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: const Text(
+                  'Continue',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
         ),
       ),
     );
   }
 
   /// Dialog confirming single item removal
-  void _confirmRemoveItem(BuildContext context, SessionModel session, SessionItemModel item) {
+  void _confirmRemoveItem(
+    BuildContext context,
+    SessionModel session,
+    SessionItemModel item,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusLarge)),
-        title: const Text('Remove Item?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Text('Remove Item?', style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text('Remove "${item.name}" from your shopping cart?'),
         actions: [
           TextButton(
@@ -564,7 +708,7 @@ class CartReviewScreen extends StatelessWidget {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.alertRed),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<SessionBloc>().add(
@@ -582,29 +726,21 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Dialog confirming clearing the entire cart
+  /// Clear Cart confirmation
   void _confirmClearCart(BuildContext context, SessionModel session) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusLarge)),
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.alertRed, size: 26),
-            SizedBox(width: 8),
-            Text('Clear Cart?'),
-          ],
-        ),
-        content: const Text(
-          'Are you sure you want to remove all items from your shopping basket? This cannot be undone.',
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Text('Clear Shopping Cart?', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('Are you sure you want to remove all items from your shopping basket?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Keep Items'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.alertRed),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<SessionBloc>().add(
@@ -618,35 +754,26 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Dialog confirming session termination
+  /// End Session confirmation
   void _confirmEndSession(BuildContext context, SessionModel session) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusLarge)),
-        title: const Row(
-          children: [
-            Icon(Icons.cancel_outlined, color: AppColors.alertRed, size: 26),
-            SizedBox(width: 8),
-            Text('End Session?'),
-          ],
-        ),
-        content: const Text(
-          'Ending your session will clear all items and cancel the current shopping session.',
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Text('End Session?', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('Are you sure you want to end your current shopping session?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: const Text('Keep Shopping'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.alertRed),
+            style: ElevatedButton.styleFrom(backgroundColor: brandNavy),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<SessionBloc>().add(
                     SessionCancelRequested(sessionId: session.sessionId),
                   );
-              Navigator.of(context).maybePop();
             },
             child: const Text('End Session', style: TextStyle(color: Colors.white)),
           ),

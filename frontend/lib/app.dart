@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_colors.dart';
@@ -36,29 +37,72 @@ class ScanGoApp extends StatelessWidget {
         title: 'Happy Mart',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: BlocBuilder<AuthBloc, AuthState>(
-          builder: (context, state) {
-            if (state is AuthAuthenticated) {
-              return MainNavigationShell(productRepository: productRepository);
-            }
-            if (state is AuthLoading || state is AuthInitial) {
-              return const Scaffold(
-                backgroundColor: AppColors.primaryNavy,
-                body: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.textWhite,
-                  ),
-                ),
-              );
-            }
-            return WelcomeScreen(productRepository: productRepository);
-          },
-        ),
+        home: HappyMartSplashScreen(productRepository: productRepository),
         routes: {
           '/welcome': (_) => WelcomeScreen(productRepository: productRepository),
           '/login': (_) => const LoginScreen(),
           '/catalog': (_) => MainNavigationShell(productRepository: productRepository),
         },
+      ),
+    );
+  }
+}
+
+/// Happy Mart Splash Screen matching brand identity (#1A3D63)
+class HappyMartSplashScreen extends StatefulWidget {
+  final ProductRepository? productRepository;
+
+  const HappyMartSplashScreen({super.key, this.productRepository});
+
+  @override
+  State<HappyMartSplashScreen> createState() => _HappyMartSplashScreenState();
+}
+
+class _HappyMartSplashScreenState extends State<HappyMartSplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  Future<void> _startTimer() async {
+    await Future.delayed(const Duration(milliseconds: 2200));
+    if (!mounted) return;
+
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthAuthenticated) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => MainNavigationShell(productRepository: widget.productRepository),
+        ),
+      );
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Color(0xFF1A3D63),
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Color(0xFF1A3D63),
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFF1A3D63),
+        body: Center(
+          child: Image.asset(
+            'assets/images/app-logo.png',
+            width: 200,
+            fit: BoxFit.contain,
+          ),
+        ),
       ),
     );
   }

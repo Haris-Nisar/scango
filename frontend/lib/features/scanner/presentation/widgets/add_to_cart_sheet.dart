@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../catalog/data/models/product_model.dart';
 
-/// Screen CUST-10: Product Details & Add to Cart Modal (UI/Mobile/Cart.png)
-/// Bottom sheet modal displayed after barcode scan or manual entry, allowing
-/// the customer to inspect product details, adjust quantity, add notes, and confirm.
+/// Screen: Product Details & Add to Cart (Matching Panels 3 & 4)
 class AddToCartSheet extends StatefulWidget {
   final ProductModel product;
   final void Function(ProductModel product, int quantity, String notes)? onAddToCart;
   final VoidCallback? onDismiss;
   final int initialQuantity;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   const AddToCartSheet({
     super.key,
@@ -22,7 +18,6 @@ class AddToCartSheet extends StatefulWidget {
     this.initialQuantity = 1,
   });
 
-  /// Static helper to display the modal bottom sheet
   static Future<void> show(
     BuildContext context, {
     required ProductModel product,
@@ -50,6 +45,9 @@ class AddToCartSheet extends StatefulWidget {
 class _AddToCartSheetState extends State<AddToCartSheet> {
   late int _quantity;
   late final TextEditingController _notesController;
+  bool _isSuccess = false;
+
+  static const Color brandNavy = Color(0xFF1A3D63);
 
   @override
   void initState() {
@@ -64,25 +62,36 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
     super.dispose();
   }
 
-  void _incrementQuantity() {
+  void _increment() {
     if (_quantity < widget.product.stockQuantity) {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _quantity++;
-      });
+      setState(() => _quantity++);
     }
   }
 
-  void _decrementQuantity() {
+  void _decrement() {
     if (_quantity > 1) {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _quantity--;
-      });
+      setState(() => _quantity--);
     }
   }
 
   double get _totalPrice => widget.product.price * _quantity;
+
+  void _confirmAddToCart() {
+    setState(() {
+      _isSuccess = true;
+    });
+
+    Future.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted) {
+        widget.onAddToCart?.call(
+          widget.product,
+          _quantity,
+          _notesController.text.trim(),
+        );
+        Navigator.of(context).pop();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,321 +99,375 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
 
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.radiusPill),
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      padding: EdgeInsets.only(
-        left: AppDimensions.paddingLarge,
-        right: AppDimensions.paddingLarge,
-        top: AppDimensions.space16,
-        bottom: AppDimensions.paddingLarge + bottomInset,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Drag Handle Bar
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 1. Top Navy Bar with Back Arrow and "Add to Cart"
+          Container(
+            height: 52,
+            decoration: const BoxDecoration(
+              color: brandNavy,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
-            const SizedBox(height: AppDimensions.space12),
-
-            // Top Header: "< Add to Cart" with Close (X) button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 18,
-                        color: AppColors.primaryNavy,
-                      ),
-                      tooltip: 'Back',
-                      onPressed: () {
-                        widget.onDismiss?.call();
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                    const SizedBox(width: AppDimensions.space4),
-                    const Text(
-                      'Add to Cart',
-                      style: TextStyle(
-                        color: AppColors.primaryNavy,
-                        fontSize: 18.0,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: AppColors.textSecondary,
-                    size: 22,
-                  ),
-                  tooltip: 'Close Modal',
-                  onPressed: () {
+                GestureDetector(
+                  onTap: () {
                     widget.onDismiss?.call();
                     Navigator.of(context).pop();
                   },
-                ),
-              ],
-            ),
-            const Divider(color: AppColors.borderLight, height: 16),
-
-            // Product Hero Image Card
-            Container(
-              height: 150,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: widget.product.imageUrl.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                      child: Image.network(
-                        widget.product.imageUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => _buildFallbackImage(),
-                      ),
-                    )
-                  : _buildFallbackImage(),
-            ),
-            const SizedBox(height: AppDimensions.space16),
-
-            // Category & Stock Indicator
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space12,
-                    vertical: AppDimensions.space4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryNavy.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
-                  ),
-                  child: Text(
-                    widget.product.category,
-                    style: const TextStyle(
-                      color: AppColors.primaryNavy,
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w600,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                      size: 16,
                     ),
                   ),
                 ),
-                Text(
-                  widget.product.stockQuantity > 0
-                      ? 'In Stock (${widget.product.stockQuantity})'
-                      : 'Out of Stock',
-                  style: TextStyle(
-                    color: widget.product.stockQuantity > 0
-                        ? AppColors.successGreen
-                        : AppColors.alertRed,
-                    fontSize: 12.0,
-                    fontWeight: FontWeight.w600,
+                const Expanded(
+                  child: Center(
+                    child: Text(
+                      'Add to Cart',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 28), // balance back button
               ],
             ),
-            const SizedBox(height: AppDimensions.space8),
+          ),
 
-            // Product Title
-            Text(
-              widget.product.name,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18.0,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space4),
-
-            // Barcode Subtitle
-            Text(
-              'Barcode: ${widget.product.barcode}',
-              style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 12.0,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space12),
-
-            // Unit Price Row
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  'Rs. ${widget.product.price.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: AppColors.primaryNavy,
-                    fontSize: 22.0,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space6),
-                Text(
-                  '/ ${widget.product.unit}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13.0,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(color: AppColors.borderLight, height: 24),
-
-            // Quantity Stepper Control
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Quantity',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15.0,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                    border: Border.all(color: AppColors.borderLight),
-                  ),
-                  child: Row(
-                    children: [
-                      // Minus Button
-                      IconButton(
-                        icon: const Icon(Icons.remove_rounded),
-                        iconSize: 20,
-                        color: _quantity > 1 ? AppColors.primaryNavy : AppColors.textMuted,
-                        onPressed: _quantity > 1 ? _decrementQuantity : null,
-                        tooltip: 'Decrease quantity',
-                      ),
-                      // Quantity Number
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space12),
-                        child: Text(
-                          '$_quantity',
-                          style: const TextStyle(
-                            color: AppColors.primaryNavy,
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      // Plus Button
-                      IconButton(
-                        icon: const Icon(Icons.add_rounded),
-                        iconSize: 20,
-                        color: _quantity < widget.product.stockQuantity
-                            ? AppColors.primaryNavy
-                            : AppColors.textMuted,
-                        onPressed: _quantity < widget.product.stockQuantity
-                            ? _incrementQuantity
-                            : null,
-                        tooltip: 'Increase quantity',
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppDimensions.space16),
-
-            // Notes / Special Instructions Field (CUST-10)
-            const Text(
-              'Notes (Optional)',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13.0,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space6),
-            TextField(
-              controller: _notesController,
-              maxLines: 2,
-              style: const TextStyle(fontSize: 14.0),
-              decoration: InputDecoration(
-                hintText: 'Add any Notes here....',
-                hintStyle: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 13.0,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.paddingMedium,
-                  vertical: AppDimensions.space12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                  borderSide: const BorderSide(color: AppColors.borderLight),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-                  borderSide: const BorderSide(color: AppColors.primaryNavy, width: 1.5),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppDimensions.space24),
-
-            // Dynamic "Add to Cart | Rs.XXXX" Primary Button
-            PrimaryButton(
-              label: 'Add to Cart  |  Rs. ${_totalPrice.toStringAsFixed(0)}',
-              icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 20),
-              onPressed: () {
-                final notes = _notesController.text.trim();
-                Navigator.of(context).pop();
-                widget.onAddToCart?.call(widget.product, _quantity, notes);
-              },
-            ),
-          ],
-        ),
+          // 2. Body: Success View (Panel 4) or Details View (Panel 3)
+          if (_isSuccess)
+            _buildSuccessView()
+          else
+            _buildCartFormView(bottomInset),
+        ],
       ),
     );
   }
 
-  Widget _buildFallbackImage() {
-    return Center(
+  /// Panel 3: Add to Cart Form View
+  Widget _buildCartFormView(double bottomInset) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.shopping_bag_outlined,
-            size: 48,
-            color: AppColors.primaryNavy.withValues(alpha: 0.35),
+          // Product Card with Image, Name, Price, and Close Icon
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.black12, width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                // Close button top-left
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: GestureDetector(
+                    onTap: () {
+                      widget.onDismiss?.call();
+                      Navigator.of(context).pop();
+                    },
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: brandNavy,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 14,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Center Image, Name & Price
+                Column(
+                  children: [
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 90,
+                      width: 120,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: widget.product.imageUrl.isNotEmpty
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.network(
+                                widget.product.imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => _buildPlaceholderImage(),
+                              ),
+                            )
+                          : _buildPlaceholderImage(),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.product.name.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Rs.${widget.product.price.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Quantity Stepper Section
+          const Text(
+            'Quantity',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              // Minus Button
+              GestureDetector(
+                onTap: _decrement,
+                child: Container(
+                  width: 44,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: brandNavy, width: 1.2),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.remove_rounded,
+                    color: brandNavy,
+                    size: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Quantity Value
+              Container(
+                width: 44,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.black26, width: 1),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$_quantity',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Plus Button (Solid Navy)
+              GestureDetector(
+                onTap: _increment,
+                child: Container(
+                  width: 44,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: brandNavy,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Optional Notes Section
+          const Text(
+            'Optional',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 6),
-          Text(
-            'Product Preview',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.0,
-              color: AppColors.textSecondary.withValues(alpha: 0.7),
+          Container(
+            height: 42,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.black26, width: 1),
+            ),
+            child: TextField(
+              controller: _notesController,
+              style: const TextStyle(fontSize: 13, color: Colors.black87),
+              decoration: const InputDecoration(
+                hintText: 'Add any Notes here...',
+                hintStyle: TextStyle(fontSize: 12, color: Colors.black38),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // Solid Navy Add to Cart Button with Price
+          GestureDetector(
+            onTap: _confirmAddToCart,
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: brandNavy,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: brandNavy.withValues(alpha: 0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 20),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Add to Cart',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Rs.${_totalPrice.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Panel 4: Added to Cart Success View
+  Widget _buildSuccessView() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: const BoxDecoration(
+              color: brandNavy,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.check_rounded,
+              color: Colors.white,
+              size: 40,
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Added to Cart',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$_quantity x ${widget.product.name}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.black54,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderImage() {
+    return Center(
+      child: Icon(
+        Icons.inventory_2_outlined,
+        size: 38,
+        color: brandNavy.withValues(alpha: 0.6),
       ),
     );
   }

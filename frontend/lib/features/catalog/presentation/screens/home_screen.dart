@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_dimensions.dart';
+import '../../../auth/presentation/screens/login_screen.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/product_repository.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
-import '../widgets/category_chip_list.dart';
 import '../widgets/product_card.dart';
-import '../widgets/promo_banner_carousel.dart';
 
-/// Store Home & Catalog Screen (CUST-05)
-/// Reference: docs/FRONTEND_SPEC.md & UI/Mobile/Home.png
+/// Store Home & Catalog Screen
+/// Exactly matching Happy Mart Home specification (Image Left Panel)
 class HomeScreen extends StatelessWidget {
   final ProductRepository? productRepository;
   final Function(ProductModel)? onProductSelected;
@@ -61,6 +59,41 @@ class HomeScreenView extends StatefulWidget {
 class _HomeScreenViewState extends State<HomeScreenView> {
   final TextEditingController _searchController = TextEditingController();
 
+  static const Color brandNavy = Color(0xFF1A3D63);
+
+  final List<Map<String, dynamic>> _categories = [
+    {
+      'title': 'Electronics',
+      'icon': Icons.devices_other_rounded,
+      'category': 'Beverages',
+    },
+    {
+      'title': 'Fashion',
+      'icon': Icons.checkroom_rounded,
+      'category': 'Snacks',
+    },
+    {
+      'title': 'Gaming',
+      'icon': Icons.sports_esports_rounded,
+      'category': 'Bakery',
+    },
+    {
+      'title': 'Kitchen',
+      'icon': Icons.kitchen_rounded,
+      'category': 'Dairy',
+    },
+    {
+      'title': 'Beauty',
+      'icon': Icons.face_retouching_natural_rounded,
+      'category': 'Produce',
+    },
+    {
+      'title': 'Deals',
+      'icon': Icons.confirmation_number_rounded,
+      'category': 'Pantry',
+    },
+  ];
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -70,7 +103,7 @@ class _HomeScreenViewState extends State<HomeScreenView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: BlocConsumer<ProductBloc, ProductState>(
           listener: (context, state) {
@@ -88,76 +121,62 @@ class _HomeScreenViewState extends State<HomeScreenView> {
               onRefresh: () async {
                 context.read<ProductBloc>().add(const RefreshProductsEvent());
               },
-              color: AppColors.primaryNavy,
+              color: brandNavy,
               child: CustomScrollView(
                 slivers: [
-                  // 1. Top Store Header
+                  // 1. Top Header Container (Brand Navy #1A3D63)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppDimensions.paddingMedium,
-                        AppDimensions.space12,
-                        AppDimensions.paddingMedium,
-                        AppDimensions.space8,
-                      ),
-                      child: _buildStoreHeader(context),
-                    ),
+                    child: _buildTopNavyHeader(context, state),
                   ),
 
-                  // 2. Search Input Bar
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.paddingMedium,
-                        vertical: AppDimensions.space8,
-                      ),
-                      child: _buildSearchBar(context, state),
-                    ),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-                  // 3. Promotional Banner Carousel (shown only when not actively searching)
+                  // 2. Flash Sale Banner (Shown when not searching)
                   if (_searchController.text.isEmpty) ...[
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppDimensions.space8),
-                        child: PromoBannerCarousel(),
-                      ),
+                    SliverToBoxAdapter(
+                      child: _buildFlashSaleBanner(),
                     ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 18)),
+
+                    // 3. Categories Heading & 2x3 Grid
+                    SliverToBoxAdapter(
+                      child: _buildCategoriesSection(context, state),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 18)),
                   ],
 
-                  // 4. Categories Section
+                  // 4. Products List / Search Results Header
                   if (state is ProductLoadedState) ...[
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDimensions.paddingMedium,
-                          AppDimensions.space12,
-                          AppDimensions.paddingMedium,
-                          AppDimensions.space8,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Categories',
-                              style: TextStyle(
-                                fontSize: 18.0,
+                            Text(
+                              _searchController.text.isNotEmpty
+                                  ? 'Search Results'
+                                  : 'Featured Products',
+                              style: const TextStyle(
+                                fontSize: 16.0,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
+                                color: Colors.black87,
                               ),
                             ),
-                            if (state.selectedCategory != 'All')
+                            if (state.selectedCategory != 'All' || _searchController.text.isNotEmpty)
                               TextButton(
                                 onPressed: () {
+                                  _searchController.clear();
                                   context.read<ProductBloc>().add(
-                                        const CategorySelectedEvent('All'),
+                                        const LoadProductsEvent(category: 'All', query: ''),
                                       );
                                 },
                                 child: const Text(
                                   'Clear Filter',
                                   style: TextStyle(
-                                    color: AppColors.primaryNavy,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: brandNavy,
                                   ),
                                 ),
                               ),
@@ -165,63 +184,13 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                         ),
                       ),
                     ),
-                    SliverToBoxAdapter(
-                      child: CategoryChipList(
-                        categories: state.categories,
-                        selectedCategory: state.selectedCategory,
-                        onCategorySelected: (category) {
-                          context.read<ProductBloc>().add(
-                                CategorySelectedEvent(category),
-                              );
-                        },
-                      ),
-                    ),
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: AppDimensions.space16),
-                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 10)),
                   ],
 
-                  // 5. Products Section Title
-                  if (state is ProductLoadedState)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.paddingMedium,
-                          vertical: AppDimensions.space8,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              state.selectedCategory == 'All'
-                                  ? 'All Grocery Products'
-                                  : state.selectedCategory,
-                              style: const TextStyle(
-                                fontSize: 18.0,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              '${state.products.length} items',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                  // 6. Products Grid or State View
+                  // 5. Products Grid
                   _buildContentSliver(context, state),
 
-                  // Bottom padding
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppDimensions.space32),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
               ),
             );
@@ -231,138 +200,420 @@ class _HomeScreenViewState extends State<HomeScreenView> {
     );
   }
 
-  Widget _buildStoreHeader(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppDimensions.space8),
-              decoration: BoxDecoration(
-                color: AppColors.primaryNavy.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.location_on_rounded,
-                color: AppColors.primaryNavy,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Text(
-                      'Happy Mart',
-                      style: TextStyle(
-                        fontSize: 16.0,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryNavy,
-                      ),
-                    ),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: AppColors.primaryNavy,
-                    ),
-                  ],
-                ),
-                Text(
-                  'Sector F-7, Islamabad',
-                  style: TextStyle(
-                    fontSize: 12.0,
-                    color: AppColors.textSecondary.withValues(alpha: 0.9),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            // Notification Bell with Badge
-            IconButton(
-              icon: Stack(
-                clipBehavior: Clip.none,
+  /// 1. Top Store Header with Store Name, Mian Channu, Bell, Login Pill, and Search Bar
+  Widget _buildTopNavyHeader(BuildContext context, ProductState state) {
+    return Container(
+      color: brandNavy,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Left: Store Logo & Location
+              Row(
                 children: [
-                  const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.textPrimary,
-                    size: 26,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    child: Image.asset(
+                      'assets/images/app-logo.png',
+                      color: Colors.white,
+                      fit: BoxFit.contain,
+                    ),
                   ),
-                  Positioned(
-                    top: -2,
-                    right: -2,
+                  const SizedBox(width: 10),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Happy Mart',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      SizedBox(height: 1),
+                      Text(
+                        'Mian Channu , Pakistan',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              // Right: Notification Bell & White Login Button
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.notifications_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    onPressed: widget.onNotificationTap ?? () {},
+                  ),
+                  const SizedBox(width: 2),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    },
                     child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        color: AppColors.alertRed,
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'Login',
+                        style: TextStyle(
+                          color: brandNavy,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              onPressed: widget.onNotificationTap ?? () {},
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+            ],
+          ),
 
-  Widget _buildSearchBar(BuildContext context, ProductState state) {
-    return Container(
-      height: 48.0,
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-        border: Border.all(color: AppColors.borderLight, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6.0,
-            offset: const Offset(0, 2),
+          const SizedBox(height: 14),
+
+          // Search Bar inside Header
+          Container(
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(25),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (val) {
+                context.read<ProductBloc>().add(SearchQueryChangedEvent(val));
+              },
+              style: const TextStyle(fontSize: 13, color: Colors.black87),
+              decoration: InputDecoration(
+                hintText: 'Search Products, Brands...',
+                hintStyle: const TextStyle(fontSize: 12.5, color: Colors.black38),
+                prefixIcon: const Icon(Icons.search_rounded, color: Colors.black45, size: 20),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear_rounded, size: 18, color: Colors.black45),
+                        onPressed: () {
+                          _searchController.clear();
+                          context.read<ProductBloc>().add(const SearchQueryChangedEvent(''));
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
           ),
         ],
       ),
-      child: TextField(
-        controller: _searchController,
-        onChanged: (value) {
-          context.read<ProductBloc>().add(SearchQueryChangedEvent(value));
-        },
-        decoration: InputDecoration(
-          hintText: 'Search Products, Brands, Barcodes...',
-          hintStyle: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 14.0,
+    );
+  }
+
+  /// 2. Flash Sale Banner matching Happy Mart Mockup
+  Widget _buildFlashSaleBanner() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: brandNavy,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: brandNavy.withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            color: AppColors.textSecondary,
-            size: 22,
-          ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, size: 20),
-                  onPressed: () {
-                    _searchController.clear();
-                    context
-                        .read<ProductBloc>()
-                        .add(const SearchQueryChangedEvent(''));
-                  },
-                )
-              : const Icon(
-                  Icons.tune_rounded,
-                  color: AppColors.textMuted,
-                  size: 20,
+        ],
+      ),
+      child: Row(
+        children: [
+          // Left Column
+          Expanded(
+            flex: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'Flash Sale',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12.0),
+                const SizedBox(height: 8),
+                const Text(
+                  'Up to 70 %  Off',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'On top electronics & Gadgets',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () {
+                    context.read<ProductBloc>().add(const LoadProductsEvent(category: 'Beverages'));
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Text(
+                      'Shop Now',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: brandNavy,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Right Column: Sleek Smartphone Graphic
+          Expanded(
+            flex: 4,
+            child: Container(
+              height: 110,
+              alignment: Alignment.centerRight,
+              child: _buildPhoneGraphic(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 3. Categories 2x3 Grid matching Happy Mart Mockup
+  Widget _buildCategoriesSection(BuildContext context, ProductState state) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Categories',
+                style: TextStyle(
+                  fontSize: 16.0,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Colors.black87,
+                size: 22,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // 2 rows x 3 columns Grid of Dark Navy Cards
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _categories.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.05,
+            ),
+            itemBuilder: (context, index) {
+              final cat = _categories[index];
+              final isSelected = state is ProductLoadedState && state.selectedCategory == cat['category'];
+
+              return GestureDetector(
+                onTap: () {
+                  context.read<ProductBloc>().add(
+                        LoadProductsEvent(
+                          category: isSelected ? 'All' : cat['category'],
+                        ),
+                      );
+                },
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFF2E598A) : brandNavy,
+                    borderRadius: BorderRadius.circular(14),
+                    border: isSelected ? Border.all(color: Colors.white, width: 1.5) : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: brandNavy.withValues(alpha: 0.2),
+                        blurRadius: 6,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        cat['icon'] as IconData,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        cat['title'] as String,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneGraphic() {
+    return Container(
+      width: 80,
+      height: 108,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFF2F4F7), Color(0xFFD6DCE2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 8,
+            offset: const Offset(2, 4),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: 10,
+            right: 8,
+            child: Container(
+              width: 36,
+              height: 44,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E7EC),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 4,
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildLens(),
+                      _buildLens(),
+                    ],
+                  ),
+                  _buildLens(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLens() {
+    return Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C2024),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFF6B7280), width: 1.2),
+      ),
+      child: Center(
+        child: Container(
+          width: 3,
+          height: 3,
+          decoration: const BoxDecoration(
+            color: Color(0xFF4B6BFB),
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     );
@@ -370,50 +621,11 @@ class _HomeScreenViewState extends State<HomeScreenView> {
 
   Widget _buildContentSliver(BuildContext context, ProductState state) {
     if (state is ProductLoadingState) {
-      return const SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primaryNavy),
-        ),
-      );
-    }
-
-    if (state is ProductErrorState) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
+      return const SliverToBoxAdapter(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.space24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline_rounded,
-                  size: 54,
-                  color: AppColors.alertRed,
-                ),
-                const SizedBox(height: AppDimensions.space12),
-                Text(
-                  state.message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14.0,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.space16),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryNavy,
-                    foregroundColor: AppColors.textWhite,
-                  ),
-                  onPressed: () {
-                    context.read<ProductBloc>().add(const LoadProductsEvent());
-                  },
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+            padding: EdgeInsets.all(24.0),
+            child: CircularProgressIndicator(color: brandNavy),
           ),
         ),
       );
@@ -421,51 +633,13 @@ class _HomeScreenViewState extends State<HomeScreenView> {
 
     if (state is ProductLoadedState) {
       if (state.products.isEmpty) {
-        return SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(AppDimensions.space24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.search_off_rounded,
-                    size: 64,
-                    color: AppColors.textMuted.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  const Text(
-                    'No Products Found',
-                    style: TextStyle(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space6),
-                  Text(
-                    state.searchQuery.isNotEmpty
-                        ? 'No grocery items match "${state.searchQuery}".'
-                        : 'No active items found in ${state.selectedCategory}.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13.0,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space16),
-                  if (state.searchQuery.isNotEmpty || state.selectedCategory != 'All')
-                    OutlinedButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        context.read<ProductBloc>().add(
-                              const LoadProductsEvent(category: 'All', query: ''),
-                            );
-                      },
-                      child: const Text('Reset All Filters'),
-                    ),
-                ],
+        return const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(24.0),
+            child: Center(
+              child: Text(
+                'No products match your selection.',
+                style: TextStyle(color: Colors.black54, fontSize: 13),
               ),
             ),
           ),
@@ -473,13 +647,13 @@ class _HomeScreenViewState extends State<HomeScreenView> {
       }
 
       return SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDimensions.paddingMedium),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: AppDimensions.space12,
-            crossAxisSpacing: AppDimensions.space12,
-            childAspectRatio: 0.68,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.72,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) {
