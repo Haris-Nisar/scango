@@ -223,28 +223,7 @@ class DefaultAuthRepository implements AuthRepository {
   Future<UserModel?> getCurrentUser() async {
     if (_currentUser != null) return _currentUser;
 
-    // 1. Check live Firebase Auth current user
-    final firebaseUser = _firebaseAuth.currentUser;
-    if (firebaseUser != null) {
-      try {
-        final doc = await _firestore.collection('users').doc(firebaseUser.uid).get();
-        if (doc.exists && doc.data() != null) {
-          _currentUser = UserModel.fromJson(doc.data()!);
-          return _currentUser;
-        }
-      } catch (_) {}
-
-      _currentUser = UserModel(
-        uid: firebaseUser.uid,
-        fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Customer',
-        email: firebaseUser.email ?? '',
-        phone: firebaseUser.phoneNumber,
-        role: 'CUSTOMER',
-      );
-      return _currentUser;
-    }
-
-    // 2. Check SharedPreferences local persistence
+    // 1. Check SharedPreferences local persistence first (instant, <1ms)
     try {
       final prefs = await SharedPreferences.getInstance();
       final uid = prefs.getString('scango_user_uid');
@@ -258,6 +237,20 @@ class DefaultAuthRepository implements AuthRepository {
         return _currentUser;
       }
     } catch (_) {}
+
+    // 2. Check cached Firebase Auth currentUser (synchronous in-memory)
+    final firebaseUser = _firebaseAuth.currentUser;
+    if (firebaseUser != null) {
+      _currentUser = UserModel(
+        uid: firebaseUser.uid,
+        fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Customer',
+        email: firebaseUser.email ?? '',
+        phone: firebaseUser.phoneNumber,
+        role: 'CUSTOMER',
+      );
+      _persistUserLocally(_currentUser!);
+      return _currentUser;
+    }
 
     return null;
   }
