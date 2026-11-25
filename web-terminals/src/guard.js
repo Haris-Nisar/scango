@@ -58,18 +58,52 @@ startCameraBtn.addEventListener('click', async () => {
   }
 
   try {
+    if (html5QrCode) {
+      try {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch (_) {}
+    }
+
     scannerPlaceholder.classList.add('hidden');
     html5QrCode = new Html5Qrcode('qr-reader');
+
+    let cameraConfig = { facingMode: 'environment' };
+    try {
+      const cameras = await Html5Qrcode.getCameras();
+      if (cameras && cameras.length > 0) {
+        const rearCam = cameras.find(c => /back|rear|environment/i.test(c.label));
+        cameraConfig = rearCam ? rearCam.id : cameras[0].id;
+      }
+    } catch (_) {}
+
+    const config = {
+      fps: 15,
+      qrbox: (viewfinderWidth, viewfinderHeight) => {
+        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+        const size = Math.max(160, Math.floor(minEdge * 0.85));
+        return { width: size, height: size };
+      },
+      aspectRatio: 1.0,
+      experimentalFeatures: {
+        useBarCodeDetectorIfSupported: true
+      }
+    };
+
     await html5QrCode.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
+      cameraConfig,
+      config,
       (decodedText) => {
-        handleQrPayload(decodedText);
+        if (decodedText) {
+          manualQrInput.value = decodedText;
+          handleQrPayload(decodedText);
+        }
       },
       () => {}
     );
   } catch (err) {
     scannerPlaceholder.classList.remove('hidden');
+    console.error('Camera error:', err);
     alert(`Could not start camera: ${err?.message || err}. Please use manual input.`);
   }
 });

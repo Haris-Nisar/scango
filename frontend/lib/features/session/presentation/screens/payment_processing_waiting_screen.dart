@@ -148,6 +148,7 @@ class _PaymentProcessingWaitingScreenState
       MaterialPageRoute(
         builder: (_) => DigitalQrReceiptScreen(
           sessionId: widget.sessionId,
+          session: _session,
         ),
       ),
     );

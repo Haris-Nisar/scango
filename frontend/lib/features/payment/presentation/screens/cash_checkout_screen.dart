@@ -331,6 +331,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                     MaterialPageRoute(
                       builder: (context) => DigitalQrReceiptScreen(
                         sessionId: widget.session.sessionId,
+                        session: widget.session,
                       ),
                     ),
                   );
