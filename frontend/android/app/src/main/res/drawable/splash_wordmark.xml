@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The system scales the entire drawable into its 288dp splash icon slot. -->
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="288dp" android:height="288dp" />
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <!-- Offset the transparent margin below the artwork to center the visible mark. -->
+    <item android:width="120dp" android:height="61dp"
+        android:gravity="center" android:top="12dp"
+        android:drawable="@drawable/splash_logo" />
+</layer-list>
