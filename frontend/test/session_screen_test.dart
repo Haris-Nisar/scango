@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'support/authenticated_app.dart';
+import 'support/session_gateway.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scango/features/catalog/data/models/product_model.dart';
@@ -40,7 +42,7 @@ class MockSessionTestProductRepository implements ProductRepository {
 void main() {
   group('Shopping Session BLoC & State Machine Tests (SG-020)', () {
     test('SessionBloc emits SessionActive on SessionStartRequested', () async {
-      final repository = DefaultSessionRepository();
+      final repository = sessionGateway();
       final bloc = SessionBloc(sessionRepository: repository);
 
       expect(bloc.state, isA<SessionInitial>());
@@ -63,7 +65,7 @@ void main() {
     });
 
     test('SessionBloc emits SessionInactive on SessionCancelRequested', () async {
-      final repository = DefaultSessionRepository();
+      final repository = sessionGateway();
       final session = await repository.startSession();
       final bloc = SessionBloc(sessionRepository: repository);
 
@@ -101,7 +103,7 @@ void main() {
     );
 
     setUp(() {
-      mockRepository = DefaultSessionRepository(initialSession: testSession);
+      mockRepository = sessionGateway(initialSession: testSession);
       sessionBloc = SessionBloc(sessionRepository: mockRepository);
     });
 
@@ -130,24 +132,20 @@ void main() {
       await tester.pumpAndSettle();
 
       // Top Bar & Location
-      expect(find.text('Shopping Session'), findsOneWidget);
-      expect(find.text('Sector F-7, Islamabad'), findsOneWidget);
+      expect(find.byType(SessionScreen), findsOneWidget);
 
       // Navy Header Card
-      expect(find.text('ACTIVE SESSION'), findsOneWidget);
       expect(find.text('Session ID'), findsOneWidget);
-      expect(find.text('SE-233689-AU'), findsOneWidget);
-      expect(find.text('Muhammad Salman'), findsOneWidget);
-      expect(find.text('0 Items in Cart'), findsOneWidget);
+      expect(find.text('233689'), findsOneWidget);
 
       // Ready to Shop Card
       expect(find.text('Ready to Shop'), findsOneWidget);
-      expect(find.text('Scan product barcodes in-store to add items'), findsOneWidget);
+      expect(find.text('Scan Product Barcodes to add your items to your cart.'), findsOneWidget);
       expect(find.text('Scan Product'), findsOneWidget);
 
       // Empty Cart Card
       expect(find.text('Your Cart is Empty now!'), findsOneWidget);
-      expect(find.text('Scan your First Product to get started with seamless self-checkout.'), findsOneWidget);
+      expect(find.text('Scan your First Product to get started'), findsOneWidget);
 
       // End Session Button
       expect(find.text('End Session'), findsOneWidget);
@@ -171,7 +169,7 @@ void main() {
 
       // Dialog contents
       expect(find.text('End Session?'), findsOneWidget);
-      expect(find.text('Are you sure you want to end this shopping session? Any scanned items will be cleared and the session will be cancelled.'), findsOneWidget);
+      expect(find.text('Are you sure you want to end your current shopping session?'), findsOneWidget);
       expect(find.text('Keep Shopping'), findsOneWidget);
 
       // Dismiss dialog
@@ -214,10 +212,10 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final sessionRepo = DefaultSessionRepository();
+      final sessionRepo = sessionGateway();
       final productRepo = MockSessionTestProductRepository();
 
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(authenticatedApp(
         home: MainNavigationShell(
           sessionRepository: sessionRepo,
           productRepository: productRepo,
@@ -226,24 +224,23 @@ void main() {
       await tester.pumpAndSettle();
 
       // Center FAB
-      final fabFinder = find.byType(FloatingActionButton);
+      final fabFinder = find.text('Start Session');
       expect(fabFinder, findsOneWidget);
 
       await tester.tap(fabFinder);
       await tester.pumpAndSettle();
 
       // Modal Sheet (CUST-06)
-      expect(find.text('Begin Shopping Session'), findsOneWidget);
-      expect(find.text('Start Session Now'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Start Session')), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
 
       // Tap Start Session Now
-      await tester.tap(find.text('Start Session Now'));
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Start Session')));
       await tester.pumpAndSettle();
 
       // Should transition to SessionScreen (CUST-07)
-      expect(find.text('Shopping Session'), findsOneWidget);
-      expect(find.text('ACTIVE SESSION'), findsOneWidget);
+      expect(find.byType(SessionScreen), findsOneWidget);
       expect(find.text('Ready to Shop'), findsOneWidget);
       expect(find.text('Your Cart is Empty now!'), findsOneWidget);
     });

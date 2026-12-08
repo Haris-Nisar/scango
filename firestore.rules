@@ -51,7 +51,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || hasRole('STORE_MANAGER');
 
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.role == 'CUSTOMER';
 
       allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
                     || hasRole('STORE_MANAGER');
@@ -75,16 +75,19 @@ service cloud.firestore {
     // 3. SHOPPING SESSIONS & SESSIONS COLLECTION (/shopping_sessions/{sessionId})
     // =========================================================================
     // Document ID: Session ID (e.g. 'SE-233689-AU')
+    function canReadSession() {
+      return isOwner(resource.data.customer_uid) || hasRole('CASHIER') ||
+        hasRole('GATE_GUARD') || hasRole('STORE_MANAGER') || hasRole('ADMIN');
+    }
+
     match /shopping_sessions/{sessionId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      allow delete: if false;
+      allow read: if canReadSession();
+      allow write: if false;
     }
 
     match /sessions/{sessionId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
-      allow delete: if false;
+      allow read: if canReadSession();
+      allow write: if false;
     }
 
     // =========================================================================
@@ -98,7 +101,7 @@ service cloud.firestore {
     match /audit_logs/{logId} {
       allow read: if hasRole('STORE_MANAGER');
 
-      allow create: if isAuthenticated();
+      allow create: if false;
 
       allow update, delete: if false;
     }

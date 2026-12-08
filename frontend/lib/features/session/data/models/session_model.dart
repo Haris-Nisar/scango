@@ -122,7 +122,7 @@ class SessionModel extends Equatable {
   });
 
   bool get isActive => status == 'ACTIVE' || status == 'PENDING_PAYMENT';
-  bool get isPaid => status == 'PAID' || status == 'EXIT_CLEARED' || receipt != null;
+  bool get isPaid => status == 'PAID' || status == 'EXIT_CLEARED';
   bool get isEmpty => items.isEmpty;
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
@@ -161,7 +161,7 @@ class SessionModel extends Equatable {
       isLocked: json['is_locked'] as bool? ?? false,
       cancelReason: json['cancel_reason'] as String?,
       receipt: json['receipt'] as Map<String, dynamic>?,
-      payment: json['payment'] as Map<String, dynamic>?,
+      payment: json['payment'] as Map<String, dynamic>? ?? (json['payment_status'] == null ? null : {'status': json['payment_status'], 'method': json['payment_method']}),
     );
   }
 

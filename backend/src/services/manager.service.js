@@ -1,4 +1,4 @@
-const { db } = require('../config/firebase');
+const { db, auth } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 
@@ -224,136 +224,59 @@ class ManagerService {
   /**
    * List all staff members (Admin/Manager)
    */
+  _staffProfile(user) {
+    return { id: user.uid, name: user.displayName || '', email: user.email,
+      role: user.customClaims?.role, status: user.disabled ? 'DISABLED' : 'ACTIVE' };
+  }
+
   async getStaffList() {
-    const DEFAULT_STAFF = [
-      {
-        id: 'staff_admin_01',
-        name: 'Store Administrator',
-        email: 'admin@happymart.pk',
-        role: 'ADMIN',
-        status: 'ACTIVE',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-      {
-        id: 'staff_cashier_01',
-        name: 'Counter Cashier #1',
-        email: 'cashier@happymart.pk',
-        role: 'CASHIER',
-        status: 'ACTIVE',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-      {
-        id: 'staff_guard_01',
-        name: 'Turnstile Security Guard',
-        email: 'guard@happymart.pk',
-        role: 'GATE_GUARD',
-        status: 'ACTIVE',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-    ];
+    const staff = [];
+    let pageToken;
+    do {
+      const page = await auth.listUsers(1000, pageToken);
+      for (const user of page.users) {
+        if (['ADMIN', 'STORE_MANAGER', 'CASHIER', 'GATE_GUARD'].includes(user.customClaims?.role)) {
+          staff.push(this._staffProfile(user));
+        }
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    return staff;
+  }
 
-    let staffList = [];
+  async createStaff({ name, email, password, role = 'CASHIER' }) {
+    if (!name || !email || !password || !['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(role)) {
+      throw Object.assign(new Error('A name, email, password and valid staff role are required'), { statusCode: 400 });
+    }
+    const user = await auth.createUser({ displayName: name.trim(), email: email.trim(), password, disabled: true });
     try {
-      const snap = await db.collection('staff_users').get();
-      if (!snap.empty) {
-        snap.forEach((doc) => {
-          staffList.push({ id: doc.id, ...doc.data() });
-        });
-      }
-    } catch (e) {
-      logger.warn(`Could not read staff_users collection: ${e.message}`);
-    }
-
-    // Merge default staff if not already present
-    DEFAULT_STAFF.forEach((def) => {
-      if (!staffList.some((s) => s.email === def.email || s.id === def.id)) {
-        staffList.unshift(def);
-      }
-    });
-
-    return staffList;
-  }
-
-  /**
-   * Create new staff user account with email, password & role
-   */
-  async createStaff({ name, email, password, role = 'CASHIER', createdBy }) {
-    if (!name || !email || !password) {
-      const err = new Error('Name, email, and password are required');
-      err.statusCode = 400;
+      await auth.setCustomUserClaims(user.uid, { role });
+      await auth.updateUser(user.uid, { disabled: false });
+      return this._staffProfile(await auth.getUser(user.uid));
+    } catch (err) {
+      await auth.deleteUser(user.uid);
       throw err;
     }
-
-    const cleanEmail = String(email).toLowerCase().trim();
-    const cleanRole = String(role).toUpperCase().trim();
-
-    // Check if email already exists
-    const existing = await db.collection('staff_users').where('email', '==', cleanEmail).limit(1).get().catch(() => ({ empty: true }));
-    if (!existing.empty) {
-      const err = new Error(`Staff user with email "${cleanEmail}" already exists`);
-      err.statusCode = 409;
-      throw err;
-    }
-
-    const staffId = `staff_${cleanRole.toLowerCase()}_${Date.now().toString().slice(-6)}`;
-    const staffDoc = {
-      id: staffId,
-      name: name.trim(),
-      email: cleanEmail,
-      password: password.trim(), // Stored so admin can manage credentials
-      role: cleanRole,
-      status: 'ACTIVE',
-      created_by: createdBy || 'admin',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    await db.collection('staff_users').doc(staffId).set(staffDoc);
-    logger.info(`Admin created staff user [${staffId}] with role [${cleanRole}] and email [${cleanEmail}].`);
-
-    return staffDoc;
   }
 
-  /**
-   * Toggle staff active/disabled status
-   */
+  async _managedStaff(staffId) {
+    const user = await auth.getUser(staffId);
+    if (!['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(user.customClaims?.role)) {
+      throw Object.assign(new Error('Account cannot be managed from this terminal'), { statusCode: 403 });
+    }
+    return user;
+  }
+
   async toggleStaffStatus(staffId) {
-    const docRef = db.collection('staff_users').doc(staffId);
-    const snap = await docRef.get();
-
-    if (!snap.exists) {
-      // If it's one of default staff, persist it first then toggle
-      const defaults = await this.getStaffList();
-      const def = defaults.find((s) => s.id === staffId);
-      if (def) {
-        const newStatus = def.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-        const updated = { ...def, status: newStatus, updated_at: new Date().toISOString() };
-        await docRef.set(updated);
-        return updated;
-      }
-      const err = new Error(`Staff member [${staffId}] not found`);
-      err.statusCode = 404;
-      throw err;
-    }
-
-    const current = snap.data();
-    const newStatus = current.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
-    await docRef.update({
-      status: newStatus,
-      updated_at: new Date().toISOString(),
-    });
-
-    return { ...current, status: newStatus };
+    const user = await this._managedStaff(staffId);
+    await auth.updateUser(staffId, { disabled: !user.disabled });
+    return this._staffProfile(await auth.getUser(staffId));
   }
 
-  /**
-   * Delete staff member
-   */
   async deleteStaff(staffId) {
-    const docRef = db.collection('staff_users').doc(staffId);
-    await docRef.delete();
-    logger.info(`Admin deleted staff user [${staffId}].`);
-    return { success: true, message: `Staff user [${staffId}] deleted successfully` };
+    await this._managedStaff(staffId);
+    await auth.deleteUser(staffId);
+    return { success: true };
   }
 
   /**

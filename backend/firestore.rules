@@ -51,7 +51,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || hasRole('STORE_MANAGER');
 
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.role == 'CUSTOMER';
 
       allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
                     || hasRole('STORE_MANAGER');
@@ -72,37 +72,22 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 3. SHOPPING SESSIONS COLLECTION (/shopping_sessions/{sessionId})
+    // 3. SHOPPING SESSIONS & SESSIONS COLLECTION (/shopping_sessions/{sessionId})
     // =========================================================================
     // Document ID: Session ID (e.g. 'SE-233689-AU')
-    // - Read: Customer owner OR store staff (Cashier, Gate Guard, Store Manager)
-    // - Create: Customer owner with initial status == 'ACTIVE'
-    // - Update:
-    //     - Customer owner if session status == 'ACTIVE' (cart item adjustments)
-    //     - Cashier (for cash payment verification & marking PAID)
-    //     - Gate Guard (for exit verification & approval)
-    //     - Store Manager (supervisory adjustments)
-    // - Delete: Forbidden (sessions are permanent transactional audit records)
+    function canReadSession() {
+      return isOwner(resource.data.customer_uid) || hasRole('CASHIER') ||
+        hasRole('GATE_GUARD') || hasRole('STORE_MANAGER') || hasRole('ADMIN');
+    }
+
     match /shopping_sessions/{sessionId} {
-      allow read: if isAuthenticated() && (
-        resource.data.customer_uid == request.auth.uid ||
-        hasRole('CASHIER') ||
-        hasRole('GATE_GUARD') ||
-        hasRole('STORE_MANAGER')
-      );
+      allow read: if canReadSession();
+      allow write: if false;
+    }
 
-      allow create: if isAuthenticated() &&
-        request.resource.data.customer_uid == request.auth.uid &&
-        request.resource.data.status == 'ACTIVE';
-
-      allow update: if isAuthenticated() && (
-        (resource.data.customer_uid == request.auth.uid && resource.data.status == 'ACTIVE') ||
-        hasRole('CASHIER') ||
-        hasRole('GATE_GUARD') ||
-        hasRole('STORE_MANAGER')
-      );
-
-      allow delete: if false;
+    match /sessions/{sessionId} {
+      allow read: if canReadSession();
+      allow write: if false;
     }
 
     // =========================================================================
@@ -116,7 +101,7 @@ service cloud.firestore {
     match /audit_logs/{logId} {
       allow read: if hasRole('STORE_MANAGER');
 
-      allow create: if isAuthenticated();
+      allow create: if false;
 
       allow update, delete: if false;
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/circular_back_button.dart';
@@ -88,11 +88,16 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
       _errorMessage = null;
     });
 
+    final otp = _otpController.text.trim();
+    if (!RegExp(r'^[0-9]{4}$').hasMatch(otp)) {
+      setState(() => _errorMessage = otp.isEmpty ? 'Please enter customer 4-digit Cash OTP' : 'Cash OTP must be exactly 4 digits');
+      return;
+    }
     final tendered = double.tryParse(_cashTenderedController.text.trim());
     if (tendered != null && tendered < widget.session.totalAmount) {
       setState(() {
         _errorMessage =
-            'Amount received (PKR $tendered) is less than total payable (PKR ${widget.session.totalAmount})';
+            'Cash received (PKR $tendered) is less than total payable (PKR ${widget.session.totalAmount})';
       });
       return;
     }
@@ -104,7 +109,7 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
     try {
       final result = await _repository.verifyCashPayment(
         sessionId: widget.session.sessionId,
-        otpCode: widget.session.sessionId,
+        otpCode: otp,
         cashReceived: tendered ?? widget.session.totalAmount,
       );
 
@@ -416,6 +421,11 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: AppDimensions.space16),
+          CustomTextField(
+            key: const Key('cashier_otp_input'), label: 'Customer cash code', hintText: '4-digit code',
+            controller: _otpController, keyboardType: TextInputType.number,
           ),
           const SizedBox(height: AppDimensions.space16),
           // Cash Received field

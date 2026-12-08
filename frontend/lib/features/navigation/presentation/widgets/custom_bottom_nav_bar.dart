@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Custom Bottom Navigation Bar matching Happy Mart design specification (#1A3D63)
 class CustomBottomNavBar extends StatelessWidget {

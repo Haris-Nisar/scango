@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script type="module" crossorigin src="/assets/cashier-CX8dR2oW.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-CfUcU0LZ.js">
+  <script type="module" crossorigin src="/assets/cashier-DtZnWw_b.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-juK3bUbN.js">
   <link rel="stylesheet" crossorigin href="/assets/api-CZ36Bezo.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
@@ -110,6 +110,9 @@
         </div>
 
         <form id="settle-form" class="space-y-4">
+          <label for="cash-otp">Customer cash code</label>
+          <input id="cash-otp" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required class="border rounded px-3 py-2 w-full">
+
           <!-- Active Loaded Session Banner (No duplicate entry required) -->
           <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between">
             <div class="flex items-center space-x-3">

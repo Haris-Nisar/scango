@@ -11,7 +11,11 @@ const { createReceiptQrPayload, verifyReceiptQrPayload } = require('../utils/cry
  */
 class ReceiptService {
   constructor() {
-    this.qrHmacSecret = process.env.QR_HMAC_SECRET || 'scan_and_go_qr_hmac_secret_2026';
+    this.qrHmacSecret = process.env.RECEIPT_HMAC_SECRET || process.env.QR_HMAC_SECRET;
+    if (!this.qrHmacSecret && process.env.NODE_ENV === 'production') {
+      throw new Error('RECEIPT_HMAC_SECRET is required in production');
+    }
+    this.qrHmacSecret ||= 'scan_and_go_qr_hmac_secret_2026';
   }
 
   /**
@@ -32,137 +36,139 @@ class ReceiptService {
 
     // 1. Fetch shopping session
     const sessionRef = db.collection('shopping_sessions').doc(sessionId);
-    const sessionSnap = await sessionRef.get();
+    return db.runTransaction(async tx => {
+      const sessionSnap = await tx.get(sessionRef);
 
-    if (!sessionSnap.exists) {
-      const err = new Error(`Shopping session [${sessionId}] not found`);
-      err.code = 'SESSION_NOT_FOUND';
-      err.statusCode = 404;
-      throw err;
-    }
+      if (!sessionSnap.exists) {
+        const err = new Error(`Shopping session [${sessionId}] not found`);
+        err.code = 'SESSION_NOT_FOUND';
+        err.statusCode = 404;
+        throw err;
+      }
 
-    const session = sessionSnap.data();
+      const session = sessionSnap.data();
 
-    // 2. Validate customer access boundary if invoked by customer
-    if (user && user.role === 'CUSTOMER' && session.customer_uid !== user.uid) {
-      const err = new Error('Unauthorized to access or generate receipt for this session');
-      err.code = 'FORBIDDEN_SESSION_ACCESS';
-      err.statusCode = 403;
-      throw err;
-    }
+      // 2. Validate customer access boundary if invoked by customer
+      if (user && user.role === 'CUSTOMER' && session.customer_uid !== user.uid) {
+        const err = new Error('Unauthorized to access or generate receipt for this session');
+        err.code = 'FORBIDDEN_SESSION_ACCESS';
+        err.statusCode = 403;
+        throw err;
+      }
 
-    // 3. Status pre-condition: Must be in PAID or EXIT_CLEARED status
-    if (session.status !== SESSION_STATUS.PAID && session.status !== SESSION_STATUS.EXIT_CLEARED) {
-      const err = new Error(`Cannot generate QR receipt for unpaid session. Current status: [${session.status}]`);
-      err.code = 'SESSION_NOT_PAID';
-      err.statusCode = 400;
-      throw err;
-    }
+      // 3. Status pre-condition: Must be in PAID or EXIT_CLEARED status
+      if (session.status !== SESSION_STATUS.PAID && session.status !== SESSION_STATUS.EXIT_CLEARED) {
+        const err = new Error(`Cannot generate QR receipt for unpaid session. Current status: [${session.status}]`);
+        err.code = 'SESSION_NOT_PAID';
+        err.statusCode = 400;
+        throw err;
+      }
 
-    // 4. Idempotency: Return existing receipt if already signed
-    if (session.receipt && session.receipt.receipt_token && session.receipt.raw_qr_payload) {
-      logger.info(`[ReceiptService] Idempotent receipt lookup for session [${sessionId}]`);
+      // 4. Idempotency: Return existing receipt if already signed
+      if (session.receipt?.receipt_token && this.verifyReceipt(session.receipt.raw_qr_payload).isValid) {
+        logger.info(`[ReceiptService] Idempotent receipt lookup for session [${sessionId}]`);
+        return {
+          session_id: sessionId,
+          ...session.receipt,
+          total_amount: session.total_amount,
+          paid_at: session.paid_at,
+          is_idempotent: true,
+        };
+      }
+
+      // 5. Generate UUID token and receipt number
+      const receiptToken = crypto.randomUUID();
+      const cleanId = sessionId.replace(/^SE-|-AU$/g, '');
+      const receiptNo = `${cleanId}-SE`;
+      const nowIso = new Date().toISOString();
+      const paidTimestamp = Math.floor(new Date(session.paid_at || nowIso).getTime() / 1000);
+      const paidAmount = Number(session.total_amount || 0);
+
+      // 6. Compute HMAC-SHA256 signature and raw QR payload
+      const rawQrPayload = createReceiptQrPayload(
+        {
+          sessionId,
+          receiptNo,
+          receiptToken,
+          paidAmount,
+          paidTimestamp,
+        },
+        this.qrHmacSecret
+      );
+
+      const parts = rawQrPayload.split('.');
+      const signature = parts[parts.length - 1];
+
+      // 7. Construct receipt document
+      const receiptData = {
+        receipt_token: receiptToken,
+        receipt_no: receiptNo,
+        signature: signature,
+        raw_qr_payload: rawQrPayload,
+        issued_at: nowIso,
+        is_redeemed: false,
+        cleared_at: null,
+        guard_uid: null,
+      };
+
+      // 8. Atomically persist to shopping_sessions
+      tx.update(sessionRef, {
+        receipt: receiptData,
+        receipt_id: receiptNo,
+        updated_at: nowIso,
+      });
+
+      // 9. Persist to dedicated receipts collection
+      tx.set(db.collection('receipts').doc(receiptNo), {
+        receipt_no: receiptNo,
+        session_id: sessionId,
+        customer_uid: session.customer_uid,
+        customer_name: session.customer_name || 'Customer',
+        total_amount: paidAmount,
+        subtotal: session.subtotal || 0,
+        tax: session.tax || session.tax_amount || 0,
+        items: session.items || [],
+        payment_method: session.payment_method || 'UNKNOWN',
+        paid_at: session.paid_at || nowIso,
+        issued_at: nowIso,
+        receipt_token: receiptToken,
+        signature: signature,
+        raw_qr_payload: rawQrPayload,
+        is_redeemed: false,
+        cleared_at: null,
+        guard_uid: null,
+      });
+
+      // 10. Record immutable audit log
+      tx.set(db.collection('audit_logs').doc(), {
+        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+        session_id: sessionId,
+        action: 'QR_RECEIPT_GENERATED',
+        event_type: 'QR_RECEIPT_GENERATED',
+        performed_by: session.customer_uid || (user ? user.uid : 'SYSTEM'),
+        user_role: 'SYSTEM',
+        details: {
+          receipt_no: receiptNo,
+          receipt_token: receiptToken,
+          amount: paidAmount,
+        },
+        timestamp: nowIso,
+      });
+
+      logger.info(`[ReceiptService] Cryptographic QR receipt generated for session [${sessionId}] (Receipt: ${receiptNo})`);
+
       return {
         session_id: sessionId,
-        ...session.receipt,
-        total_amount: session.total_amount,
-        paid_at: session.paid_at,
-        is_idempotent: true,
-      };
-    }
-
-    // 5. Generate UUID token and receipt number
-    const receiptToken = crypto.randomUUID();
-    const cleanId = sessionId.replace(/^SE-|-AU$/g, '');
-    const receiptNo = `${cleanId}-SE`;
-    const nowIso = new Date().toISOString();
-    const paidTimestamp = Math.floor(new Date(session.paid_at || nowIso).getTime() / 1000);
-    const paidAmount = Number(session.total_amount || 0);
-
-    // 6. Compute HMAC-SHA256 signature and raw QR payload
-    const rawQrPayload = createReceiptQrPayload(
-      {
-        sessionId,
-        receiptNo,
-        receiptToken,
-        paidAmount,
-        paidTimestamp,
-      },
-      this.qrHmacSecret
-    );
-
-    const parts = rawQrPayload.split('.');
-    const signature = parts[parts.length - 1];
-
-    // 7. Construct receipt document
-    const receiptData = {
-      receipt_token: receiptToken,
-      receipt_no: receiptNo,
-      signature: signature,
-      raw_qr_payload: rawQrPayload,
-      issued_at: nowIso,
-      is_redeemed: false,
-      cleared_at: null,
-      guard_uid: null,
-    };
-
-    // 8. Atomically persist to shopping_sessions
-    await sessionRef.update({
-      receipt: receiptData,
-      receipt_id: receiptNo,
-      updated_at: nowIso,
-    });
-
-    // 9. Persist to dedicated receipts collection
-    await db.collection('receipts').doc(receiptNo).set({
-      receipt_no: receiptNo,
-      session_id: sessionId,
-      customer_uid: session.customer_uid,
-      customer_name: session.customer_name || 'Customer',
-      total_amount: paidAmount,
-      subtotal: session.subtotal || 0,
-      tax: session.tax || session.tax_amount || 0,
-      items: session.items || [],
-      payment_method: session.payment_method || 'UNKNOWN',
-      paid_at: session.paid_at || nowIso,
-      issued_at: nowIso,
-      receipt_token: receiptToken,
-      signature: signature,
-      raw_qr_payload: rawQrPayload,
-      is_redeemed: false,
-      cleared_at: null,
-      guard_uid: null,
-    });
-
-    // 10. Record immutable audit log
-    await db.collection('audit_logs').add({
-      log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      session_id: sessionId,
-      action: 'QR_RECEIPT_GENERATED',
-      event_type: 'QR_RECEIPT_GENERATED',
-      performed_by: session.customer_uid || (user ? user.uid : 'SYSTEM'),
-      user_role: 'SYSTEM',
-      details: {
         receipt_no: receiptNo,
         receipt_token: receiptToken,
-        amount: paidAmount,
-      },
-      timestamp: nowIso,
+        signature: signature,
+        raw_qr_payload: rawQrPayload,
+        total_amount: paidAmount,
+        paid_at: session.paid_at || nowIso,
+        issued_at: nowIso,
+        is_redeemed: false,
+      };
     });
-
-    logger.info(`[ReceiptService] Cryptographic QR receipt generated for session [${sessionId}] (Receipt: ${receiptNo})`);
-
-    return {
-      session_id: sessionId,
-      receipt_no: receiptNo,
-      receipt_token: receiptToken,
-      signature: signature,
-      raw_qr_payload: rawQrPayload,
-      total_amount: paidAmount,
-      paid_at: session.paid_at || nowIso,
-      issued_at: nowIso,
-      is_redeemed: false,
-    };
   }
 
   /**
@@ -198,7 +204,8 @@ class ReceiptService {
       throw err;
     }
 
-    if (session.receipt && session.receipt.receipt_token) {
+    if ((session.status === SESSION_STATUS.PAID || session.status === SESSION_STATUS.EXIT_CLEARED) &&
+        session.receipt?.receipt_token && this.verifyReceipt(session.receipt.raw_qr_payload).isValid) {
       return {
         session_id: sessionId,
         ...session.receipt,

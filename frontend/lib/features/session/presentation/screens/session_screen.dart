@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/circular_back_button.dart';
@@ -50,17 +50,14 @@ class SessionScreen extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        SessionModel session = initialSession ??
-            const SessionModel(
-              sessionId: '233689',
-              customerUid: 'mock_usr',
-              customerName: 'Customer',
-            );
-
-        if (state is SessionActive) {
-          session = state.session;
+        final session = state is SessionActive ? state.session : initialSession;
+        if (session == null) {
+          return Scaffold(
+            body: Center(child: state is SessionLoading
+                ? const CircularProgressIndicator()
+                : const Text('No active shopping session')),
+          );
         }
-
         final hasItems = session.items.isNotEmpty;
 
         return Scaffold(
@@ -217,11 +214,14 @@ class SessionScreen extends StatelessWidget {
                   Expanded(
                     child: GestureDetector(
                       onTap: hasItems
-                          ? () {
+                          ? onViewCartTap ?? () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => CartReviewScreen(initialSession: session),
+                                  builder: (_) => BlocProvider.value(
+                                    value: context.read<SessionBloc>(),
+                                    child: CartReviewScreen(initialSession: session),
+                                  ),
                                 ),
                               );
                             }
@@ -393,7 +393,7 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
-  void _showCheckoutModeSheet(BuildContext context, SessionModel session) {
+  Future<void> _showCheckoutModeSheet(BuildContext context, SessionModel session) async {
     if (session.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -405,6 +405,13 @@ class SessionScreen extends StatelessWidget {
       return;
     }
 
+    try {
+      session = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $error')));
+      return;
+    }
+    if (!context.mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -450,7 +457,7 @@ class SessionScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Option 1: Pay Digital (Instant Gateway)
+              // Option 1: Pay with a mobile wallet
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 shape: RoundedRectangleBorder(
@@ -465,8 +472,8 @@ class SessionScreen extends StatelessWidget {
                   ),
                   child: const Icon(Icons.credit_card_rounded, color: brandNavy),
                 ),
-                title: const Text('Pay Digital (Instant Gateway)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Receipt preview followed by JazzCash, EasyPaisa, Card gateway'),
+                title: const Text('Pay with a mobile wallet', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('JazzCash or EasyPaisa'),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: brandNavy),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -481,7 +488,7 @@ class SessionScreen extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Option 2: Pay Cash / Physical Card at Counter
+              // Option 2: Pay cash at the counter at Counter
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 shape: RoundedRectangleBorder(
@@ -496,8 +503,8 @@ class SessionScreen extends StatelessWidget {
                   ),
                   child: const Icon(Icons.point_of_sale_rounded, color: Colors.green),
                 ),
-                title: const Text('Pay Cash / Physical Card', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Show 6-character Session ID (${session.sessionId.replaceAll(RegExp(r'^SE-|-AU$', caseSensitive: false), '').trim()}) to cashier'),
+                title: const Text('Pay cash at the counter', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Show your session ID and four-digit payment code to the cashier.'),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                 onTap: () {
                   Navigator.pop(ctx);

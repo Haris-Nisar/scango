@@ -4,7 +4,7 @@
 ---
 
 ## 1. Project Overview
-**Scan&Go** is a smart, mobile-first self-checkout and queue mitigation ecosystem engineered specifically for the retail landscape of Pakistan. It allows supermarket shoppers to scan product barcodes with their smartphones, manage real-time digital carts, pay via domestic mobile wallets (JazzCash, EasyPaisa, Bank Cards) or verified cash at the counter, and exit through automated, single-use cryptographic QR gate verification.
+**Scan&Go** supports in-store barcode scanning, cart review, cash checkout with cashier verification, and single-use QR receipts. The mobile app also offers JazzCash and EasyPaisa through a simulated gateway contract. Card and HBL direct debit appear as unavailable.
 
 - **Institution**: Air University, Islamabad — Faculty of Computing & AI
 - **Department**: Department of Computer Science
@@ -69,7 +69,7 @@ The `docs/` directory contains the complete architectural and business specifica
   - Networking: `dio`
 - **Application Backend Tier**: Node.js LTS v20.x, Express.js REST APIs
 - **Data & Identity Tier**: Google Cloud Firestore (Real-time NoSQL), Firebase Authentication (Custom Claims)
-- **Payment Gateway Integration**: JazzCash & EasyPaisa Merchant Sandbox APIs
+- **Payment Gateway Integration**: Simulated JazzCash and EasyPaisa callbacks
 
 ---
 
@@ -86,3 +86,11 @@ The `docs/` directory contains the complete architectural and business specifica
 
 ---
 *For development tasks, see [docs/FEATURE_TICKETS.md](file:///c:/FYP/Haris_FYP/scango/docs/FEATURE_TICKETS.md).*
+
+## Checkout configuration
+
+Set the Flutter build define `SCANGO_API_BASE_URL` and the terminal build variable `VITE_API_BASE_URL` to the HTTPS API origin including `/api/v1`. The hosting workflow reads the latter from GitHub Actions repository variables. Vite development uses its local proxy.
+
+Staff sign-in uses Firebase Authentication with Email/Password enabled, the backend's `FIREBASE_WEB_API_KEY`, and a staff role assigned through Admin SDK custom claims. Existing staff stored only in Firestore need a Firebase Auth account and a password reset before sign-in. The staff seed script assigns a random initial password to newly created accounts. Deliver a Firebase password-reset link through your normal onboarding channel.
+
+Configure `RECEIPT_HMAC_SECRET`, `CASH_OTP_SALT`, and the enabled gateway's callback secret in the backend environment. The repository's payment adapter implements a simulated gateway contract. Confirm the actual provider's merchant integration and callback format before accepting live payments. Simulation routes require both `NODE_ENV=test` and `USE_MOCK_DB=true`.

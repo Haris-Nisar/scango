@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'support/authenticated_app.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/catalog/data/models/product_model.dart';
 import 'package:scango/features/catalog/data/repositories/product_repository.dart';
@@ -35,7 +36,7 @@ void main() {
       int selectedTab = 0;
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: Scaffold(
             bottomNavigationBar: CustomBottomNavBar(
               currentIndex: selectedTab,
@@ -80,7 +81,7 @@ void main() {
       final mockRepo = MockNavProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: MainNavigationShell(
             productRepository: mockRepo,
           ),
@@ -90,17 +91,10 @@ void main() {
 
       // Home Screen content
       expect(find.text('Happy Mart'), findsOneWidget);
-      expect(find.text('Sector F-7, Islamabad'), findsOneWidget);
+      expect(find.text('Mian Channu, Pakistan'), findsOneWidget);
 
       // Center FAB
-      expect(find.byType(FloatingActionButton), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(FloatingActionButton),
-          matching: find.byIcon(Icons.qr_code_scanner_rounded),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Start Session'), findsOneWidget);
     });
 
     testWidgets('switching tabs navigates between Home, Messages, Cart, and Profile views',
@@ -115,7 +109,7 @@ void main() {
       final mockRepo = MockNavProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: MainNavigationShell(
             productRepository: mockRepo,
           ),
@@ -134,8 +128,8 @@ void main() {
       await tester.tap(find.text('Cart'));
       await tester.pumpAndSettle();
       expect(find.byType(CartTabScreen), findsOneWidget);
-      expect(find.text('Active Shopping Cart'), findsOneWidget);
-      expect(find.text('Your Cart is Empty'), findsOneWidget);
+      expect(find.text('Online Shopping Cart'), findsOneWidget);
+      expect(find.text('Your Online Cart is Empty'), findsOneWidget);
 
       // 3. Switch to Profile Tab (index 4)
       await tester.tap(find.text('Profile'));
@@ -162,7 +156,7 @@ void main() {
       final mockRepo = MockNavProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: MainNavigationShell(
             productRepository: mockRepo,
           ),
@@ -171,19 +165,19 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap center FAB
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.text('Start Session'));
       await tester.pumpAndSettle();
 
       // Verify modal popped up
-      expect(find.text('Begin Shopping Session'), findsOneWidget);
-      expect(find.text('Start Session Now'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Start Session')), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
 
       // Tap Cancel to dismiss
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Begin Shopping Session'), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
     });
 
     testWidgets('custom onStartSessionTap callback is invoked when provided',
@@ -199,7 +193,7 @@ void main() {
       final mockRepo = MockNavProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: MainNavigationShell(
             productRepository: mockRepo,
             onStartSessionTap: () {
@@ -210,7 +204,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.text('Start Session'));
       await tester.pumpAndSettle();
 
       expect(sessionTriggered, true);

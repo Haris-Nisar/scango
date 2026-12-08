@@ -1,3 +1,4 @@
+import '../../data/models/session_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/session_repository.dart';
 import 'session_event.dart';
@@ -121,6 +122,15 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     } catch (e) {
       emit(SessionError('Failed to clear cart: ${e.toString()}'));
     }
+  }
+
+  Future<SessionModel> freezeForCheckout(String sessionId) async {
+    final frozen = await sessionRepository.validateAndFreezeCart(sessionId);
+    if (!frozen.isLocked || frozen.status != 'PENDING_PAYMENT' || frozen.sessionId != sessionId) {
+      throw StateError('Checkout was not confirmed');
+    }
+    if (!isClosed) add(SessionUpdated(frozen));
+    return frozen;
   }
 
   Future<void> _onCheckoutValidateRequested(

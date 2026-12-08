@@ -3,12 +3,8 @@ import { CashierApi, StaffAuth, StaffRoles } from './api.js';
 // Auth State Check
 const cashierUser = StaffAuth.getUser();
 if (!cashierUser || (cashierUser.role !== 'CASHIER' && cashierUser.role !== 'ADMIN' && cashierUser.role !== 'STORE_MANAGER')) {
-  StaffAuth.setCredentials({
-    role: StaffRoles.CASHIER,
-    uid: 'staff_cashier_01',
-    email: 'cashier@happymart.pk',
-    name: 'Counter Cashier #1'
-  });
+  window.location.replace('/index.html');
+  throw new Error('Staff sign-in required');
 }
 
 const cashierName = document.getElementById('cashier-name');
@@ -156,7 +152,8 @@ searchForm.addEventListener('submit', async (e) => {
     if (activeSessionPill) activeSessionPill.textContent = session.session_id;
     cashReceivedInput.value = payableTotal.toFixed(2);
     updateChange();
-    cashReceivedInput.focus();
+    document.getElementById('cash-otp').value = '';
+    document.getElementById('cash-otp').focus();
 
   } catch (err) {
     searchErrorText.textContent = err.message || 'Session lookup failed';
@@ -191,7 +188,7 @@ settleForm.addEventListener('submit', async (e) => {
     const res = await CashierApi.verifyPayment({
       sessionId: currentSession.session_id,
       cashReceived: cash,
-      cashOtp: sessionId,
+      cashOtp: document.getElementById('cash-otp').value.trim(),
       cashierUid: StaffAuth.currentUid,
       counterId: 'Counter #01'
     });

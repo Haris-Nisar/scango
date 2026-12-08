@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'support/session_gateway.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
@@ -59,7 +60,7 @@ void main() {
         items: [],
       );
 
-      mockRepository = DefaultSessionRepository(initialSession: sessionWithItems);
+      mockRepository = sessionGateway(initialSession: sessionWithItems);
       sessionBloc = SessionBloc(sessionRepository: mockRepository);
     });
 
@@ -92,39 +93,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // AppBar title & session ID
-      expect(find.text('Shopping Cart'), findsOneWidget);
-      expect(find.text('SE-345678-AU'), findsOneWidget);
-
-      // Top list counter
-      expect(find.text('Cart Items (3)'), findsOneWidget);
-      expect(find.text('2 Products'), findsOneWidget);
-
-      // Product Item Cards
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
-      expect(find.text('PKR 150 / pack'), findsOneWidget);
-      expect(find.text('Note: Extra spicy'), findsOneWidget);
-      expect(find.text('PKR 300'), findsOneWidget);
-
-      expect(find.text('Tapal Danedar Black Tea 400g'), findsOneWidget);
-      expect(find.text('PKR 700 / box'), findsOneWidget);
-      expect(find.text('PKR 700'), findsOneWidget);
-
-      // Order Summary Card
-      expect(find.text('Order Summary'), findsOneWidget);
-      expect(find.text('Subtotal'), findsOneWidget);
-      expect(find.text('PKR 1000'), findsOneWidget);
-      expect(find.text('FBR GST (18%)'), findsOneWidget);
-      expect(find.text('PKR 180'), findsOneWidget);
-      expect(find.text('Total Amount'), findsOneWidget);
-      expect(find.text('PKR 1180'), findsOneWidget);
-
-      // Secondary Action Buttons
-      expect(find.text('Clear Cart'), findsOneWidget);
-      expect(find.text('End Session'), findsOneWidget);
-
-      // Sticky Bottom Checkout Bar
-      expect(find.text('Checkout (PKR 1180)'), findsOneWidget);
+      for (final label in ['Shopping Cart', 'SHAN BIRYANI MASALA 50G', 'TAPAL DANEDAR BLACK TEA 400G',
+        'Rs.150', 'Rs.700', 'Subtotal', 'Rs.1000', 'Total', 'Rs.1180', 'Clear Cart', 'End Session', 'Checkout']) {
+        expect(find.text(label), findsOneWidget);
+      }
     });
 
     testWidgets('tapping delete (X) on item opens confirmation dialog and can be cancelled',
@@ -144,8 +116,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Find remove (X) icon buttons on item cards
-      final removeButtons = find.byTooltip('Remove Item');
-      expect(removeButtons, findsNWidgets(2));
+      final removeButtons = find.byKey(const Key('remove-8961014111223'));
+      expect(removeButtons, findsOneWidget);
 
       // Tap first remove button
       await tester.tap(removeButtons.first);
@@ -161,7 +133,7 @@ void main() {
 
       // Dialog dismissed, items intact
       expect(find.text('Remove Item?'), findsNothing);
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
+      expect(find.text('SHAN BIRYANI MASALA 50G'), findsOneWidget);
     });
 
     testWidgets('tapping Clear Cart opens dialog and can be cancelled',
@@ -185,18 +157,18 @@ void main() {
       await tester.pumpAndSettle();
 
       // Confirmation alert dialog appears
-      expect(find.text('Clear Cart?'), findsOneWidget);
+      expect(find.text('Clear Shopping Cart?'), findsOneWidget);
       expect(
-        find.text('Are you sure you want to remove all items from your shopping basket? This cannot be undone.'),
+        find.text('Are you sure you want to remove all items from your shopping basket?'),
         findsOneWidget,
       );
 
       // Tap "Keep Items" to dismiss
-      await tester.tap(find.text('Keep Items'));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Clear Cart?'), findsNothing);
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
+      expect(find.text('Clear Shopping Cart?'), findsNothing);
+      expect(find.text('SHAN BIRYANI MASALA 50G'), findsOneWidget);
     });
 
     testWidgets('tapping End Session opens confirmation dialog and can be cancelled',
@@ -222,12 +194,12 @@ void main() {
       // Confirmation alert dialog appears
       expect(find.text('End Session?'), findsOneWidget);
       expect(
-        find.text('Ending your session will clear all items and cancel the current shopping session.'),
+        find.text('Are you sure you want to end your current shopping session?'),
         findsOneWidget,
       );
 
-      // Tap "Cancel" to dismiss
-      await tester.tap(find.text('Cancel'));
+      // Keep shopping and dismiss the confirmation.
+      await tester.tap(find.text('Keep Shopping'));
       await tester.pumpAndSettle();
 
       expect(find.text('End Session?'), findsNothing);
@@ -257,7 +229,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap sticky checkout button
-      await tester.tap(find.text('Checkout (PKR 1180)'));
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
 
       expect(checkoutTriggered, isTrue);
@@ -281,7 +255,7 @@ void main() {
 
       expect(find.text('Your Cart is Empty'), findsOneWidget);
       expect(
-        find.text('You have no items in your shopping basket. Scan barcodes in-store to add products.'),
+        find.text('You have no items in your shopping cart. Scan barcodes to add items.'),
         findsOneWidget,
       );
 

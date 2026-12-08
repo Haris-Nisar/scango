@@ -19,7 +19,7 @@ export const StaffAuth = {
     this.currentUid = uid;
     this.currentEmail = email;
     this.currentName = name;
-    this.token = token || `staff_${role.toLowerCase()}_${uid}`;
+    this.token = token;
 
     localStorage.setItem('scango_staff_role', role);
     localStorage.setItem('scango_staff_uid', uid);
@@ -43,7 +43,7 @@ export const StaffAuth = {
   },
 
   isAuthenticated() {
-    return Boolean(localStorage.getItem('scango_staff_role') && (localStorage.getItem('scango_staff_token') || localStorage.getItem('scango_staff_uid')));
+    return Boolean(localStorage.getItem('scango_staff_role') && localStorage.getItem('scango_staff_token'));
   },
 
   getUser() {
@@ -57,16 +57,9 @@ export const StaffAuth = {
   },
 
   getHeaders() {
-    const bearer = this.token || localStorage.getItem('scango_staff_token') || this.currentUid || 'staff_admin_01';
-    const role = this.currentRole || localStorage.getItem('scango_staff_role') || 'ADMIN';
-    const uid = this.currentUid || localStorage.getItem('scango_staff_uid') || 'staff_admin_01';
+    const bearer = localStorage.getItem('scango_staff_token');
+    return { 'Content-Type': 'application/json', ...(bearer && { Authorization: `Bearer ${bearer}` }) };
 
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${bearer}`,
-      'x-mock-role': role,
-      'x-mock-uid': uid
-    };
   }
 };
 
@@ -95,49 +88,24 @@ export const AuthApi = {
 };
 
 export async function apiRequest(endpoint, method = 'GET', body = null) {
-  // Try via proxy first (/api/v1), fallback to direct (http://localhost:5000/api/v1) if proxy fails
-  const targets = [
-    `/api/v1${endpoint}`,
-    `http://localhost:5000/api/v1${endpoint}`,
-    `http://127.0.0.1:5000/api/v1${endpoint}`
-  ];
-
-  let lastError = null;
-
-  for (const url of targets) {
-    try {
-      const options = {
-        method,
-        headers: StaffAuth.getHeaders()
-      };
-
-      if (body) {
-        options.body = JSON.stringify(body);
-      }
-
-      const response = await fetch(url, options);
-      const data = await response.json();
-
-      if (!response.ok) {
-        const errorMsg = data?.error?.message || data?.message || `Request failed (${response.status})`;
-        const error = new Error(errorMsg);
-        error.status = response.status;
-        error.data = data;
-        throw error;
-      }
-
-      return data;
-    } catch (err) {
-      lastError = err;
-      // If it's an HTTP response error with a status code from the server, do not try next targets
-      if (err.status) {
-        throw err;
-      }
-      // If it was a network failure ("Failed to fetch"), try next target
-    }
+  const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+  const response = await fetch(base + endpoint, {
+    method,
+    headers: StaffAuth.getHeaders(),
+    body: body == null ? undefined : JSON.stringify(body)
+  });
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('The terminal could not reach the configured ScanGo API.');
   }
-
-  throw lastError || new Error('Network error: Unable to reach backend server. Please verify backend is running on port 5000.');
+  const data = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && endpoint !== '/auth/login') AuthApi.logout();
+    const error = new Error(data?.error?.message || data?.message || `Request failed (${response.status})`);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+  return data;
 }
 
 // Cashier Service Calls

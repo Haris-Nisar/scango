@@ -39,15 +39,6 @@ class GateService {
       }
     }
 
-    // 2. Fallback to direct session ID (e.g. 'SE-621200-AU' or '621200')
-    if (!sessionId) {
-      if (/^SE-\d+-AU$/i.test(cleanPayload)) {
-        sessionId = cleanPayload;
-      } else if (/^\d{6}$/.test(cleanPayload)) {
-        sessionId = `SE-${cleanPayload}-AU`;
-      }
-    }
-
     if (!sessionId) {
       return {
         isValid: false,
@@ -161,56 +152,53 @@ class GateService {
     }
 
     const sessionRef = db.collection('shopping_sessions').doc(sessionId);
-    const sessionSnap = await sessionRef.get();
-
-    if (!sessionSnap.exists) {
-      const err = new Error(`Shopping session [${sessionId}] not found`);
-      err.code = 'SESSION_NOT_FOUND';
-      err.statusCode = 404;
-      throw err;
-    }
-
-    const session = sessionSnap.data();
-
-    if (session.status === SESSION_STATUS.EXIT_CLEARED || session.receipt?.is_redeemed) {
-      const err = new Error(`Session [${sessionId}] has already been cleared through exit turnstile.`);
-      err.code = 'EXIT_ALREADY_CLEARED';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (session.status !== SESSION_STATUS.PAID && session.payment_status !== 'PAID') {
-      const err = new Error(`Cannot clear exit: Shopping session [${sessionId}] has not been settled/paid.`);
-      err.code = 'SESSION_NOT_PAID';
-      err.statusCode = 400;
-      throw err;
-    }
-
     const nowIso = new Date().toISOString();
+    const session = await db.runTransaction(async tx => {
+      const sessionSnap = await tx.get(sessionRef);
 
-    // Atomically transition status to EXIT_CLEARED and invalidate token
-    await sessionRef.update({
-      status: SESSION_STATUS.EXIT_CLEARED,
-      cleared_at: nowIso,
-      cleared_by: guardUid,
-      'receipt.is_redeemed': true,
-      'receipt.redeemed_at': nowIso,
-      'receipt.redeemed_by': guardUid,
-      updated_at: nowIso,
-    });
-
-    // Also update receipt archive record in /receipts collection
-    if (session.receipt?.receipt_no) {
-      try {
-        await db.collection('receipts').doc(session.receipt.receipt_no).update({
-          is_redeemed: true,
-          redeemed_at: nowIso,
-          redeemed_by: guardUid,
-        });
-      } catch (e) {
-        logger.warn(`[GateService] Receipt archive redemption update deferred: ${e.message}`);
+      if (!sessionSnap.exists) {
+        const err = new Error(`Shopping session [${sessionId}] not found`);
+        err.code = 'SESSION_NOT_FOUND';
+        err.statusCode = 404;
+        throw err;
       }
-    }
+
+      const session = sessionSnap.data();
+
+      if (session.status === SESSION_STATUS.EXIT_CLEARED || session.receipt?.is_redeemed) {
+        const err = new Error(`Session [${sessionId}] has already been cleared through exit turnstile.`);
+        err.code = 'EXIT_ALREADY_CLEARED';
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (session.status !== SESSION_STATUS.PAID && session.payment_status !== 'PAID') {
+        const err = new Error(`Cannot clear exit: Shopping session [${sessionId}] has not been settled/paid.`);
+        err.code = 'SESSION_NOT_PAID';
+        err.statusCode = 400;
+        throw err;
+      }
+
+
+
+      // Atomically transition status to EXIT_CLEARED and invalidate token
+      tx.update(sessionRef, {
+        status: SESSION_STATUS.EXIT_CLEARED,
+        cleared_at: nowIso,
+        cleared_by: guardUid,
+        'receipt.is_redeemed': true,
+        'receipt.redeemed_at': nowIso,
+        'receipt.redeemed_by': guardUid,
+        updated_at: nowIso,
+      });
+
+      if (session.receipt?.receipt_no) {
+        tx.set(db.collection('receipts').doc(session.receipt.receipt_no), {
+          is_redeemed: true, redeemed_at: nowIso, redeemed_by: guardUid,
+        }, { merge: true });
+      }
+      return session;
+    });
 
     // Write audit log
     await db.collection('audit_logs').add({

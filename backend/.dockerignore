@@ -12,7 +12,7 @@ yarn-error.log*
 .env
 .env.*
 *.local
-serviceAccountKey.json
+serviceAccountKey*.json
 firebase-adminsdk*.json
 
 # Tests and test fixtures

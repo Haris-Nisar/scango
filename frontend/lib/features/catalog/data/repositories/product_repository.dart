@@ -20,14 +20,15 @@ abstract class ProductRepository {
 /// with high-fidelity fallback to offline seeded Pakistani product catalog.
 class DefaultProductRepository implements ProductRepository {
   final Dio _dio;
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _providedStore;
+  FirebaseFirestore get _firestore => _providedStore ?? FirebaseFirestore.instance;
   final String baseUrl;
 
   DefaultProductRepository({
     Dio? dio,
     FirebaseFirestore? firestore,
     String? baseUrl,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+  })  : _providedStore = firestore,
         baseUrl = baseUrl ?? _resolveDefaultBaseUrl(),
         _dio = dio ??
             Dio(
@@ -40,7 +41,7 @@ class DefaultProductRepository implements ProductRepository {
 
   static String _resolveDefaultBaseUrl() {
     // When running on physical phone or emulator, resolve local LAN or loopback
-    return 'http://192.168.1.9:5000/api/v1';
+    return const String.fromEnvironment('SCANGO_API_BASE_URL');
   }
 
   static final List<ProductModel> fallbackProducts = [

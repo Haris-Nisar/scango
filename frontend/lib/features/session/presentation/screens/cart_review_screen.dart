@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/circular_back_button.dart';
@@ -284,6 +284,7 @@ class CartReviewScreen extends StatelessWidget {
                 left: 4,
                 top: 4,
                 child: GestureDetector(
+                  key: Key('remove-${item.barcode}'),
                   onTap: () => _confirmRemoveItem(context, session, item),
                   child: Container(
                     width: 20,
@@ -622,18 +623,22 @@ class CartReviewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             GestureDetector(
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(ctx);
+                late final SessionModel frozen;
+                try {
+                  frozen = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
+                } catch (error) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $error')));
+                  return;
+                }
+                if (!context.mounted) return;
                 if (onCheckout != null) {
                   onCheckout!();
                 } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => PrePaymentReceiptScreen(
-                        session: session,
-                      ),
-                    ),
-                  );
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => PrePaymentReceiptScreen(session: frozen),
+                  ));
                 }
               },
               child: Container(

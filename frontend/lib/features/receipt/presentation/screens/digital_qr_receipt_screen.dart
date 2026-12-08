@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -48,33 +48,6 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
     _repository = widget.repository ?? DefaultReceiptRepository();
     if (widget.initialReceipt != null) {
       _receipt = widget.initialReceipt;
-    } else if (widget.session != null) {
-      final s = widget.session!;
-      final cleanId = widget.sessionId.replaceAll(RegExp(r'^SE-|-AU$'), '');
-      final sub = s.subtotal > 0
-          ? s.subtotal
-          : s.items.fold(0.0, (acc, it) => acc + it.totalPrice);
-      final tax = s.taxAmount > 0
-          ? s.taxAmount
-          : (s.totalAmount > sub ? s.totalAmount - sub : (sub * 0.18));
-      final tot = s.totalAmount > 0 ? s.totalAmount : (sub + tax);
-
-      _receipt = QrReceiptModel(
-        sessionId: widget.sessionId,
-        receiptNo: '$cleanId-SE',
-        receiptToken: 'token_$cleanId',
-        rawQrPayload: widget.sessionId,
-        signature: 'hmac_sha256_$cleanId',
-        totalAmount: tot,
-        subtotal: sub,
-        taxAmount: tax,
-        paymentMethod: 'Hand Cash',
-        paidAt: DateTime.now(),
-        issuedAt: DateTime.now(),
-        customerName: s.customerName,
-        items: s.items,
-      );
-      _fetchReceipt();
     } else {
       _fetchReceipt();
     }
@@ -385,7 +358,7 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
             ),
             child: QrImageView(
               key: const Key('qr_image_view'),
-              data: receipt.sessionId.isNotEmpty ? receipt.sessionId : receipt.rawQrPayload,
+              data: receipt.rawQrPayload,
               version: QrVersions.auto,
               size: 240.0,
               errorCorrectionLevel: QrErrorCorrectLevel.L,

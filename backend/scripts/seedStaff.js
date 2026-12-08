@@ -15,7 +15,6 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_cashier_01',
     email: 'cashier1@scango.pk',
-    password: 'Staff@ScanGo2026!',
     full_name: 'Tariq Mahmood (Cashier)',
     phone: '03011234567',
     role: 'CASHIER',
@@ -24,7 +23,6 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_cashier_02',
     email: 'cashier2@scango.pk',
-    password: 'Staff@ScanGo2026!',
     full_name: 'Ayesha Siddiqui (Cashier)',
     phone: '03011234568',
     role: 'CASHIER',
@@ -33,7 +31,6 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_guard_01',
     email: 'guard1@scango.pk',
-    password: 'Staff@ScanGo2026!',
     full_name: 'Rashid Khan (Security Guard)',
     phone: '03021234567',
     role: 'GATE_GUARD',
@@ -42,7 +39,6 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_guard_02',
     email: 'guard2@scango.pk',
-    password: 'Staff@ScanGo2026!',
     full_name: 'Zubair Ahmed (Security Guard)',
     phone: '03021234568',
     role: 'GATE_GUARD',
@@ -51,7 +47,6 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_manager_01',
     email: 'manager@scango.pk',
-    password: 'Staff@ScanGo2026!',
     full_name: 'Hafiz Anas (Store Manager)',
     phone: '03001234567',
     role: 'STORE_MANAGER',
@@ -78,7 +73,6 @@ async function seedStaffAccounts(staffList = DEFAULT_STAFF_ACCOUNTS) {
       logger.info(`Auth record found for ${staff.email} (UID: ${uid}). Updating credentials.`);
       await auth.updateUser(uid, {
         displayName: staff.full_name,
-        password: staff.password,
       });
     } catch (err) {
       if (err.code === 'auth/user-not-found' || err.message.includes('not found')) {
@@ -86,7 +80,7 @@ async function seedStaffAccounts(staffList = DEFAULT_STAFF_ACCOUNTS) {
         const newUser = await auth.createUser({
           uid: staff.uid,
           email: staff.email,
-          password: staff.password,
+          password: staff.password || require('node:crypto').randomBytes(32).toString('base64url'),
           displayName: staff.full_name,
           emailVerified: true,
           disabled: false,

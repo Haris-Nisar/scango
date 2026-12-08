@@ -1,3 +1,5 @@
+process.env.NODE_ENV = 'test';
+process.env.USE_MOCK_DB = 'true';
 const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');

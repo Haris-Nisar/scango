@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../payment/presentation/screens/cash_checkout_screen.dart';
@@ -29,6 +29,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         leading: CircularBackButton(
+          key: const Key('pre_payment_back_button'),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
@@ -53,6 +54,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
 
               // 2. Online Pay Button (Solid Navy)
               GestureDetector(
+                key: const Key('online_pay_button'),
                 onTap: () {
                   if (onOnlinePay != null) {
                     onOnlinePay!();
@@ -94,6 +96,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
 
               // 3. Hand Cash Button (Solid Navy) - Navigates to Session ID Cashier Counter display
               GestureDetector(
+                key: const Key('hand_cash_button'),
                 onTap: () {
                   if (onHandCash != null) {
                     onHandCash!();
@@ -146,11 +149,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
     final cleanId = session.sessionId.replaceAll(RegExp(r'^SE-|-AU$'), '');
     final receiptNum = cleanId.isNotEmpty ? '$cleanId-SE' : '233689-SE';
 
-    final total = session.totalAmount > 0
-        ? session.totalAmount
-        : (session.items.isNotEmpty
-            ? session.items.fold(0.0, (acc, it) => acc + it.totalPrice)
-            : 2500.0);
+    final total = session.totalAmount;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
@@ -188,6 +187,9 @@ class PrePaymentReceiptScreen extends StatelessWidget {
 
           const SizedBox(height: 18),
 
+          Text(session.sessionId),
+          Text(session.customerName),
+          const Text('Pending payment'),
           // Receipt No & Date
           Text(
             'Receipt No: $receiptNum',
@@ -257,25 +259,14 @@ class PrePaymentReceiptScreen extends StatelessWidget {
           const SizedBox(height: 10),
 
           // Table Items
-          if (session.items.isNotEmpty)
-            ...session.items.map((it) => _buildReceiptRow(
-                  it.name,
-                  it.quantity.toString().padLeft(2, '0'),
-                  'Rs.${it.totalPrice.toStringAsFixed(0)}',
-                ))
-          else ...[
-            _buildReceiptRow('Face Wash - Ponds', '02', 'Rs. 600'),
-            _buildReceiptRow('Shampoo - Dove', '01', 'Rs. 450'),
-            _buildReceiptRow('Toothpaste - Colgate', '02', 'Rs. 340'),
-            _buildReceiptRow('Oil - Dalda', '01', 'Rs. 250'),
-            _buildReceiptRow('Kitchen - Kit', '01', 'Rs. 500'),
-            _buildReceiptRow('Hair Gel - Aloevera', '01', 'Rs. 600'),
-          ],
-
+          ...session.items.map((it) => _buildReceiptRow(it.name, it.quantity.toString(),
+            'Rs.${it.totalPrice.toStringAsFixed(2)}')),
           const SizedBox(height: 10),
           _buildDashedLine(),
           const SizedBox(height: 14),
 
+          Text('Subtotal: Rs.${session.subtotal.toStringAsFixed(2)}'),
+          Text('Tax: Rs.${session.taxAmount.toStringAsFixed(2)}'),
           // Total Amount
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -289,7 +280,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Rs.${total.toStringAsFixed(0)}',
+                'Rs.${total.toStringAsFixed(2)}',
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,

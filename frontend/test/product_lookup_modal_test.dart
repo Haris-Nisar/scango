@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/catalog/data/models/product_model.dart';
 import 'package:scango/features/catalog/data/repositories/product_repository.dart';
@@ -81,28 +81,23 @@ void main() {
       await tester.pumpAndSettle();
 
       // Header title and back/close buttons
-      expect(find.text('Add to Cart'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+      expect(find.text('Add to Cart'), findsNWidgets(2));
+      expect(find.byIcon(Icons.shopping_cart_rounded), findsOneWidget);
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 
-      // Product details
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
-      expect(find.text('Spices & Recipe Mixes'), findsOneWidget);
-      expect(find.text('In Stock (10)'), findsOneWidget);
-      expect(find.text('Barcode: 8964000101114'), findsOneWidget);
-      expect(find.text('Rs. 130'), findsOneWidget);
-      expect(find.text('/ pack'), findsOneWidget);
+      expect(find.text(testProduct.name.toUpperCase()), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
 
       // Quantity stepper initial state
       expect(find.text('Quantity'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
 
       // Notes field
-      expect(find.text('Notes (Optional)'), findsOneWidget);
-      expect(find.text('Add any Notes here....'), findsOneWidget);
+      expect(find.text('Optional'), findsOneWidget);
+      expect(find.text('Add any Notes here...'), findsOneWidget);
 
       // Add to Cart Button with initial total
-      expect(find.text('Add to Cart  |  Rs. 130'), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
     });
 
     testWidgets('Quantity stepper increments, decrements, and updates dynamic total price', (tester) async {
@@ -124,31 +119,31 @@ void main() {
 
       // Initially quantity is 1 and total is Rs. 130
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 130'), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
 
       // Tap decrement when 1 -> Should remain 1 (minimum 1)
-      await tester.tap(find.byTooltip('Decrease quantity'));
+      await tester.tap(find.byIcon(Icons.remove_rounded));
       await tester.pumpAndSettle();
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 130'), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
 
       // Increment to 2
-      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 260'), findsOneWidget);
+      expect(find.text('Rs.260'), findsOneWidget);
 
       // Increment to 3
-      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 390'), findsOneWidget);
+      expect(find.text('Rs.390'), findsOneWidget);
 
       // Decrement back to 2
-      await tester.tap(find.byTooltip('Decrease quantity'));
+      await tester.tap(find.byIcon(Icons.remove_rounded));
       await tester.pumpAndSettle();
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 260'), findsOneWidget);
+      expect(find.text('Rs.260'), findsOneWidget);
     });
 
     testWidgets('Tapping Add to Cart invokes callback with product, quantity, and notes', (tester) async {
@@ -180,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Increase quantity to 2
-      await tester.tap(find.byTooltip('Increase quantity'));
+      await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
       // Enter note
@@ -188,7 +183,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Add to Cart
-      await tester.tap(find.text('Add to Cart  |  Rs. 260'));
+      await tester.tap(find.text('Rs.260'));
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pumpAndSettle();
 
       expect(addedProduct?.barcode, '8964000101114');
@@ -233,8 +229,8 @@ void main() {
 
       // Verify AddToCartSheet (CUST-10) is displayed
       expect(find.byType(AddToCartSheet), findsOneWidget);
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 130'), findsOneWidget);
+      expect(find.text(testProduct.name.toUpperCase()), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
     });
 
     testWidgets('Scanning unknown barcode shows Product Not Found dialog', (tester) async {
@@ -312,8 +308,8 @@ void main() {
 
       // AddToCartSheet should be visible
       expect(find.byType(AddToCartSheet), findsOneWidget);
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
-      expect(find.text('Add to Cart  |  Rs. 130'), findsOneWidget);
+      expect(find.text(testProduct.name.toUpperCase()), findsOneWidget);
+      expect(find.text('Rs.130'), findsNWidgets(2));
     });
   });
 }

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'support/session_gateway.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
@@ -124,7 +125,7 @@ void main() {
         ],
       );
 
-      mockRepository = DefaultSessionRepository(initialSession: sessionWithItems);
+      mockRepository = sessionGateway(initialSession: sessionWithItems);
       sessionBloc = SessionBloc(sessionRepository: mockRepository);
     });
 
@@ -165,24 +166,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Session ID Header is rendered
-      expect(find.text('SE-987654-AU'), findsOneWidget);
-      expect(find.text('Usman Tariq'), findsOneWidget);
-
-      // Verify Empty Cart illustration is NOT rendered
+      expect(find.text('987654'), findsOneWidget);
       expect(find.text('Your Cart is Empty now!'), findsNothing);
-
-      // Verify Cart Summary Card
-      expect(find.text('Cart Summary'), findsOneWidget);
-      expect(find.text('3 Items'), findsOneWidget);
-      expect(find.text('Subtotal'), findsOneWidget);
-      expect(find.text('PKR 1000'), findsOneWidget);
-      expect(find.text('FBR GST (18%)'), findsOneWidget);
-      expect(find.text('PKR 180'), findsOneWidget);
-      expect(find.text('Total Amount'), findsOneWidget);
-      expect(find.text('PKR 1180'), findsOneWidget);
-
-      // Verify View Cart action button
-      final viewCartButton = find.text('View Cart (3)');
+      expect(find.textContaining('Total: PKR 1180.00'), findsOneWidget);
+      final viewCartButton = find.text('Cart (3 items)');
       expect(viewCartButton, findsOneWidget);
 
       // Tap View Cart button

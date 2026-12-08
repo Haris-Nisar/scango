@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'support/authenticated_app.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/auth/data/models/user_model.dart';
 import 'package:scango/features/profile/data/models/receipt_model.dart';
@@ -25,7 +26,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(
+        authenticatedApp(
           home: ProfileScreen(user: testUser),
         ),
       );
@@ -42,7 +43,7 @@ void main() {
       expect(find.text('• Verified Account'), findsOneWidget);
 
       // Preferences Section
-      expect(find.text('Account Preferences'), findsOneWidget);
+      expect(find.text('Account Preferences & Settings'), findsOneWidget);
       expect(find.text('Push & SMS Receipts'), findsOneWidget);
       expect(find.text('Security & PIN Code'), findsOneWidget);
       expect(find.text('Help & Cashier Assistance'), findsOneWidget);
@@ -76,7 +77,7 @@ void main() {
       ];
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: ProfileScreen(customReceipts: testReceipts),
         ),
       );
@@ -98,7 +99,7 @@ void main() {
 
       // Verify ReceiptDetailDialog
       expect(find.byType(ReceiptDetailDialog), findsOneWidget);
-      expect(find.text('HAPPY MART'), findsOneWidget);
+      expect(find.descendant(of: find.byType(ReceiptDetailDialog), matching: find.textContaining('SE-998877-AU')), findsOneWidget);
       expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
       expect(find.text('MilkPak 1L'), findsOneWidget);
       expect(find.text('GST Tax (18% FBR Rate)'), findsOneWidget);
@@ -128,7 +129,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const MaterialApp(
+        authenticatedApp(
           home: ProfileScreen(),
         ),
       );
@@ -158,7 +159,7 @@ void main() {
       bool logoutTriggered = false;
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: ProfileScreen(
             onLogout: () {
               logoutTriggered = true;
@@ -173,7 +174,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Confirm Logout'), findsOneWidget);
-      expect(find.text('Are you sure you want to log out of your Scan&Go account?'), findsOneWidget);
+      expect(find.text('Are you sure you want to log out of your Happy Mart account?'), findsOneWidget);
 
       // Tap Logout confirm
       await tester.tap(find.widgetWithText(ElevatedButton, 'Logout'));

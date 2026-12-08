@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable circular white back button with navy arrow (matches Scan&Go UI standards)
 class CircularBackButton extends StatelessWidget {

@@ -28,7 +28,7 @@ backend/*.log
 .env
 .env.*
 !.env.example
-serviceAccountKey.json
+serviceAccountKey*.json
 *firebase-adminsdk*.json
 *credentials*.json
 

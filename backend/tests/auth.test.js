@@ -13,12 +13,13 @@ async function runAuthTests() {
   const port = server.address().port;
   console.log(`[TEST] Test server listening on ephemeral port: ${port}`);
 
-  function makeRequest({ path, method = 'GET', body = null }) {
+  function makeRequest({ path, method = 'GET', body = null, token = 'test_usr_salman_101' }) {
     return new Promise((resolve, reject) => {
       const payloadString = body ? JSON.stringify(body) : null;
       const headers = {
         'Content-Type': 'application/json',
       };
+      if (token) headers.Authorization = 'Bearer ' + token;
       if (payloadString) {
         headers['Content-Length'] = Buffer.byteLength(payloadString);
       }
@@ -55,6 +56,13 @@ async function runAuthTests() {
   }
 
   try {
+    const assert = require('node:assert/strict');
+    const profilePath = '/api/v1/auth/profile/test_usr_salman_101';
+    assert.equal((await makeRequest({ path: profilePath, token: null })).statusCode, 401);
+    assert.equal((await makeRequest({ path: profilePath, token: 'another_customer' })).statusCode, 403);
+    assert.equal((await makeRequest({ path: '/api/v1/auth/register-profile', method: 'POST',
+      body: { uid: 'another_customer' } })).statusCode, 403);
+
     // Test 1: Validation failure on missing required fields
     console.log('[TEST] Test 1: POST /api/v1/auth/register-profile with invalid email & missing uid');
     const invalidRes = await makeRequest({
@@ -77,7 +85,7 @@ async function runAuthTests() {
       path: '/api/v1/auth/register-profile',
       method: 'POST',
       body: {
-        uid: 'attacker_uid_1',
+        uid: 'test_usr_salman_101',
         full_name: 'Attacker',
         email: 'attacker@example.com',
         role: 'STORE_MANAGER',
@@ -128,6 +136,7 @@ async function runAuthTests() {
     console.log('[TEST] Test 5: GET /api/v1/auth/profile/nonexistent_uid_999');
     const notFoundRes = await makeRequest({
       path: '/api/v1/auth/profile/nonexistent_uid_999',
+      token: 'nonexistent_uid_999',
       method: 'GET',
     });
 

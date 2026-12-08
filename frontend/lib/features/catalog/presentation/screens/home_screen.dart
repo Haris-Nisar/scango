@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -68,33 +68,33 @@ class _HomeScreenViewState extends State<HomeScreenView> {
 
   final List<Map<String, dynamic>> _categories = [
     {
-      'title': 'Electronics',
-      'icon': Icons.devices_other_rounded,
+      'title': 'Beverages',
+      'icon': Icons.local_drink_rounded,
       'category': 'Beverages',
     },
     {
-      'title': 'Fashion',
-      'icon': Icons.checkroom_rounded,
+      'title': 'Snacks',
+      'icon': Icons.fastfood_rounded,
       'category': 'Snacks',
     },
     {
-      'title': 'Gaming',
-      'icon': Icons.sports_esports_rounded,
+      'title': 'Bakery',
+      'icon': Icons.bakery_dining_rounded,
       'category': 'Bakery',
     },
     {
-      'title': 'Kitchen',
+      'title': 'Dairy',
       'icon': Icons.kitchen_rounded,
       'category': 'Dairy',
     },
     {
-      'title': 'Beauty',
-      'icon': Icons.face_retouching_natural_rounded,
+      'title': 'Produce',
+      'icon': Icons.eco_rounded,
       'category': 'Produce',
     },
     {
-      'title': 'Deals',
-      'icon': Icons.confirmation_number_rounded,
+      'title': 'Pantry',
+      'icon': Icons.shopping_basket_rounded,
       'category': 'Pantry',
     },
   ];
@@ -247,7 +247,7 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                       ),
                       SizedBox(height: 1),
                       Text(
-                        'Mian Channu , Pakistan',
+                        'Mian Channu, Pakistan',
                         style: TextStyle(
                           color: Colors.white70,
                           fontSize: 11,

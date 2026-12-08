@@ -117,148 +117,160 @@ class CashierService {
       }
     }
 
-    // 2. Fetch session from Firestore
-    let sessionRef = db.collection('shopping_sessions').doc(sessionId);
-    let sessionSnap = await sessionRef.get();
+    if (!otpCode) {
+      throw Object.assign(new Error('Cash code required'), { code: 'VALIDATION_FAILED', statusCode: 400 });
+    }
+    const result = await db.runTransaction(async tx => {
+      // 2. Fetch session from Firestore
+      let sessionRef = db.collection('shopping_sessions').doc(sessionId);
+      let sessionSnap = await tx.get(sessionRef);
 
-    if (!sessionSnap.exists) {
-      const clean = String(sessionId).replace(/^SE-|-AU$/gi, '').trim();
-      const altSnap = await db.collection('shopping_sessions').doc(clean).get();
-      if (altSnap.exists) {
-        sessionRef = db.collection('shopping_sessions').doc(clean);
-        sessionSnap = altSnap;
-      } else {
-        const altSnap2 = await db.collection('shopping_sessions').doc(`SE-${clean}-AU`).get();
-        if (altSnap2.exists) {
-          sessionRef = db.collection('shopping_sessions').doc(`SE-${clean}-AU`);
-          sessionSnap = altSnap2;
+      if (!sessionSnap.exists) {
+        const clean = String(sessionId).replace(/^SE-|-AU$/gi, '').trim();
+        const altSnap = await tx.get(db.collection('shopping_sessions').doc(clean));
+        if (altSnap.exists) {
+          sessionRef = db.collection('shopping_sessions').doc(clean);
+          sessionSnap = altSnap;
+        } else {
+          const altSnap2 = await tx.get(db.collection('shopping_sessions').doc(`SE-${clean}-AU`));
+          if (altSnap2.exists) {
+            sessionRef = db.collection('shopping_sessions').doc(`SE-${clean}-AU`);
+            sessionSnap = altSnap2;
+          }
         }
       }
-    }
 
-    if (!sessionSnap.exists) {
-      const err = new Error(`Shopping session [${sessionId}] not found`);
-      err.code = 'SESSION_NOT_FOUND';
-      err.statusCode = 404;
-      throw err;
-    }
-
-    const session = sessionSnap.data();
-
-    // 3. Enforce session state transitions
-    if (session.status === SESSION_STATUS.PAID || session.payment_status === 'PAID') {
-      const err = new Error(`Session [${sessionId}] is already marked PAID`);
-      err.code = 'SESSION_ALREADY_PAID';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (session.status === SESSION_STATUS.EXIT_CLEARED) {
-      const err = new Error(`Session [${sessionId}] has already cleared the exit gate`);
-      err.code = 'SESSION_ALREADY_CLEARED';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (session.status === SESSION_STATUS.CANCELLED || session.status === SESSION_STATUS.ABANDONED) {
-      const err = new Error(`Session [${sessionId}] has been cancelled or abandoned`);
-      err.code = 'SESSION_CANCELLED';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    // Allow payment if status is PENDING_PAYMENT or ACTIVE (BR-03)
-    if (session.status !== SESSION_STATUS.PENDING_PAYMENT && session.status !== SESSION_STATUS.ACTIVE) {
-      const err = new Error('Session is not pending payment or cart is not frozen (BR-03)');
-      err.code = 'SESSION_NOT_PAYABLE';
-      err.statusCode = 400;
-      throw err;
-    }
-
-    // 4. Validate OTP if provided, or allow cashier verification directly by Session ID
-    const cleanOtp = otpCode ? String(otpCode).trim() : String(sessionId).trim();
-    if (otpCode) {
-      const storedOtpString = typeof session.cash_otp === 'string' ? session.cash_otp : (session.otp_code || session.cash_otp?.otp_code);
-
-      let isValid = false;
-      // Allow if OTP matches session ID, or matches stored OTP string, or matches hash
-      if (cleanOtp === String(sessionId).trim() || cleanOtp === String(session.session_id).trim()) {
-        isValid = true;
-      } else if (storedOtpString) {
-        isValid = cleanOtp === String(storedOtpString).trim();
-      }
-      if (!isValid && session.cash_otp && session.cash_otp.otp_hash) {
-        isValid = verifyCashOtp(cleanOtp, this.cashOtpSalt, session.cash_otp.otp_hash);
+      if (!sessionSnap.exists) {
+        const err = new Error(`Shopping session [${sessionId}] not found`);
+        err.code = 'SESSION_NOT_FOUND';
+        err.statusCode = 404;
+        throw err;
       }
 
-      if (!isValid) {
-        const err = new Error('Invalid code entered. Please check with customer.');
-        err.code = 'INVALID_OTP_CODE';
+      const session = sessionSnap.data();
+
+      // 3. Enforce session state transitions
+      if (session.status === SESSION_STATUS.PAID || session.payment_status === 'PAID') {
+        const err = new Error(`Session [${sessionId}] is already marked PAID`);
+        err.code = 'SESSION_ALREADY_PAID';
         err.statusCode = 400;
         throw err;
       }
-    }
 
-    // 8. Validate physical cash received against payable total
-    const payableTotal = Number(session.total_amount || 0);
-    const actualCashReceived = (cashReceived !== undefined && cashReceived !== null)
-      ? Number(cashReceived)
-      : payableTotal;
+      if (session.status === SESSION_STATUS.EXIT_CLEARED) {
+        const err = new Error(`Session [${sessionId}] has already cleared the exit gate`);
+        err.code = 'SESSION_ALREADY_CLEARED';
+        err.statusCode = 400;
+        throw err;
+      }
 
-    if (actualCashReceived < payableTotal) {
-      const err = new Error(`Cash received (PKR ${actualCashReceived}) is less than total payable amount (PKR ${payableTotal})`);
-      err.code = 'INSUFFICIENT_CASH_AMOUNT';
-      err.statusCode = 400;
-      err.details = {
-        total_payable: payableTotal,
-        cash_received: actualCashReceived,
-        shortage: payableTotal - actualCashReceived,
+      if (session.status === SESSION_STATUS.CANCELLED || session.status === SESSION_STATUS.ABANDONED) {
+        const err = new Error(`Session [${sessionId}] has been cancelled or abandoned`);
+        err.code = 'SESSION_CANCELLED';
+        err.statusCode = 400;
+        throw err;
+      }
+
+      // Allow payment if status is PENDING_PAYMENT or ACTIVE (BR-03)
+      if (session.status !== SESSION_STATUS.PENDING_PAYMENT || session.is_locked !== true) {
+        const err = new Error('Session is not pending payment or cart is not frozen (BR-03)');
+        err.code = 'SESSION_NOT_PAYABLE';
+        err.statusCode = 400;
+        throw err;
+      }
+
+      sessionId = sessionRef.id;
+      const otp = session.cash_otp;
+      if (!otp?.otp_hash || otp.is_redeemed) {
+        throw Object.assign(new Error('Request a new cash code'), { code: 'NO_ACTIVE_CASH_OTP', statusCode: 400 });
+      }
+      const lockedError = { code: 'OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED', statusCode: 403 };
+      if (otp.is_locked) throw Object.assign(new Error('Cash code locked'), lockedError);
+      if (!(Date.parse(otp.expires_at) > Date.now())) {
+        throw Object.assign(new Error('Cash code expired'), { code: 'OTP_EXPIRED', statusCode: 400 });
+      }
+      if (!verifyCashOtp(String(otpCode).trim(), this.cashOtpSalt, otp.otp_hash)) {
+        const attempts = (otp.attempts || 0) + 1;
+        const locked = attempts >= 3;
+        tx.update(sessionRef, { 'cash_otp.attempts': attempts, 'cash_otp.is_locked': locked });
+        if (locked) {
+          tx.set(db.collection('audit_logs').doc(), {
+            session_id: sessionId, event_type: 'OTP_BRUTE_FORCE', performed_by: cashierUid,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        return { attempts, locked, error: Object.assign(new Error('Invalid cash code'), locked ? lockedError : {
+          code: 'INVALID_OTP_CODE', statusCode: 400, details: { remaining_attempts: 3 - attempts },
+        }) };
+      }
+
+      // 8. Validate physical cash received against payable total
+      const payableTotal = Number(session.total_amount || 0);
+      const actualCashReceived = (cashReceived !== undefined && cashReceived !== null)
+        ? Number(cashReceived)
+        : payableTotal;
+
+      if (actualCashReceived < payableTotal) {
+        const err = new Error(`Cash received (PKR ${actualCashReceived}) is less than total payable amount (PKR ${payableTotal})`);
+        err.code = 'INSUFFICIENT_CASH_AMOUNT';
+        err.statusCode = 400;
+        err.details = {
+          total_payable: payableTotal,
+          cash_received: actualCashReceived,
+          shortage: payableTotal - actualCashReceived,
+        };
+        throw err;
+      }
+
+      // 10. Valid OTP: Atomically transition session status to PAID and settle
+      const nowIso = new Date().toISOString();
+      const changeReturned = Math.max(0, Math.round((actualCashReceived - payableTotal) * 100) / 100);
+      const existingOtp = typeof session.cash_otp === 'object' ? session.cash_otp : {};
+      const updatedCashOtp = {
+        ...existingOtp,
+        is_redeemed: true,
+        redeemed_at: nowIso,
+        verified_by: cashierUid,
       };
-      throw err;
-    }
 
-    // 10. Valid OTP: Atomically transition session status to PAID and settle
-    const nowIso = new Date().toISOString();
-    const changeReturned = Math.max(0, Math.round((actualCashReceived - payableTotal) * 100) / 100);
-    const existingOtp = typeof session.cash_otp === 'object' ? session.cash_otp : {};
-    const updatedCashOtp = {
-      ...existingOtp,
-      otp_code: cleanOtp,
-      is_redeemed: true,
-      redeemed_at: nowIso,
-      verified_by: cashierUid,
-    };
-
-    await sessionRef.update({
-      status: SESSION_STATUS.PAID,
-      payment_status: 'PAID',
-      payment_method: 'CASH',
-      paid_at: nowIso,
-      amount_settled: payableTotal,
-      cash_received: actualCashReceived,
-      change_returned: changeReturned,
-      cashier_uid: cashierUid,
-      verified_by: cashierUid,
-      cash_otp: updatedCashOtp,
-      updated_at: nowIso,
-    });
-
-    // Record audit log
-    await db.collection('audit_logs').add({
-      log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      session_id: sessionId,
-      action: 'CASH_PAYMENT_VERIFIED',
-      event_type: 'CASH_PAYMENT_VERIFIED',
-      performed_by: cashierUid,
-      user_role: cashierRole,
-      details: {
+      tx.update(sessionRef, {
+        status: SESSION_STATUS.PAID,
+        payment_status: 'PAID',
+        payment_method: 'CASH',
+        paid_at: nowIso,
         amount_settled: payableTotal,
         cash_received: actualCashReceived,
         change_returned: changeReturned,
         cashier_uid: cashierUid,
-      },
-      timestamp: nowIso,
+        verified_by: cashierUid,
+        cash_otp: updatedCashOtp,
+        updated_at: nowIso,
+      });
+
+      // Record audit log
+      tx.set(db.collection('audit_logs').doc(), {
+        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+        session_id: sessionId,
+        action: 'CASH_PAYMENT_VERIFIED',
+        event_type: 'CASH_PAYMENT_VERIFIED',
+        performed_by: cashierUid,
+        user_role: cashierRole,
+        details: {
+          amount_settled: payableTotal,
+          cash_received: actualCashReceived,
+          change_returned: changeReturned,
+          cashier_uid: cashierUid,
+        },
+        timestamp: nowIso,
+      });
+
+      return { payableTotal, actualCashReceived, changeReturned, nowIso };
     });
+    if (result.error) {
+      if (result.locked) await anomalyService.recordOtpBruteForce({ sessionId, cashierUid, attemptsCount: result.attempts });
+      throw result.error;
+    }
+    const { payableTotal, actualCashReceived, changeReturned, nowIso } = result;
 
     logger.info(`[CashierService] Cash payment verified and settled for session [${sessionId}] by cashier [${cashierUid}]. Status: PAID.`);
 

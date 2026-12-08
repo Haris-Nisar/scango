@@ -2,6 +2,10 @@ const authService = require('../services/auth.service');
 const { validateRegisterProfileInput } = require('../utils/validator');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 
+function publicProfile({ uid, full_name, email, phone, role, created_at, is_active }) {
+  return { uid, full_name, email, phone, role, created_at, is_active };
+}
+
 class AuthController {
   /**
    * @route   POST /api/v1/auth/register-profile
@@ -10,7 +14,11 @@ class AuthController {
    */
   async registerProfile(req, res, next) {
     try {
-      const validation = validateRegisterProfileInput(req.body);
+      const profileInput = { ...req.body, uid: req.user.uid };
+      if (req.body?.uid && req.body.uid !== req.user.uid) {
+        return errorResponse(res, 'Profile belongs to another user', 403, 'FORBIDDEN');
+      }
+      const validation = validateRegisterProfileInput(profileInput);
       if (!validation.isValid) {
         return errorResponse(
           res,
@@ -21,7 +29,7 @@ class AuthController {
         );
       }
 
-      const { uid, full_name, email, phone, role } = req.body;
+      const { uid, full_name, email, phone, role } = profileInput;
       const result = await authService.registerUserProfile({
         uid,
         full_name,
@@ -37,7 +45,7 @@ class AuthController {
           message: result.isNew
             ? 'User profile successfully registered and initialized'
             : 'User profile already exists',
-          profile: result.user,
+          profile: publicProfile(result.user),
         },
         statusCode
       );
@@ -80,7 +88,10 @@ class AuthController {
         return errorResponse(res, 'User UID parameter is required', 400, 'INVALID_PARAMETER');
       }
 
-      const profile = await authService.getUserProfile(uid.trim());
+      if (req.user.uid !== uid) {
+        return errorResponse(res, 'Profile belongs to another user', 403, 'FORBIDDEN');
+      }
+      const profile = await authService.getUserProfile(req.user.uid);
       if (!profile) {
         return errorResponse(
           res,
@@ -90,7 +101,7 @@ class AuthController {
         );
       }
 
-      return successResponse(res, { profile }, 200);
+      return successResponse(res, { profile: publicProfile(profile) }, 200);
     } catch (error) {
       next(error);
     }

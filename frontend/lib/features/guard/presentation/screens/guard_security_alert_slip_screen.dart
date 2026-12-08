@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -288,6 +288,7 @@ class _GuardSecurityAlertSlipScreenState
             children: [
               if (widget.onClose != null)
                 CircularBackButton(
+                  key: const Key('guard_unpaid_back_button'),
                   size: 32,
                   iconSize: 18,
                   onPressed: widget.onClose,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../catalog/data/models/product_model.dart';
 

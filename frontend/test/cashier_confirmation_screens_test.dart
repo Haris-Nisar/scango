@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/cashier/data/repositories/cashier_repository.dart';
 import 'package:scango/features/cashier/presentation/screens/cashier_success_screen.dart';
@@ -201,7 +201,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('cashier_verification_error')), findsOneWidget);
-      expect(find.text('Cash OTP must be at least 4 digits'), findsOneWidget);
+      expect(find.text('Cash OTP must be exactly 4 digits'), findsOneWidget);
     });
 
     testWidgets('Validates cash shortage when tendered < payable',

@@ -1,14 +1,12 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../data/models/cash_otp_model.dart';
 import '../../data/repositories/payment_repository.dart';
-import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
-import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
+import '../../../session/presentation/screens/payment_processing_waiting_screen.dart';
 
 /// Screen SG-034: Customer Cash Checkout Screen (Flutter)
 /// Displays 4-digit Cash OTP, 10-minute countdown timer, total payable amount,
@@ -52,49 +50,12 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
     if (widget.initialOtp != null) {
       _otp = widget.initialOtp;
       _secondsRemaining = widget.initialOtp!.remainingSeconds;
-      _syncSessionToCloud(widget.session, widget.initialOtp!.otpCode);
       if (widget.enableTimer && _secondsRemaining > 0) {
         _startCountdown();
       }
     } else {
       _fetchCashOtp();
     }
-  }
-
-  Future<void> _syncSessionToCloud(SessionModel session, String otpCode) async {
-    try {
-      final data = {
-        'session_id': session.sessionId,
-        'customer_uid': session.customerUid,
-        'customer_name': session.customerName,
-        'store_id': session.storeId,
-        'status': 'PENDING_PAYMENT',
-        'subtotal': session.subtotal > 0 ? session.subtotal : (session.totalAmount / 1.18),
-        'tax_amount': session.taxAmount > 0 ? session.taxAmount : (session.totalAmount - (session.totalAmount / 1.18)),
-        'total_amount': session.totalAmount,
-        'currency': 'PKR',
-        'cash_otp': otpCode,
-        'otp_code': otpCode,
-        'otp_expires_at': DateTime.now().add(const Duration(minutes: 10)).toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-        'items': session.items.isNotEmpty
-            ? session.items.map((i) => i.toJson()).toList()
-            : [
-                {
-                  'barcode': '8964245979936',
-                  'name': 'Premium Water Bottle',
-                  'quantity': 1,
-                  'unit_price': session.totalAmount,
-                  'total_price': session.totalAmount,
-                  'tax_rate': 0.18,
-                  'unit': 'pack'
-                }
-              ]
-      };
-
-      await FirebaseFirestore.instance.collection('shopping_sessions').doc(session.sessionId).set(data, SetOptions(merge: true));
-      await FirebaseFirestore.instance.collection('sessions').doc(session.sessionId).set(data, SetOptions(merge: true));
-    } catch (_) {}
   }
 
   @override
@@ -139,7 +100,6 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
         _isLoading = false;
       });
 
-      _syncSessionToCloud(widget.session, otp.otpCode);
 
       if (widget.enableTimer && _secondsRemaining > 0) {
         _startCountdown();
@@ -329,9 +289,9 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                 } else {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => EndingGreetingScreen(
-                        session: widget.session,
-                        paymentMethod: 'Hand Cash',
+                      builder: (context) => PaymentProcessingWaitingScreen(
+                        sessionId: widget.session.sessionId,
+                        initialSession: widget.session,
                       ),
                     ),
                   );
@@ -450,7 +410,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                   borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
                 ),
                 child: Text(
-                  widget.session.sessionId.replaceAll(RegExp(r'^SE-|-AU$', caseSensitive: false), '').trim(),
+                  widget.session.sessionId,
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontWeight: FontWeight.bold,
@@ -491,8 +451,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
 
   /// Hero 6-Character Session ID Display Card (Used by Cashier to fetch session)
   Widget _buildOtpDisplayCard(String otpCode, bool isExpired) {
-    final displayId = widget.session.sessionId.replaceAll(RegExp(r'^SE-|-AU$', caseSensitive: false), '').trim();
-    final chars = displayId.padLeft(6, ' ').split('');
+    final chars = otpCode.split('');
 
     return Container(
       padding: const EdgeInsets.all(AppDimensions.space20),
@@ -514,7 +473,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
       child: Column(
         children: [
           const Text(
-            'YOUR 6-LETTER SESSION ID',
+            '4-DIGIT CASHIER OTP',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -524,7 +483,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Tell or show this Session ID to the cashier counter to pay with Cash or Physical Card',
+            'Show this code to the cashier to pay',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
@@ -542,7 +501,7 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
                 final index = entry.key;
                 final char = entry.value;
                 return Container(
-                  key: Key('session_id_char_$index'),
+                  key: Key('otp_digit_$index'),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: 44,
                   height: 60,
@@ -685,22 +644,22 @@ class _CashCheckoutScreenState extends State<CashCheckoutScreen> {
           _buildStepRow(
             stepNumber: '1',
             icon: Icons.store_rounded,
-            title: 'Proceed to Cashier Counter',
+            title: 'Proceed to any Fast-Track Cashier',
             description: 'Walk to any available cashier counter at Happy Mart.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(
             stepNumber: '2',
             icon: Icons.pin_rounded,
-            title: 'Provide 6-Character Session ID',
+            title: 'Provide Session ID & 4-Digit Code',
             description: 'Tell or show your Session ID to the cashier to load your cart.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(
             stepNumber: '3',
             icon: Icons.payments_rounded,
-            title: 'Pay with Cash or Physical Card',
-            description: 'Hand cash or swipe/insert your card with the cashier.',
+            title: 'Hand Physical Cash',
+            description: 'Hand the total cash amount to the cashier.',
           ),
           const SizedBox(height: 10),
           _buildStepRow(

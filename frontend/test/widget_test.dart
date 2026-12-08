@@ -1,21 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/app.dart';
 import 'package:scango/core/widgets/primary_button.dart';
 import 'package:scango/core/widgets/custom_text_field.dart';
 
+import 'support/fake_auth_repository.dart';
+
 void main() {
   group('Scan&Go App Scaffolding and Component Tests', () {
     testWidgets('ScanGoApp renders WelcomeScreen with brand titles and buttons',
         (WidgetTester tester) async {
-      await tester.pumpWidget(const ScanGoApp());
+      await tester.pumpWidget(ScanGoApp(authRepository: FakeAuthRepository()));
+      await tester.pumpAndSettle();
 
-      expect(find.text('HAPPY MART'), findsOneWidget);
-      expect(find.text('Scan&Go Retail Automation'), findsOneWidget);
+      expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(find.text('Get Started'), findsOneWidget);
       expect(find.text('Browse Store Catalog'), findsOneWidget);
-      expect(find.text('Staff Portal'), findsOneWidget);
-      expect(find.byType(PrimaryButton), findsNWidgets(3));
+      expect(find.byType(PrimaryButton), findsNWidgets(2));
     });
 
     testWidgets('CustomTextField renders label, hint, and accepts input',

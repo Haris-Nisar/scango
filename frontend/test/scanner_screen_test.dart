@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/scanner/presentation/screens/scan_screen.dart';
 import 'package:scango/features/scanner/presentation/widgets/reticle_overlay.dart';
@@ -25,7 +25,6 @@ void main() {
 
       // Flashlight & Camera flip buttons
       expect(find.byIcon(Icons.flash_off_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.flip_camera_ios_rounded), findsOneWidget);
 
       // Reticle Overlay
       expect(find.byType(ReticleOverlay), findsOneWidget);
@@ -35,7 +34,6 @@ void main() {
 
       // Manual Barcode Entry button
       expect(find.text('Enter Manually'), findsOneWidget);
-      expect(find.byIcon(Icons.keyboard_outlined), findsOneWidget);
     });
 
     testWidgets('Tapping Flashlight button toggles torch icon state', (tester) async {

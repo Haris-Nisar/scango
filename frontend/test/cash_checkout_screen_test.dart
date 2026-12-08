@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/payment/data/models/cash_otp_model.dart';
 import 'package:scango/features/payment/data/models/payment_method_option.dart';
@@ -143,7 +143,7 @@ void main() {
 
       // Verify Header
       expect(find.text('Cashier Checkout'), findsOneWidget);
-      expect(find.text('Happy Mart - Sector F-7'), findsOneWidget);
+      expect(find.text('Happy Mart - Mian Channu, Pakistan'), findsOneWidget);
       expect(find.text('SE-233689-AU'), findsOneWidget);
       expect(find.text('Total Cash Payable:'), findsOneWidget);
       expect(find.text('PKR 2530'), findsOneWidget);
@@ -328,12 +328,6 @@ void main() {
       final handCashBtn = find.byKey(const Key('hand_cash_button'));
       await tester.ensureVisible(handCashBtn);
       await tester.tap(handCashBtn);
-      await tester.pumpAndSettle();
-
-      // Dialog opens, tap Proceed to Cash OTP
-      expect(find.text('Cash Payment Request'), findsOneWidget);
-      final proceedBtn = find.byKey(const Key('proceed_to_cash_otp_button'));
-      await tester.tap(proceedBtn);
       await tester.pumpAndSettle();
 
       // Should have pushed CashCheckoutScreen

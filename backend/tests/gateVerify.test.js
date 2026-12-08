@@ -229,12 +229,11 @@ async function runTests() {
     assert(clearUnpaidRes.body.error.code === 'SESSION_NOT_PAID', 'Returns SESSION_NOT_PAID');
 
     // Test 9: Clear exit on paid session
-    const clearRes = await makeRequest(
-      'POST',
-      '/gate/clear-exit',
-      { session_id: validSessionId },
-      { Authorization: `Bearer ${guardToken}` }
-    );
+    const clear = () => makeRequest('POST', '/gate/clear-exit', { session_id: validSessionId },
+      { Authorization: `Bearer ${guardToken}` });
+    const simultaneous = await Promise.all([clear(), clear()]);
+    assert(simultaneous.filter(r => r.status === 200).length === 1, 'Exactly one concurrent gate clears exit');
+    const clearRes = simultaneous.find(r => r.status === 200);
     assert(clearRes.status === 200, 'Clear exit returns 200 OK');
     assert(clearRes.body.data.status === SESSION_STATUS.EXIT_CLEARED, 'Status updated to EXIT_CLEARED');
     assert(clearRes.body.data.cleared_by === guardUid, 'cleared_by records guard UID');

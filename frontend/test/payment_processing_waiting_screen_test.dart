@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/receipt/presentation/screens/digital_qr_receipt_screen.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
@@ -119,12 +119,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('Verification Processing'), findsOneWidget);
-      expect(find.text('LIVE SYNC'), findsOneWidget);
-      expect(find.text('Receipt Generation in Progress'), findsOneWidget);
-      expect(find.textContaining('Please wait for Verification Processing'), findsOneWidget);
+      expect(find.text('Waiting for payment confirmation'), findsOneWidget);
       expect(find.text('SE-233689-AU'), findsOneWidget);
       expect(find.textContaining('2,530.00'), findsOneWidget);
-      expect(find.text('PENDING VERIFICATION'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byKey(const Key('check_status_now_button')), findsOneWidget);
       expect(find.byKey(const Key('view_digital_receipt_button')), findsNothing);
@@ -142,8 +139,7 @@ void main() {
       await tester.pump();
 
       // Initially in pending state
-      expect(find.text('Receipt Generation in Progress'), findsOneWidget);
-      expect(find.text('PENDING VERIFICATION'), findsOneWidget);
+      expect(find.text('Waiting for payment confirmation'), findsOneWidget);
       expect(completedSession, isNull);
 
       // Simulate Cashier or Payment Webhook updating Firestore document to PAID
@@ -151,9 +147,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // UI instantly advances without manual user action
-      expect(find.text('Receipt Generated Successfully'), findsOneWidget);
-      expect(find.textContaining('Processing Almost Done'), findsOneWidget);
-      expect(find.text('PAID'), findsOneWidget);
+      expect(find.text('Payment confirmed'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
       expect(find.byKey(const Key('view_digital_receipt_button')), findsOneWidget);
       expect(find.byKey(const Key('check_status_now_button')), findsNothing);
@@ -192,8 +186,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Receipt Generated Successfully'), findsOneWidget);
-      expect(find.text('PAID'), findsOneWidget);
+      expect(find.text('Payment confirmed'), findsOneWidget);
       expect(find.byKey(const Key('view_digital_receipt_button')), findsOneWidget);
     });
 

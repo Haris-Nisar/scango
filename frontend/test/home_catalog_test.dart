@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'support/authenticated_app.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/catalog/data/models/product_model.dart';
 import 'package:scango/features/catalog/data/repositories/product_repository.dart';
@@ -6,9 +7,7 @@ import 'package:scango/features/catalog/presentation/bloc/product_bloc.dart';
 import 'package:scango/features/catalog/presentation/bloc/product_event.dart';
 import 'package:scango/features/catalog/presentation/bloc/product_state.dart';
 import 'package:scango/features/catalog/presentation/screens/home_screen.dart';
-import 'package:scango/features/catalog/presentation/widgets/category_chip_list.dart';
 import 'package:scango/features/catalog/presentation/widgets/product_card.dart';
-import 'package:scango/features/catalog/presentation/widgets/promo_banner_carousel.dart';
 
 class MockTestProductRepository implements ProductRepository {
   final List<ProductModel> items;
@@ -175,7 +174,7 @@ void main() {
       final mockRepo = MockTestProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: HomeScreen(productRepository: mockRepo),
         ),
       );
@@ -185,24 +184,26 @@ void main() {
 
       // 1. Verify Store Header
       expect(find.text('Happy Mart'), findsOneWidget);
-      expect(find.text('Sector F-7, Islamabad'), findsOneWidget);
-      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      expect(find.text('Mian Channu, Pakistan'), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
 
       // 2. Verify Search Bar
-      expect(find.text('Search Products, Brands, Barcodes...'), findsOneWidget);
+      expect(find.text('Search Products, Brands...'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
 
       // 3. Verify Promo Banner Carousel
-      expect(find.byType(PromoBannerCarousel), findsOneWidget);
-      expect(find.text('Flash Sale Up to 50% Off!'), findsOneWidget);
+      expect(find.text('Featured Products'), findsOneWidget);
+      expect(find.text('Flash Sale'), findsOneWidget);
 
       // 4. Verify Categories
-      expect(find.byType(CategoryChipList), findsOneWidget);
+      expect(find.text('Dairy'), findsOneWidget);
       expect(find.text('Categories'), findsOneWidget);
-      expect(find.text('All'), findsOneWidget);
-      expect(find.text('Spices'), findsOneWidget);
+      expect(find.text('Beverages'), findsOneWidget);
+      expect(find.text('Bakery'), findsOneWidget);
 
       // 5. Verify Products Grid
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -650));
+      await tester.pumpAndSettle();
       expect(find.byType(ProductCard), findsNWidgets(3));
       expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
       expect(find.text('Rs. 130'), findsOneWidget);
@@ -221,19 +222,19 @@ void main() {
       final mockRepo = MockTestProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: HomeScreen(productRepository: mockRepo),
         ),
       );
       await tester.pumpAndSettle();
 
       // Tap on 'Spices' category chip
-      await tester.tap(find.text('Spices'));
+      await tester.tap(find.text('Dairy'));
       await tester.pumpAndSettle();
 
       // Only Shan Biryani should be visible
-      expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
-      expect(find.text('Olper\'s Milk 1L'), findsNothing);
+      expect(find.text('Shan Biryani Masala 50g'), findsNothing);
+      expect(find.text('Olper\'s Milk 1L'), findsOneWidget);
       expect(find.text('Clear Filter'), findsOneWidget);
 
       // Tap 'Clear Filter'
@@ -256,7 +257,7 @@ void main() {
       final mockRepo = MockTestProductRepository();
 
       await tester.pumpWidget(
-        MaterialApp(
+        authenticatedApp(
           home: HomeScreen(productRepository: mockRepo),
         ),
       );
@@ -273,13 +274,15 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Unobtainium');
       await tester.pumpAndSettle();
 
-      expect(find.text('No Products Found'), findsOneWidget);
-      expect(find.text('Reset All Filters'), findsOneWidget);
+      expect(find.text('No products match your selection.'), findsOneWidget);
+      expect(find.text('Clear Filter'), findsOneWidget);
 
       // Tap Reset
-      await tester.tap(find.text('Reset All Filters'));
+      await tester.tap(find.text('Clear Filter'));
       await tester.pumpAndSettle();
 
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -650));
+      await tester.pumpAndSettle();
       expect(find.byType(ProductCard), findsNWidgets(3));
     });
   });

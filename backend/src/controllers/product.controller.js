@@ -21,11 +21,11 @@ class ProductController {
       const searchTerm = q !== undefined ? q : query;
 
       // Validate limit if provided (allow up to 250 for management catalog)
-      let parsedLimit = 50;
+      let parsedLimit = 20;
       if (limit !== undefined) {
-        parsedLimit = parseInt(limit, 10);
-        if (isNaN(parsedLimit) || parsedLimit < 1) {
-          parsedLimit = 50;
+        parsedLimit = Number(limit);
+        if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+          return errorResponse(res, 'Limit must be a positive integer', 400, 'VALIDATION_FAILED');
         } else if (parsedLimit > 250) {
           parsedLimit = 250;
         }

@@ -31,19 +31,10 @@ router.get(
   paymentController.getPaymentStatus
 );
 
-// 4. Academic Simulation: Deterministic IPN Webhook Callback Trigger
-router.post(
-  '/sandbox/simulate-callback',
-  paymentController.simulateSandboxCallback
-);
-
-// 5. Academic Simulation: One-Step Instant Pay Settlement
-router.post(
-  '/sandbox/instant-pay',
-  verifyAuth,
-  requireRole(['CUSTOMER']),
-  paymentController.instantSandboxPay
-);
+if (process.env.NODE_ENV === 'test' && process.env.USE_MOCK_DB === 'true') {
+  router.post('/sandbox/simulate-callback', paymentController.simulateSandboxCallback);
+  router.post('/sandbox/instant-pay', verifyAuth, requireRole(['CUSTOMER']), paymentController.instantSandboxPay);
+}
 
 // 6. Cash Checkout: Customer requests 10-minute Cash OTP (SG-033)
 router.post(

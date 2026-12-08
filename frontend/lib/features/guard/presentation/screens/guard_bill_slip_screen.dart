@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/circular_back_button.dart';
@@ -312,6 +312,7 @@ class _GuardBillSlipScreenState extends State<GuardBillSlipScreen> {
             children: [
               if (widget.onClose != null)
                 CircularBackButton(
+                  key: const Key('guard_slip_back_button'),
                   size: 32,
                   iconSize: 18,
                   onPressed: widget.onClose,

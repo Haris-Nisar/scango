@@ -1,16 +1,16 @@
+import 'support/fake_auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scango/features/auth/data/repositories/auth_repository.dart';
 import 'package:scango/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:scango/features/auth/presentation/bloc/auth_event.dart';
 import 'package:scango/features/auth/presentation/bloc/auth_state.dart';
 
 void main() {
   group('AuthBloc Unit Tests', () {
-    late DefaultAuthRepository repository;
+    late FakeAuthRepository repository;
     late AuthBloc authBloc;
 
     setUp(() {
-      repository = DefaultAuthRepository();
+      repository = FakeAuthRepository();
       authBloc = AuthBloc(authRepository: repository);
     });
 
@@ -28,7 +28,7 @@ void main() {
         isA<AuthAuthenticated>().having((s) => s.user.email, 'email', 'test@example.com'),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(
         const AuthLoginRequested(
@@ -36,6 +36,7 @@ void main() {
           password: 'password123',
         ),
       );
+      await observed;
     });
 
     test('Login with invalid password emits [AuthLoading, AuthFailure]', () async {
@@ -44,7 +45,7 @@ void main() {
         isA<AuthFailure>().having((s) => s.errorMessage, 'message', contains('Incorrect password')),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(
         const AuthLoginRequested(
@@ -52,6 +53,7 @@ void main() {
           password: 'wrong_password',
         ),
       );
+      await observed;
     });
 
     test('Register new customer emits [AuthLoading, AuthAuthenticated]', () async {
@@ -63,7 +65,7 @@ void main() {
             .having((s) => s.user.role, 'role', 'CUSTOMER'),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(
         const AuthRegisterRequested(
@@ -73,6 +75,7 @@ void main() {
           password: 'password123',
         ),
       );
+      await observed;
     });
 
     test('Forgot password request emits [AuthLoading, AuthPasswordResetSent]', () async {
@@ -81,13 +84,14 @@ void main() {
         const AuthPasswordResetSent('salman@example.com'),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(
         const AuthForgotPasswordRequested(
           email: 'salman@example.com',
         ),
       );
+      await observed;
     });
 
     test('Google Sign-In emits [AuthLoading, AuthAuthenticated]', () async {
@@ -98,9 +102,10 @@ void main() {
             .having((s) => s.user.role, 'role', 'CUSTOMER'),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(const AuthGoogleSignInRequested());
+      await observed;
     });
 
     test('Logout emits [AuthLoading, AuthUnauthenticated]', () async {
@@ -109,9 +114,10 @@ void main() {
         const AuthUnauthenticated(),
       ];
 
-      expectLater(authBloc.stream, emitsInOrder(expectedStates));
+      final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));
 
       authBloc.add(const AuthLogoutRequested());
+      await observed;
     });
   });
 }

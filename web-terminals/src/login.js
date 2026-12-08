@@ -13,11 +13,6 @@ const submitBtn = document.getElementById('login-submit-btn');
 const loginError = document.getElementById('login-error');
 const loginErrorText = document.getElementById('login-error-text');
 
-// Quick Demo Fill Buttons
-const fillAdminBtn = document.getElementById('fill-admin-btn');
-const fillCashierBtn = document.getElementById('fill-cashier-btn');
-const fillGuardBtn = document.getElementById('fill-guard-btn');
-
 // Logged In Card Elements
 const userDisplayName = document.getElementById('user-display-name');
 const userDisplayEmail = document.getElementById('user-display-email');
@@ -27,28 +22,6 @@ const switchAccountBtn = document.getElementById('switch-account-btn');
 const logoutBtn = document.getElementById('logout-btn');
 const headerLogoutBtn = document.getElementById('header-logout-btn');
 const headerUserChip = document.getElementById('header-user-chip');
-
-// Predefined Demo Credentials
-const DEMO_CREDENTIALS = {
-  ADMIN: {
-    email: 'admin@happymart.pk',
-    password: 'admin',
-    role: StaffRoles.ADMIN,
-    name: 'Store Administrator'
-  },
-  CASHIER: {
-    email: 'cashier@happymart.pk',
-    password: 'cashier',
-    role: StaffRoles.CASHIER,
-    name: 'Counter Cashier'
-  },
-  GATE_GUARD: {
-    email: 'guard@happymart.pk',
-    password: 'guard',
-    role: StaffRoles.GATE_GUARD,
-    name: 'Turnstile Security Guard'
-  }
-};
 
 function renderAuthState() {
   const user = StaffAuth.getUser();
@@ -99,34 +72,6 @@ function renderAuthState() {
   }
 }
 
-// Quick Fill Handlers
-if (fillAdminBtn) {
-  fillAdminBtn.addEventListener('click', () => {
-    emailInput.value = DEMO_CREDENTIALS.ADMIN.email;
-    passwordInput.value = DEMO_CREDENTIALS.ADMIN.password;
-    roleSelect.value = StaffRoles.ADMIN;
-    loginError.classList.add('hidden');
-  });
-}
-
-if (fillCashierBtn) {
-  fillCashierBtn.addEventListener('click', () => {
-    emailInput.value = DEMO_CREDENTIALS.CASHIER.email;
-    passwordInput.value = DEMO_CREDENTIALS.CASHIER.password;
-    roleSelect.value = StaffRoles.CASHIER;
-    loginError.classList.add('hidden');
-  });
-}
-
-if (fillGuardBtn) {
-  fillGuardBtn.addEventListener('click', () => {
-    emailInput.value = DEMO_CREDENTIALS.GATE_GUARD.email;
-    passwordInput.value = DEMO_CREDENTIALS.GATE_GUARD.password;
-    roleSelect.value = StaffRoles.GATE_GUARD;
-    loginError.classList.add('hidden');
-  });
-}
-
 // Form Submission
 if (loginForm) {
   loginForm.addEventListener('submit', async (e) => {
@@ -134,7 +79,7 @@ if (loginForm) {
     loginError.classList.add('hidden');
 
     const email = emailInput.value.trim();
-    const password = passwordInput.value.trim();
+    const password = passwordInput.value;
     const role = roleSelect.value;
 
     if (!email || !password) {

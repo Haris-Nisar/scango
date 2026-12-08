@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/checkout_api.dart';
 import 'package:dio/dio.dart';
 import '../models/guard_feed_session.dart';
 import '../models/guard_kpi_model.dart';
@@ -30,7 +30,7 @@ class DefaultGuardRepository implements GuardRepository {
 
   DefaultGuardRepository({
     this.dio,
-    this.baseUrl = 'http://10.0.2.2:5000/api/v1',
+    this.baseUrl = CheckoutApi.configuredUrl,
     this.authToken,
   });
 
@@ -154,133 +154,13 @@ class DefaultGuardRepository implements GuardRepository {
     }
   }
 
-  @override
-  Future<Map<String, dynamic>> verifyReceipt(String rawQrPayload) async {
-    final cleanPayload = rawQrPayload.trim();
-    if (cleanPayload.isEmpty) {
-      throw Exception('QR receipt payload cannot be empty');
-    }
-
-    if (dio != null) {
-      try {
-        final options = Options(headers: {
-          if (authToken != null) 'Authorization': 'Bearer $authToken',
-        });
-        final response = await dio!.post(
-          '$baseUrl/gate/verify-receipt',
-          data: {'raw_qr_payload': cleanPayload},
-          options: options,
-        );
-
-        if (response.statusCode == 200 && response.data['success'] == true) {
-          return response.data['data'] as Map<String, dynamic>;
-        }
-      } on DioException catch (e) {
-        final code = e.response?.data?['error']?['code'] ?? 'GATE_VERIFY_FAILED';
-        final message = e.response?.data?['error']?['message'] ??
-            e.message ??
-            'Exit verification failed';
-        throw Exception('[$code] $message');
-      } catch (e) {
-        throw Exception('Verification failed: $e');
-      }
-    }
-
-    // Live Firestore lookup for actual customer session verification at Exit Gate
-    try {
-      final doc = await FirebaseFirestore.instance.collection('shopping_sessions').doc(cleanPayload).get();
-      if (doc.exists && doc.data() != null) {
-        final data = doc.data()!;
-        final status = data['status'] ?? 'ACTIVE';
-        return {
-          'isValid': status == 'PAID',
-          'status': status,
-          'session_id': cleanPayload,
-          'receipt_no': '$cleanPayload-SE',
-          'customer_name': data['customer_name'] ?? 'Valued Customer',
-          'total_amount': (data['total_amount'] as num?)?.toDouble() ?? 0.0,
-          'payment_method': data['payment_method'] ?? 'CASH',
-          'item_count': (data['items'] as List?)?.length ?? 1,
-          'items': data['items'] ?? [],
-          'issued_at': data['paid_at'] ?? DateTime.now().toIso8601String(),
-        };
-      }
-    } catch (_) {}
-
-    // High-fidelity fallback for offline / test simulation
-    if (cleanPayload.toUpperCase().contains('UNPAID') ||
-        cleanPayload.toUpperCase().contains('ALERT') ||
-        cleanPayload.toUpperCase().contains('INVALID')) {
-      return {
-        'isValid': false,
-        'status': 'UNPAID',
-        'reason': 'SECURITY_ALERT_UNPAID',
-        'session_id': 'UNPAID',
-        'customer_name': 'Unpaid Customer',
-        'total_amount': 3890.00,
-        'unauthorized_items': [
-          {'name': 'Surf Excel 1kg Pouch', 'quantity': 2, 'price': 890.0},
-          {'name': 'Nescafe Classic 100g', 'quantity': 1, 'price': 1200.0},
-        ],
-      };
-    }
-
-    if (cleanPayload.toUpperCase().contains('REDEEMED') ||
-        cleanPayload.toUpperCase().contains('ALREADY')) {
-      return {
-        'isValid': false,
-        'status': 'ALREADY_REDEEMED',
-        'reason': 'RECEIPT_ALREADY_REDEEMED',
-        'session_id': '233689',
-        'receipt_no': '233689-SE',
-      };
-    }
-
-    return {
-      'isValid': true,
-      'status': 'PAID',
-      'session_id': '233689',
-      'receipt_no': '233689-SE',
-      'customer_name': 'Valued Customer',
-      'total_amount': 2530.00,
-      'payment_method': 'JAZZCASH',
-      'item_count': 3,
-      'items': [
-        {'name': 'Tapal Danedar Tea 400g', 'quantity': 2, 'total_price': 1180.0},
-        {'name': 'Dalda Cooking Oil 1 Litre Pouch', 'quantity': 2, 'total_price': 1080.0},
-        {'name': 'Shan Biryani Masala 50g', 'quantity': 2, 'total_price': 270.0},
-      ],
-      'issued_at':
-          DateTime.now().subtract(const Duration(minutes: 5)).toIso8601String(),
-    };
-  }
+  late final CheckoutApi _api = CheckoutApi(dio: dio, baseUrl: baseUrl, authToken: authToken);
 
   @override
-  Future<Map<String, dynamic>> clearExit(String sessionId) async {
-    if (dio != null) {
-      try {
-        final res = await dio!.post(
-          '$baseUrl/gate/clear-exit',
-          data: {'session_id': sessionId},
-          options: Options(headers: {
-            if (authToken != null) 'Authorization': 'Bearer $authToken',
-          }),
-        );
-        if (res.data is Map && res.data['data'] != null) {
-          updateSessionStatus(sessionId, 'EXIT_CLEARED');
-          return Map<String, dynamic>.from(res.data['data'] as Map);
-        }
-      } catch (e) {
-        // Fall through to simulated offline response
-      }
-    }
+  Future<Map<String, dynamic>> verifyReceipt(String rawQrPayload) =>
+      _api.request('POST', '/gate/verify-receipt', data: {'raw_qr_payload': rawQrPayload});
 
-    updateSessionStatus(sessionId, 'EXIT_CLEARED');
-    return {
-      'session_id': sessionId,
-      'status': 'EXIT_CLEARED',
-      'cleared_at': DateTime.now().toIso8601String(),
-      'cleared_by': 'gate_guard_01',
-    };
-  }
+  @override
+  Future<Map<String, dynamic>> clearExit(String sessionId) =>
+      _api.request('POST', '/gate/clear-exit', data: {'session_id': sessionId});
 }

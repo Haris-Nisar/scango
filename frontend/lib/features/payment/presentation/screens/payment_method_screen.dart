@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/circular_back_button.dart';
-import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
+import '../../../session/presentation/screens/payment_processing_waiting_screen.dart';
+import '../../data/repositories/payment_repository.dart';
+import 'cash_checkout_screen.dart';
+import '../../data/models/payment_method_option.dart';
 import '../../../session/data/models/session_model.dart';
 
 /// Screen: Select Payment Method (Matching Image 1 Panels 2 & 3)
@@ -25,19 +28,58 @@ class PaymentMethodScreen extends StatefulWidget {
 class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   String? _selectedMethod = 'JazzCash'; // default to saved JazzCash as shown in Panel 3
 
+  final _walletNumber = TextEditingController();
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _walletNumber.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pay() async {
+    if (_submitting || _selectedMethod == null) return;
+    if (_selectedMethod != 'Cash' && !RegExp(r'^03[0-9]{9}$').hasMatch(_walletNumber.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter an 11-digit wallet number starting with 03.')));
+      return;
+    }
+    if (widget.onPay != null) {
+      widget.onPay!(_selectedMethod!);
+      return;
+    }
+    if (_selectedMethod == 'Cash') {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => CashCheckoutScreen(session: widget.session)));
+      return;
+    }
+    final channel = switch (_selectedMethod) {
+      'JazzCash' => PaymentChannel.savedJazzCash,
+      'EasyPaisa' => PaymentChannel.easyPaisa,
+      _ => null,
+    };
+    if (channel == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This payment method is unavailable.')));
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      await DefaultPaymentRepository().initiateOnlinePayment(sessionId: widget.session.sessionId,
+          channel: channel, mobileNumber: _walletNumber.text.trim());
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentProcessingWaitingScreen(
+          sessionId: widget.session.sessionId, initialSession: widget.session)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment could not be initiated: $e')));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   static const Color brandNavy = Color(0xFF1A3D63);
 
   @override
   Widget build(BuildContext context) {
-    final subtotal = widget.session.subtotal > 0
-        ? widget.session.subtotal
-        : (widget.session.items.isNotEmpty
-            ? widget.session.items.fold(0.0, (acc, it) => acc + it.totalPrice)
-            : 2500.0);
-    final total = widget.session.totalAmount > 0
-        ? widget.session.totalAmount
-        : subtotal + 30.0; // small service / tax delta matching mockup Rs. 2530
-
+    final subtotal = widget.session.subtotal;
+    final total = widget.session.totalAmount;
     final isSelected = _selectedMethod != null;
 
     return Scaffold(
@@ -47,6 +89,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         elevation: 0,
         centerTitle: true,
         leading: CircularBackButton(
+          key: const Key('payment_method_back_button'),
           onPressed: () {
             if (widget.onBack != null) {
               widget.onBack!();
@@ -72,7 +115,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             children: [
               // 1. My Saved Payment Method
               const Text(
-                'My Saved Payment Method',
+                'Mobile wallet',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
@@ -83,7 +126,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // Saved JazzCash Card
               _buildPaymentOptionCard(
-                title: '0322****141',
+                title: 'JazzCash',
                 methodKey: 'JazzCash',
                 customLeading: _buildJazzCashLogo(),
               ),
@@ -92,7 +135,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // 2. Other Payment Method
               const Text(
-                'Other Payment Method',
+                'Other payment methods',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
@@ -104,7 +147,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               // Credit / Debit Card
               _buildPaymentOptionCard(
                 title: 'Credit/Debit Card',
-                methodKey: 'Card',
+                methodKey: 'Card', available: false,
                 customLeading: _buildCardLogos(),
               ),
               const SizedBox(height: 10),
@@ -120,15 +163,15 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               // HBL Bank Account
               _buildPaymentOptionCard(
                 title: 'HBL Bank Account',
-                methodKey: 'HBL',
+                methodKey: 'HBL', available: false,
                 customLeading: _buildHblLogo(),
               ),
               const SizedBox(height: 10),
 
               // Cash on Delivery / Counter
               _buildPaymentOptionCard(
-                title: 'Cash on Delivery',
-                methodKey: 'COD',
+                title: 'Cash at counter',
+                methodKey: 'Cash',
                 customLeading: _buildCodLogo(),
               ),
 
@@ -163,7 +206,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           ),
                         ),
                         Text(
-                          'Rs.${subtotal.toStringAsFixed(0)}',
+                          'Rs.${subtotal.toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -185,7 +228,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           ),
                         ),
                         Text(
-                          'Rs.${total.toStringAsFixed(0)}',
+                          'Rs.${total.toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -196,25 +239,13 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ),
                     const SizedBox(height: 16),
 
+                    if (_selectedMethod == 'JazzCash' || _selectedMethod == 'EasyPaisa')
+                      TextField(controller: _walletNumber, keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(labelText: 'Wallet mobile number')),
                     // Activate & Pay Button
                     GestureDetector(
-                      onTap: isSelected
-                          ? () {
-                              if (widget.onPay != null) {
-                                widget.onPay!(_selectedMethod!);
-                              } else {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => EndingGreetingScreen(
-                                      session: widget.session,
-                                      paymentMethod: _selectedMethod ?? 'JazzCash',
-                                    ),
-                                  ),
-                                );
-                              }
-                            }
-                          : null,
+                      key: const Key('activate_and_pay_button'),
+                      onTap: isSelected && !_submitting ? _pay : null,
                       child: Container(
                         height: 46,
                         width: double.infinity,
@@ -273,11 +304,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     required String title,
     required String methodKey,
     required Widget customLeading,
+    bool available = true,
   }) {
     final isSelected = _selectedMethod == methodKey;
 
     return GestureDetector(
-      onTap: () {
+      onTap: !available || _submitting ? null : () {
         setState(() {
           _selectedMethod = isSelected ? null : methodKey;
         });
@@ -317,8 +349,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                 ),
               ),
             ),
-            // Custom Radio Circle
-            Container(
+            if (!available) const Text('Unavailable') else Container(
               width: 18,
               height: 18,
               decoration: BoxDecoration(

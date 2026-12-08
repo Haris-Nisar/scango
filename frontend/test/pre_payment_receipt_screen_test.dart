@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'support/session_gateway.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
-import 'package:scango/features/session/data/repositories/session_repository.dart';
 import 'package:scango/features/session/presentation/bloc/session_bloc.dart';
 import 'package:scango/features/session/presentation/bloc/session_event.dart';
 import 'package:scango/features/session/presentation/bloc/session_state.dart';
@@ -60,70 +60,19 @@ void main() {
   }
 
   group('SG-029: Pre-Payment Thermal Bill Slip View Tests', () {
-    testWidgets('Renders Happy Mart store header, branch, and tax IDs', (tester) async {
+    testWidgets('shows the pending session and customer before settlement', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text('HAPPY MART'), findsOneWidget);
-      expect(find.text('Sector F-7 Markaz, Islamabad'), findsOneWidget);
-      expect(find.text('Tel: +92 51 111 222 333'), findsOneWidget);
-      expect(find.text('STRN: 3277876123456 | NTN: 8934521-7'), findsOneWidget);
-      expect(find.text('Bill Slip'), findsOneWidget);
-      expect(find.text('Pre-Payment Review'), findsOneWidget);
-      expect(find.text('UNPAID'), findsOneWidget);
+      for (final value in ['HAPPY MART', testSession.sessionId, testSession.customerName, 'Pending payment']) {
+        expect(find.text(value), findsOneWidget);
+      }
     });
 
-    testWidgets('Renders session metadata including session ID, customer, and terminal', (tester) async {
+    testWidgets('itemizes the frozen cart and reconciles tax and total', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text('SE-233689-AU'), findsWidgets);
-      expect(find.text('Muhammad Salman'), findsOneWidget);
-      expect(find.text('POS-ISB-001 (Self-Checkout)'), findsOneWidget);
-      expect(find.text('UNPAID (Pending Payment)'), findsOneWidget);
-    });
-
-    testWidgets('Renders itemized table with barcodes, quantities, and line totals', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text('ITEM'), findsOneWidget);
-      expect(find.text('QTY x PRICE'), findsOneWidget);
-      expect(find.text('TOTAL'), findsOneWidget);
-
-      expect(find.text('Keratin Creamy Hair Mask'), findsOneWidget);
-      expect(find.text('8964000123456'), findsOneWidget);
-      expect(find.text('1 x 2000'), findsOneWidget);
-      expect(find.text('PKR 2000'), findsOneWidget);
-
-      expect(find.text('Olpers Milk 1L'), findsOneWidget);
-      expect(find.text('8964000987654'), findsOneWidget);
-      expect(find.text('2 x 250'), findsOneWidget);
-      expect(find.text('PKR 500'), findsOneWidget);
-    });
-
-    testWidgets('Calculates and displays subtotal, 18% FBR GST, and grand total', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Subtotal (Excl. Tax)'), findsOneWidget);
-      expect(find.text('PKR 2500'), findsOneWidget);
-
-      expect(find.text('FBR GST (18%)'), findsOneWidget);
-      expect(find.text('PKR 450'), findsOneWidget);
-
-      expect(find.text('Total Payable'), findsOneWidget);
-      expect(find.byKey(const Key('receipt_grand_total')), findsOneWidget);
-      expect(find.text('PKR 2950'), findsOneWidget);
-      expect(find.text('3 items'), findsOneWidget);
-    });
-
-    testWidgets('Renders simulated barcode and FBR integration footer', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      expect(find.text('FBR Digitally Integrated Sales Invoice'), findsOneWidget);
-      expect(find.text('Thank you for shopping at Happy Mart!'), findsOneWidget);
+      for (final value in ['Keratin Creamy Hair Mask', 'Rs.2000.00', 'Olpers Milk 1L', 'Rs.500.00',
+          'Subtotal: Rs.2500.00', 'Tax: Rs.450.00', 'Rs.2950.00']) {
+        expect(find.text(value), findsOneWidget);
+      }
     });
 
     testWidgets('Dual CTA [Online Pay] triggers callback', (tester) async {
@@ -164,29 +113,17 @@ void main() {
       expect(handCashClicked, isTrue);
     });
 
-    testWidgets('Tapping default [Hand Cash] opens Cash Payment Request dialog', (tester) async {
+    testWidgets('Hand Cash opens cashier checkout', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
+      final handCash = find.byKey(const Key('hand_cash_button'));
+      await tester.ensureVisible(handCash);
+      await tester.tap(handCash);
       await tester.pumpAndSettle();
-
-      final handCashBtn = find.byKey(const Key('hand_cash_button'));
-      await tester.ensureVisible(handCashBtn);
-      await tester.pumpAndSettle();
-
-      await tester.tap(handCashBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Cash Payment Request'), findsOneWidget);
-      expect(find.text('Session ID: SE-233689-AU'), findsOneWidget);
-      expect(find.text('Total Amount Due: PKR 2950'), findsOneWidget);
-      expect(find.text('Understood'), findsOneWidget);
-
-      await tester.tap(find.text('Understood'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cash Payment Request'), findsNothing);
+      expect(find.text('Cashier Checkout'), findsOneWidget);
     });
 
     testWidgets('CartReviewScreen navigates to PrePaymentReceiptScreen on checkout tap', (tester) async {
-      final repository = DefaultSessionRepository(initialSession: testSession);
+      final repository = sessionGateway(initialSession: testSession);
       final sessionBloc = SessionBloc(sessionRepository: repository);
 
       await tester.pumpWidget(
@@ -199,16 +136,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final checkoutBtn = find.widgetWithText(ElevatedButton, 'Checkout (PKR 2950)');
+      final checkoutBtn = find.text('Checkout');
       expect(checkoutBtn, findsOneWidget);
 
       await tester.tap(checkoutBtn);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
 
       expect(find.byType(PrePaymentReceiptScreen), findsOneWidget);
       expect(find.text('HAPPY MART'), findsOneWidget);
-      expect(find.text('Total Payable'), findsOneWidget);
-      expect(find.text('PKR 2950'), findsWidgets);
+      expect(find.text('Total Amount:'), findsOneWidget);
+      expect(find.text('Rs.2950.00'), findsWidgets);
 
       // Verify back navigation works
       final backBtn = find.byKey(const Key('pre_payment_back_button'));
@@ -223,7 +162,7 @@ void main() {
 
   group('SessionRepository & SessionBloc Checkout Validation Tests', () {
     test('validateAndFreezeCart updates status to PENDING_PAYMENT and locks cart', () async {
-      final repository = DefaultSessionRepository(initialSession: testSession);
+      final repository = sessionGateway(initialSession: testSession);
 
       final frozen = await repository.validateAndFreezeCart('SE-233689-AU');
       expect(frozen.status, 'PENDING_PAYMENT');
@@ -232,7 +171,7 @@ void main() {
     });
 
     test('SessionBloc handles SessionCheckoutValidateRequested event', () async {
-      final repository = DefaultSessionRepository(initialSession: testSession);
+      final repository = sessionGateway(initialSession: testSession);
       final bloc = SessionBloc(sessionRepository: repository);
 
       expectLater(

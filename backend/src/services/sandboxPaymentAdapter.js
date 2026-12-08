@@ -73,11 +73,10 @@ class SandboxPaymentAdapter {
 
     // 2. Compute authentic HMAC-SHA256 signature using internal gateway secret
     const secret = paymentService._getGatewaySecret(gateway);
-    const signPayload = `${transactionId}&${sessionId}&${amount}&${gateway}`;
-    const signature = createHmacSha256(signPayload, secret);
-
     const isSuccess = normalizedOutcome === 'SUCCESS';
     const ref = gatewayRef || `SANDBOX-GW-REF-${Date.now()}`;
+    const status = isSuccess ? 'SUCCESS' : 'FAILED';
+    const signature = createHmacSha256(JSON.stringify([transactionId, sessionId, amount, gateway, status, ref]), secret);
 
     let errorMessage = null;
     if (!isSuccess) {

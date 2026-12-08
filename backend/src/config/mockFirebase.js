@@ -138,6 +138,22 @@ class MockFirestore {
     };
   }
 
+  runTransaction(callback) {
+    const execute = async () => {
+      const writes = [];
+      const result = await callback({
+        get: ref => ref.get(),
+        update: (ref, data) => writes.push(() => ref.update(data)),
+        set: (ref, data, options) => writes.push(() => ref.set(data, options)),
+      });
+      for (const write of writes) await write();
+      return result;
+    };
+    const result = (this.pendingTransaction || Promise.resolve()).then(execute);
+    this.pendingTransaction = result.catch(() => {});
+    return result;
+  }
+
   settings() {
     // no-op for mock compatibility
   }
@@ -191,6 +207,16 @@ class MockAuth {
     };
     this.users.set(uid, user);
     return user;
+  }
+
+  async listUsers() {
+    const users = await Promise.all([...this.users.keys()].map(uid => this.getUser(uid)));
+    return { users };
+  }
+
+  async deleteUser(uid) {
+    this.users.delete(uid);
+    this.claims.delete(uid);
   }
 
   async updateUser(uid, userData) {

@@ -29,7 +29,7 @@ class CashOtpModel extends Equatable {
   factory CashOtpModel.fromJson(Map<String, dynamic> json) {
     return CashOtpModel(
       sessionId: json['session_id'] as String? ?? '',
-      otpCode: json['otp_code'] as String? ?? '0000',
+      otpCode: json['otp_code'] as String,
       expiresAt: json['expires_at'] != null
           ? DateTime.tryParse(json['expires_at'].toString()) ??
               DateTime.now().add(const Duration(minutes: 10))

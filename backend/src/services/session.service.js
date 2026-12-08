@@ -17,7 +17,7 @@ class SessionService {
    */
   _generateSessionId() {
     const randomDigits = Math.floor(100000 + Math.random() * 900000); // 6-digit random number (100000-999999)
-    return `${randomDigits}`;
+    return `SE-${randomDigits}-AU`;
   }
 
   /**

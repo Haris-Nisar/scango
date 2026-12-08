@@ -3,13 +3,8 @@ import { ManagerApi, StaffAuth, StaffRoles, AuthApi } from './api.js';
 // Auth Validation
 const currentUser = StaffAuth.getUser();
 if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'STORE_MANAGER')) {
-  // If not logged in as admin/manager, seed admin session or redirect
-  StaffAuth.setCredentials({
-    role: StaffRoles.ADMIN,
-    uid: 'staff_admin_01',
-    email: 'admin@happymart.pk',
-    name: 'Store Administrator'
-  });
+  window.location.replace('/index.html');
+  throw new Error('Staff sign-in required');
 }
 
 // Header elements
@@ -238,7 +233,6 @@ async function loadStaff() {
                         s.role === 'GATE_GUARD' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
                         'bg-amber-100 text-amber-800 border-amber-200';
 
-      const passwordDisplay = s.password || (s.passwords ? s.passwords[0] : '••••••••');
 
       return `
         <tr class="hover:bg-slate-50/80 transition">
@@ -254,19 +248,7 @@ async function loadStaff() {
           <td class="py-3.5 px-5 font-mono text-slate-700 text-xs font-semibold">
             ${s.email}
           </td>
-          <td class="py-3.5 px-5">
-            <div class="flex items-center space-x-2">
-              <span class="font-mono text-slate-800 text-xs bg-slate-100 border border-slate-200 px-2 py-0.5 rounded select-all">${passwordDisplay}</span>
-              <button 
-                type="button" 
-                onclick="navigator.clipboard.writeText('${s.email} | ${passwordDisplay}'); alert('Copied staff credentials: ${s.email} / ${passwordDisplay}');"
-                class="text-blue-600 hover:text-blue-800 text-[11px] font-semibold"
-                title="Copy Email & Password"
-              >
-                Copy
-              </button>
-            </div>
-          </td>
+
           <td class="py-3.5 px-5">
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
               <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-red-500'} mr-1.5"></span>

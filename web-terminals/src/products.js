@@ -4,12 +4,8 @@ import QRCode from 'qrcode';
 // Authenticate context as Manager / Admin
 const currentAdminUser = StaffAuth.getUser();
 if (!currentAdminUser || (currentAdminUser.role !== 'ADMIN' && currentAdminUser.role !== 'STORE_MANAGER')) {
-  StaffAuth.setCredentials({
-    role: StaffRoles.ADMIN,
-    uid: 'staff_admin_01',
-    email: 'admin@happymart.pk',
-    name: 'Store Administrator'
-  });
+  window.location.replace('/index.html');
+  throw new Error('Staff sign-in required');
 }
 
 const productsAdminName = document.getElementById('products-admin-name');

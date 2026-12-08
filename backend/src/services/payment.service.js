@@ -16,6 +16,9 @@ const {
  */
 class PaymentService {
   constructor() {
+    if (process.env.NODE_ENV === 'production' && !process.env.CASH_OTP_SALT) {
+      throw new Error('CASH_OTP_SALT is required in production');
+    }
     this.jazzcashSalt = process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182';
     this.easypaisaHashKey = process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026';
     this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
@@ -28,10 +31,11 @@ class PaymentService {
    */
   _getGatewaySecret(gateway) {
     const gw = (gateway || '').toUpperCase();
-    if (gw === 'EASYPAISA') {
-      return this.easypaisaHashKey;
+    const configured = gw === 'EASYPAISA' ? process.env.EASYPAISA_HASH_KEY : process.env.JAZZCASH_INTEGRITY_SALT;
+    if (!configured && process.env.NODE_ENV === 'production') {
+      throw Object.assign(new Error('Gateway credentials required'), { code: 'GATEWAY_UNAVAILABLE', statusCode: 503 });
     }
-    return this.jazzcashSalt;
+    return gw === 'EASYPAISA' ? this.easypaisaHashKey : this.jazzcashSalt;
   }
 
   /**
@@ -52,15 +56,15 @@ class PaymentService {
     }
 
     const normalizedGateway = gateway.toUpperCase();
-    if (!['JAZZCASH', 'EASYPAISA', 'CARD'].includes(normalizedGateway)) {
-      const err = new Error(`Unsupported payment gateway '${gateway}'. Must be JAZZCASH, EASYPAISA, or CARD`);
+    if (!['JAZZCASH', 'EASYPAISA'].includes(normalizedGateway)) {
+      const err = new Error(`Unsupported payment gateway '${gateway}'. Choose JAZZCASH or EASYPAISA`);
       err.code = 'INVALID_GATEWAY';
       err.statusCode = 400;
       throw err;
     }
 
     if (['JAZZCASH', 'EASYPAISA'].includes(normalizedGateway)) {
-      if (!mobileNumber || !/^(\+92|03)[0-9]{9}$/.test(mobileNumber.replace(/[-\s]/g, ''))) {
+      if (typeof mobileNumber !== 'string' || !/^(?:\+92|0)3[0-9]{9}$/.test(mobileNumber.replace(/[-\s]/g, ''))) {
         const err = new Error('Valid Pakistani mobile wallet number is required (03XXXXXXXXX)');
         err.code = 'INVALID_PHONE_NUMBER';
         err.statusCode = 400;
@@ -126,7 +130,7 @@ class PaymentService {
     }
 
     // 4. Generate unique transaction reference
-    const prefix = normalizedGateway === 'EASYPAISA' ? 'EP' : normalizedGateway === 'CARD' ? 'CD' : 'JC';
+    const prefix = normalizedGateway === 'EASYPAISA' ? 'EP' : 'JC';
     const transactionId = generateTxnRef(prefix);
 
     // 5. Generate secure integrity hash signature
@@ -181,11 +185,7 @@ class PaymentService {
 
     logger.info(`[PaymentService] Initiated ${normalizedGateway} payment [${transactionId}] for session [${sessionId}] amount PKR ${session.total_amount}`);
 
-    const instructions = normalizedGateway === 'JAZZCASH'
-      ? `A direct debit authorization prompt has been dispatched to ${mobileNumber}. Please enter your MPIN on your handset to authorize payment.`
-      : normalizedGateway === 'EASYPAISA'
-      ? `An EasyPaisa payment request has been dispatched to ${mobileNumber}. Please approve the transaction in your EasyPaisa app or handset prompt.`
-      : 'Card transaction tokenized. Awaiting gateway authentication completion.';
+    const instructions = 'Awaiting wallet provider confirmation. Check your payment status before leaving the store.';
 
     return {
       transaction_id: transactionId,
@@ -218,154 +218,57 @@ class PaymentService {
       throw err;
     }
 
-    // 1. Fetch transaction record
     const txnRef = db.collection('transactions').doc(transactionId);
-    const txnSnap = await txnRef.get();
-
-    if (!txnSnap.exists) {
-      const err = new Error(`Transaction [${transactionId}] not found`);
-      err.code = 'TRANSACTION_NOT_FOUND';
-      err.statusCode = 404;
-      throw err;
-    }
-
-    const transaction = txnSnap.data();
-    const gateway = transaction.gateway;
-
-    // 2. Cryptographic signature verification
-    const secret = this._getGatewaySecret(gateway);
-    const expectedSignPayload = `${transactionId}&${sessionId}&${transaction.amount}&${gateway}`;
-    const expectedSignature = createHmacSha256(expectedSignPayload, secret);
-
-    if (incomingSignature && incomingSignature !== 'sandbox_bypass_signature') {
-      const isValid = verifyHmacSha256(expectedSignPayload, secret, incomingSignature);
-      if (!isValid && incomingSignature !== expectedSignature) {
-        logger.warn(`[PaymentService] Webhook signature mismatch for txn [${transactionId}]`);
-        const err = new Error('Cryptographic signature verification failed on IPN payload');
-        err.code = 'INVALID_SIGNATURE';
-        err.statusCode = 401;
-        throw err;
+    const result = await db.runTransaction(async tx => {
+      const snapshot = await tx.get(txnRef);
+      if (!snapshot.exists) {
+        throw Object.assign(new Error('Unknown payment transaction'), { code: 'TRANSACTION_NOT_FOUND', statusCode: 404 });
       }
-    }
-
-    // 3. Fetch session record
-    const sessionRef = db.collection('shopping_sessions').doc(sessionId);
-    const sessionSnap = await sessionRef.get();
-
-    if (!sessionSnap.exists) {
-      const err = new Error(`Session [${sessionId}] associated with transaction not found`);
-      err.code = 'SESSION_NOT_FOUND';
-      err.statusCode = 404;
-      throw err;
-    }
-
-    const session = sessionSnap.data();
-    const now = new Date().toISOString();
-
-    const isSuccess = ['SUCCESS', '000', 'PAID', 'COMPLETED'].includes(rawStatus);
-
-    if (isSuccess) {
-      // Idempotency: If session already marked PAID, return existing state
-      if (session.status === SESSION_STATUS.PAID) {
-        logger.info(`[PaymentService] Idempotent webhook received for already PAID session [${sessionId}]`);
-        return {
-          transaction_id: transactionId,
-          session_id: sessionId,
-          status: SESSION_STATUS.PAID,
-          is_idempotent: true,
-          paid_at: session.paid_at || now,
-        };
+      const transaction = snapshot.data();
+      const { amount, gateway } = transaction;
+      const signedFields = JSON.stringify([transactionId, sessionId, amount, gateway, rawStatus, gatewayRef]);
+      if (transaction.session_id !== sessionId || Number(webhookData.amount) !== amount ||
+          !verifyHmacSha256(signedFields, this._getGatewaySecret(gateway), incomingSignature)) {
+        throw Object.assign(new Error('Invalid callback authentication'), { code: 'INVALID_SIGNATURE', statusCode: 401 });
       }
-
-      // Transition session to PAID
-      await sessionRef.update({
-        status: SESSION_STATUS.PAID,
-        payment_status: 'PAID',
-        payment_method: gateway,
-        paid_at: now,
-        transaction_id: transactionId,
-        gateway_ref: gatewayRef,
-        updated_at: now,
-      });
-
-      // Update transaction to COMPLETED
-      await txnRef.update({
-        status: 'COMPLETED',
-        gateway_ref: gatewayRef,
-        completed_at: now,
-        updated_at: now,
-      });
-
-      // Record audit log
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        session_id: sessionId,
-        actor_uid: session.customer_uid,
-        actor_role: 'SYSTEM_GATEWAY',
-        event_type: 'PAYMENT_SUCCESS',
-        details: {
-          transaction_id: transactionId,
-          gateway: gateway,
-          amount: transaction.amount,
-          gateway_ref: gatewayRef,
-        },
-        timestamp: now,
-      });
-
-      logger.info(`[PaymentService] Payment SUCCESS for session [${sessionId}]. Status transitioned to PAID via ${gateway}`);
-
-      // Auto-generate cryptographic QR receipt immediately upon payment confirmation (EPIC-12: SG-036)
+      const successful = ['SUCCESS', '000', 'PAID', 'COMPLETED'].includes(rawStatus);
+      const status = successful ? 'PAID' : 'FAILED';
+      const terminal = successful ? 'COMPLETED' : 'FAILED';
+      const response = { transaction_id: transactionId, session_id: sessionId, status, amount, gateway };
+      if (transaction.status === terminal) return { ...response, is_idempotent: true };
+      if (transaction.status !== 'INITIATED') {
+        throw Object.assign(new Error('Transaction has already settled'), { code: 'PAYMENT_STATE_CONFLICT', statusCode: 409 });
+      }
+      const sessionRef = db.collection('shopping_sessions').doc(sessionId);
+      const session = (await tx.get(sessionRef)).data();
+      if (!session || session.total_amount !== amount || session.customer_uid !== transaction.customer_uid) {
+        throw Object.assign(new Error('Checkout does not match transaction'), { code: 'INVALID_SESSION_STATE', statusCode: 409 });
+      }
+      const now = new Date().toISOString();
+      if (successful) {
+        if (session.status !== SESSION_STATUS.PENDING_PAYMENT || !session.is_locked) {
+          throw Object.assign(new Error('Checkout cannot be settled'), { code: 'INVALID_SESSION_STATE', statusCode: 409 });
+        }
+        tx.update(sessionRef, { status, payment_status: status, payment_method: gateway, paid_at: now,
+          transaction_id: transactionId, gateway_ref: gatewayRef, updated_at: now });
+      } else if (session.status === SESSION_STATUS.PENDING_PAYMENT && session.transaction_id === transactionId) {
+        tx.update(sessionRef, { payment_status: status, updated_at: now });
+      }
+      tx.update(txnRef, { status: terminal, gateway_ref: gatewayRef, updated_at: now, completed_at: now,
+        ...(!successful && { error_message: webhookData.error_message || 'Payment declined' }) });
+      tx.set(db.collection('audit_logs').doc(), { session_id: sessionId, actor_uid: session.customer_uid,
+        actor_role: 'SYSTEM_GATEWAY', event_type: successful ? 'PAYMENT_SUCCESS' : 'PAYMENT_FAILED',
+        details: { transaction_id: transactionId, gateway, amount, gateway_ref: gatewayRef }, timestamp: now });
+      return successful ? { ...response, paid_at: now } : response;
+    });
+    if (result.status === 'PAID' && !result.is_idempotent) {
       try {
         await receiptService.generateReceipt(sessionId);
-      } catch (receiptErr) {
-        logger.warn(`[PaymentService] Receipt auto-generation deferred: ${receiptErr.message}`);
+      } catch (err) {
+        logger.warn('Receipt generation deferred: ' + err.message);
       }
-
-      return {
-        transaction_id: transactionId,
-        session_id: sessionId,
-        status: SESSION_STATUS.PAID,
-        amount: transaction.amount,
-        gateway: gateway,
-        paid_at: now,
-      };
-    } else {
-      // Payment failed
-      await txnRef.update({
-        status: 'FAILED',
-        error_message: webhookData.error_message || 'Payment rejected by gateway or customer cancelled',
-        updated_at: now,
-      });
-
-      await sessionRef.update({
-        payment_status: 'FAILED',
-        updated_at: now,
-      });
-
-      await db.collection('audit_logs').add({
-        log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-        session_id: sessionId,
-        actor_uid: session.customer_uid,
-        actor_role: 'SYSTEM_GATEWAY',
-        event_type: 'PAYMENT_FAILED',
-        details: {
-          transaction_id: transactionId,
-          gateway: gateway,
-          raw_status: rawStatus,
-          error_message: webhookData.error_message || 'Payment failed',
-        },
-        timestamp: now,
-      });
-
-      logger.warn(`[PaymentService] Payment FAILED for transaction [${transactionId}] on session [${sessionId}]`);
-
-      return {
-        transaction_id: transactionId,
-        session_id: sessionId,
-        status: 'FAILED',
-        message: 'Payment was not authorized',
-      };
     }
+    return result;
   }
 
   /**

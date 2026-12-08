@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
@@ -53,141 +53,47 @@ void main() {
   }
 
   group('SG-030: Payment Method Chooser (Payment Method.png CUST-16) Tests', () {
-    testWidgets('Renders header, session banner, and all payment channels', (tester) async {
+    testWidgets('shows the frozen total and labels unavailable methods', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      // Header
-      expect(find.text('Select Payment Method'), findsOneWidget);
-      expect(find.text('100% Encrypted & Secure Checkout'), findsOneWidget);
-
-      // Session Banner
-      expect(find.text('SE-233689-AU'), findsOneWidget);
-      expect(find.text('PKR 2950'), findsWidgets);
-
-      // Channels
-      expect(find.text('Saved Payment Method'), findsOneWidget);
-      expect(find.text('JazzCash Mobile Account'), findsOneWidget);
-      expect(find.text('SAVED'), findsOneWidget);
-
-      expect(find.text('Other Payment Channels'), findsOneWidget);
-      expect(find.text('Credit or Debit Card'), findsOneWidget);
-      expect(find.text('EasyPaisa Mobile Account'), findsOneWidget);
-      expect(find.text('HBL / 1Link Direct Pay'), findsOneWidget);
-      expect(find.text('Cash at Counter'), findsOneWidget);
+      expect(find.text('Rs.2950.00'), findsOneWidget);
+      expect(find.text('Unavailable'), findsNWidgets(2));
+      for (final name in ['Credit/Debit Card', 'HBL Bank Account']) {
+        final row = find.ancestor(of: find.text(name), matching: find.byType(GestureDetector)).first;
+        expect(tester.widget<GestureDetector>(row).onTap, isNull);
+      }
     });
 
-    testWidgets('Default selection is Saved JazzCash with mobile number field', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
+    for (final wallet in ['JazzCash', 'EasyPaisa']) {
+      testWidgets('$wallet requires a wallet number before submitting', (tester) async {
+        String? received;
+        await tester.pumpWidget(createWidgetUnderTest(onPay: (method) => received = method));
+        if (wallet == 'EasyPaisa') await tester.tap(find.text(wallet).first);
+        await tester.pump();
+        final pay = find.byKey(const Key('activate_and_pay_button'));
+        await tester.ensureVisible(pay);
+        await tester.tap(pay);
+        await tester.pump();
+        expect(received, isNull);
+        await tester.enterText(find.byType(TextField), '03001234567');
+        await tester.ensureVisible(pay);
+        await tester.tap(pay);
+        await tester.pump();
+        expect(received, wallet);
+      });
+    }
 
-      expect(find.text('JazzCash Wallet Direct Debit'), findsOneWidget);
-      expect(find.text('0322-1234141'), findsOneWidget);
-    });
-
-    testWidgets('Selecting Credit/Debit Card shows card input fields', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      final cardOption = find.text('Credit or Debit Card');
-      await tester.ensureVisible(cardOption);
-      await tester.pumpAndSettle();
-
-      await tester.tap(cardOption);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Card Details'), findsOneWidget);
-      expect(find.text('Card Number'), findsOneWidget);
-      expect(find.text('Expiry'), findsOneWidget);
-      expect(find.text('CVV'), findsOneWidget);
-      expect(find.text('Cardholder Name'), findsOneWidget);
-    });
-
-    testWidgets('Selecting EasyPaisa shows EasyPaisa account field', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      final easyPaisaOption = find.text('EasyPaisa Mobile Account');
-      await tester.ensureVisible(easyPaisaOption);
-      await tester.pumpAndSettle();
-
-      await tester.tap(easyPaisaOption);
-      await tester.pumpAndSettle();
-
-      expect(find.text('EasyPaisa Mobile Account Number'), findsOneWidget);
-      expect(find.text('0345-9876543'), findsOneWidget);
-    });
-
-    testWidgets('Selecting HBL Direct shows bank account input field', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      final hblOption = find.text('HBL / 1Link Direct Pay');
-      await tester.ensureVisible(hblOption);
-      await tester.pumpAndSettle();
-
-      await tester.tap(hblOption);
-      await tester.pumpAndSettle();
-
-      expect(find.text('HBL / 1Link Direct Account Debit'), findsOneWidget);
-      expect(find.text('1092-79012345-03'), findsOneWidget);
-    });
-
-    testWidgets('Selecting Cash at Counter shows Cash OTP counter notice', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      final cashOption = find.text('Cash at Counter');
-      await tester.ensureVisible(cashOption);
-      await tester.pumpAndSettle();
-
-      await tester.tap(cashOption);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.textContaining('Selecting Cash at Counter generates a 10-minute Cash OTP'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('Pricing breakdown card displays accurate 18% FBR GST math and total', (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pumpAndSettle();
-
-      final breakdownTitle = find.text('Payment Breakdown');
-      await tester.ensureVisible(breakdownTitle);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Cart Subtotal'), findsOneWidget);
-      expect(find.text('PKR 2500'), findsOneWidget);
-
-      expect(find.text('FBR Sales Tax (18% GST)'), findsOneWidget);
-      expect(find.text('PKR 450'), findsOneWidget);
-
-      expect(find.text('Gateway Processing Fee'), findsOneWidget);
-      expect(find.text('FREE (PKR 0)'), findsOneWidget);
-
-      expect(find.text('Total Amount Payable'), findsOneWidget);
-      expect(find.byKey(const Key('payment_total_amount')), findsOneWidget);
-    });
-
-    testWidgets('Tapping [Activate & Pay] invokes onPay with channel and payload', (tester) async {
-      String? receivedMethod;
-
-      await tester.pumpWidget(createWidgetUnderTest(
-        onPay: (method) {
-          receivedMethod = method;
-        },
-      ));
-      await tester.pumpAndSettle();
-
-      final payBtn = find.text('Activate & Pay');
-      expect(payBtn, findsOneWidget);
-
-      await tester.tap(payBtn);
-      await tester.pumpAndSettle();
-
-      expect(receivedMethod, equals('JazzCash'));
+    testWidgets('cash at counter does not request a wallet number', (tester) async {
+      String? received;
+      await tester.pumpWidget(createWidgetUnderTest(onPay: (method) => received = method));
+      final option = find.text('Cash at counter');
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pump();
+      expect(find.byType(TextField), findsNothing);
+      final pay = find.byKey(const Key('activate_and_pay_button'));
+      await tester.ensureVisible(pay);
+      await tester.tap(pay);
+      expect(received, 'Cash');
     });
 
     testWidgets('Tapping back button triggers onBack callback', (tester) async {
@@ -221,7 +127,7 @@ void main() {
 
       expect(find.byType(PaymentMethodScreen), findsOneWidget);
       expect(find.text('Select Payment Method'), findsOneWidget);
-      expect(find.text('Saved Payment Method'), findsOneWidget);
+      expect(find.text('Mobile wallet'), findsOneWidget);
       expect(find.byKey(const Key('activate_and_pay_button')), findsOneWidget);
     });
   });

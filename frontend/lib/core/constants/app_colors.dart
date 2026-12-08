@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Standard Design System Color Palette for Scan&Go
 /// Reference: docs/FRONTEND_SPEC.md Section 5

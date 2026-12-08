@@ -53,7 +53,7 @@ function initializeFirebase() {
         projectId,
       });
       initialized = true;
-      if (!process.env.FIRESTORE_EMULATOR_HOST) {
+      if (process.env.NODE_ENV !== 'production' && !process.env.FIRESTORE_EMULATOR_HOST) {
         isMockMode = true;
       }
     }
@@ -64,6 +64,10 @@ function initializeFirebase() {
     logger.error(`❌ Failed to initialize Firebase Admin SDK: ${error.message}`);
     throw error;
   }
+}
+
+if (process.env.NODE_ENV === 'production' && process.env.USE_MOCK_DB === 'true') {
+  throw new Error('Production requires a persistent Firebase database');
 }
 
 // Ensure initialized

@@ -29,7 +29,9 @@ services:
         sync: false
       - key: FIREBASE_PRIVATE_KEY
         sync: false
+      - key: FIREBASE_WEB_API_KEY
+        sync: false
       - key: RECEIPT_HMAC_SECRET
         sync: false
       - key: CASH_OTP_SALT
-        value: scan_and_go_cash_otp_salt_2026
+        sync: false

@@ -288,7 +288,7 @@ async function runTests() {
       {
         session_id: pendingSessionId,
         gateway: 'EASYPAISA',
-        mobile_number: '03459876543',
+        mobile_number: '+923459876543',
       },
       { Authorization: `Bearer ${tokenCustomerA}` }
     );
@@ -306,7 +306,7 @@ async function runTests() {
       transaction_id: jcData.transaction_id,
       session_id: pendingSessionId,
       status: 'SUCCESS',
-      signature: 'tampered_invalid_hex_signature',
+      amount: 2950, signature: 'tampered_invalid_hex_signature',
     });
     if (res9.status !== 401 || res9.body.error?.code !== 'INVALID_SIGNATURE') {
       throw new Error(`Expected 401 INVALID_SIGNATURE, got ${res9.status}: ${JSON.stringify(res9.body)}`);
@@ -317,7 +317,7 @@ async function runTests() {
     // TEST 10: Successful Webhook transitions session to PAID (200)
     // ----------------------------------------------------
     console.log('[TEST] Test 10: Valid Signed Webhook transitions session to PAID');
-    const validSignPayload = `${jcData.transaction_id}&${pendingSessionId}&2950&JAZZCASH`;
+    const validSignPayload = JSON.stringify([jcData.transaction_id, pendingSessionId, 2950, 'JAZZCASH', 'SUCCESS', 'GW-JAZZCASH-REF-88771']);
     const validSignature = createHmacSha256(validSignPayload, process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182');
 
     const res10 = await makeRequest('POST', '/payments/online/webhook', {
@@ -354,7 +354,7 @@ async function runTests() {
     const res11 = await makeRequest('POST', '/payments/online/webhook', {
       transaction_id: jcData.transaction_id,
       session_id: pendingSessionId,
-      status: 'SUCCESS',
+      status: 'SUCCESS', amount: 2950, gateway_ref: 'GW-JAZZCASH-REF-88771',
       signature: validSignature,
     });
     if (res11.status !== 200 || res11.body.data.is_idempotent !== true) {
@@ -366,14 +366,14 @@ async function runTests() {
     // TEST 12: Failed Webhook handling (does NOT transition session to PAID)
     // ----------------------------------------------------
     console.log('[TEST] Test 12: Failed Webhook callback handling');
-    const epSignPayload = `${epTxnId}&${pendingSessionId}&2950&EASYPAISA`;
+    const epSignPayload = JSON.stringify([epTxnId, pendingSessionId, 2950, 'EASYPAISA', 'FAILED', epTxnId]);
     const epSignature = createHmacSha256(epSignPayload, process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026');
 
     const res12 = await makeRequest('POST', '/payments/online/webhook', {
       transaction_id: epTxnId,
       session_id: pendingSessionId,
       status: 'FAILED',
-      signature: epSignature,
+      amount: 2950, signature: epSignature,
       error_message: 'Insufficient customer balance',
     });
     if (res12.status !== 200 || res12.body.data.status !== 'FAILED') {

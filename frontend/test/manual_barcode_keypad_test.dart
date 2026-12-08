@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/scanner/presentation/screens/scan_screen.dart';
 import 'package:scango/features/scanner/presentation/widgets/manual_barcode_sheet.dart';
