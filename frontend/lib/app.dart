@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_colors.dart';
-import 'core/widgets/primary_button.dart';
 import 'features/auth/data/models/user_model.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
@@ -57,79 +56,13 @@ class ScanGoApp extends StatelessWidget {
                 ),
               );
             }
-            return WelcomeScreen(productRepository: productRepository);
+            return const LoginScreen();
           },
         ),
         routes: {
-          '/welcome': (_) => WelcomeScreen(productRepository: productRepository),
           '/login': (_) => const LoginScreen(),
           '/catalog': (_) => MainNavigationShell(productRepository: productRepository),
         },
-      ),
-    );
-  }
-}
-
-/// Initial Design System Preview / Welcome Screen
-/// Verifies theme application and design tokens
-class WelcomeScreen extends StatelessWidget {
-  final ProductRepository? productRepository;
-
-  const WelcomeScreen({
-    super.key,
-    this.productRepository,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primaryNavy,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-              // Happy Mart White Brand Logo
-              Image.asset(
-                'assets/images/happy_mart_white_logo.png',
-                width: 220,
-                fit: BoxFit.contain,
-              ),
-              const Spacer(),
-              PrimaryButton(
-                label: 'Get Started',
-                backgroundColor: AppColors.textWhite,
-                textColor: AppColors.primaryNavy,
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const LoginScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              PrimaryButton(
-                label: 'Browse Store Catalog',
-                isOutlined: true,
-                backgroundColor: AppColors.textWhite,
-                textColor: AppColors.textWhite,
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MainNavigationShell(productRepository: productRepository),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
       ),
     );
   }

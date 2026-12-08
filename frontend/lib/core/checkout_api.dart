@@ -1,14 +1,24 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 class CheckoutApi {
   static const configuredUrl = String.fromEnvironment('SCANGO_API_BASE_URL');
+  static String get defaultBaseUrl {
+    if (configuredUrl.isNotEmpty || !kDebugMode) return configuredUrl;
+    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : 'localhost';
+    return 'http://$host:5000/api/v1';
+  }
+
   final Dio _dio;
   final String baseUrl;
   final String? authToken;
 
-  CheckoutApi({Dio? dio, this.baseUrl = configuredUrl, this.authToken})
-      : _dio = dio ?? Dio();
+  CheckoutApi({Dio? dio, String baseUrl = configuredUrl, this.authToken})
+      : baseUrl = baseUrl.isEmpty ? defaultBaseUrl : baseUrl,
+        _dio = dio ?? Dio();
 
   Future<Map<String, dynamic>> request(String method, String path,
       {Map<String, dynamic>? data}) async {

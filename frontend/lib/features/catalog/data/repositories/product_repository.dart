@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import '../../../../core/checkout_api.dart';
 import '../models/product_model.dart';
 
 /// Abstract Product Catalog Repository
@@ -29,20 +30,15 @@ class DefaultProductRepository implements ProductRepository {
     FirebaseFirestore? firestore,
     String? baseUrl,
   })  : _providedStore = firestore,
-        baseUrl = baseUrl ?? _resolveDefaultBaseUrl(),
+        baseUrl = baseUrl ?? CheckoutApi.defaultBaseUrl,
         _dio = dio ??
             Dio(
               BaseOptions(
-                baseUrl: baseUrl ?? _resolveDefaultBaseUrl(),
+                baseUrl: baseUrl ?? CheckoutApi.defaultBaseUrl,
                 connectTimeout: const Duration(seconds: 4),
                 receiveTimeout: const Duration(seconds: 4),
               ),
             );
-
-  static String _resolveDefaultBaseUrl() {
-    // When running on physical phone or emulator, resolve local LAN or loopback
-    return const String.fromEnvironment('SCANGO_API_BASE_URL');
-  }
 
   static final List<ProductModel> fallbackProducts = [
     const ProductModel(

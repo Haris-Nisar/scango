@@ -89,7 +89,7 @@ The `docs/` directory contains the complete architectural and business specifica
 
 ## Checkout configuration
 
-Set the Flutter build define `SCANGO_API_BASE_URL` and the terminal build variable `VITE_API_BASE_URL` to the HTTPS API origin including `/api/v1`. The hosting workflow reads the latter from GitHub Actions repository variables. Vite development uses its local proxy.
+Android emulator debug builds use `http://10.0.2.2:5000/api/v1` by default. Start the backend with `npm start` from `backend/`. For release builds or a different backend, set the Flutter build define `SCANGO_API_BASE_URL` and the terminal build variable `VITE_API_BASE_URL` to the HTTPS API origin including `/api/v1`. The hosting workflow reads the latter from GitHub Actions repository variables. Vite development uses its local proxy.
 
 Staff sign-in uses Firebase Authentication with Email/Password enabled, the backend's `FIREBASE_WEB_API_KEY`, and a staff role assigned through Admin SDK custom claims. Existing staff stored only in Firestore need a Firebase Auth account and a password reset before sign-in. The staff seed script assigns a random initial password to newly created accounts. Deliver a Firebase password-reset link through your normal onboarding channel.
 
