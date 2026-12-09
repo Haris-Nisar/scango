@@ -19,11 +19,11 @@ class MockFirestore {
   collection(colName) {
     const col = this._getCol(colName);
 
-    const buildQuery = (filters = []) => ({
-      where: (field, op, val) => buildQuery([...filters, { field, op, val }]),
+    const buildQuery = (filters = [], ordering = null) => ({
+      where: (field, op, val) => buildQuery([...filters, { field, op, val }], ordering),
       limit: (count) => ({
         get: async () => {
-          const res = await buildQuery(filters).get();
+          const res = await buildQuery(filters, ordering).get();
           return {
             ...res,
             docs: res.docs.slice(0, count),
@@ -31,7 +31,7 @@ class MockFirestore {
           };
         },
       }),
-      orderBy: () => buildQuery(filters),
+      orderBy: (field, direction = 'asc') => buildQuery(filters, { field, direction }),
       get: async () => {
         const matches = [];
         for (const [id, item] of col.entries()) {
@@ -53,6 +53,14 @@ class MockFirestore {
               data: () => JSON.parse(JSON.stringify(item)),
             });
           }
+        }
+        if (ordering) {
+          const { field, direction } = ordering;
+          matches.sort((left, right) => {
+            const a = left.data()[field];
+            const b = right.data()[field];
+            return (a < b ? -1 : a > b ? 1 : 0) * (direction === 'desc' ? -1 : 1);
+          });
         }
         return {
           docs: matches,
@@ -118,6 +126,7 @@ class MockFirestore {
         col.set(id, { ...data });
         return { id };
       },
+      orderBy: (field, direction = 'asc') => buildQuery([], { field, direction }),
       where: (field, op, val) => buildQuery([{ field, op, val }]),
       get: async () => {
         const docs = [];
@@ -217,6 +226,10 @@ class MockAuth {
   async deleteUser(uid) {
     this.users.delete(uid);
     this.claims.delete(uid);
+  }
+
+  async revokeRefreshTokens(uid) {
+    await this.updateUser(uid, { tokensValidAfterTime: new Date().toUTCString() });
   }
 
   async updateUser(uid, userData) {

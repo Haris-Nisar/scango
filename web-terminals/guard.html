@@ -6,18 +6,34 @@
   <title>Gate Guard Security Terminal | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
   <link rel="stylesheet" href="/src/styles.css">
+  <link rel="stylesheet" href="/src/panels.css">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="panel-page gate-page bg-slate-50 text-slate-800 min-h-screen">
   <!-- Top Navigation Header -->
-  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
   <header class="masthead"><div class="masthead-inner">
     <a href="/" class="wordmark" aria-label="Happy Mart staff terminals"><img src="/app-icon-dark.jpeg" alt="">Happy Mart</a>
     <div class="account-tools"><a href="/">Terminals</a><span id="guard-user-name"></span><button id="guard-logout-btn">Sign out</button></div>
   </div></header>
-  <div class="workspace-heading"><div><h1>Gate guard</h1><p>Verify the receipt before clearing a shopper to leave.</p></div></div>
-
+  <div class="panel-shell gate-shell">
+    <div class="gate-heading"><div><h1>Gate Dashboard</h1><p id="gate-date"></p></div>
+      <nav class="panel-nav" aria-label="Gate views"><button id="dashboard-tab" aria-pressed="true">Dashboard</button><button id="scan-tab" aria-pressed="false">Scan receipt</button></nav>
+    </div>
+    <section id="gate-dashboard" aria-label="Recent shopping sessions">
+      <div class="gate-stats">
+        <div>Active sessions<strong id="active-stat">&mdash;</strong></div><div>Completed today<strong id="complete-stat">&mdash;</strong></div>
+        <div>Pending payment<strong id="pending-stat">&mdash;</strong></div><div>Average paid-to-exit time<strong id="duration-stat">&mdash;</strong></div>
+      </div>
+      <div class="gate-toolbar"><h2>Recent sessions</h2><label>Search by session ID<input id="gate-search" type="search"></label></div>
+      <div class="gate-toolbar"><div class="panel-nav" aria-label="Filter sessions"><button data-filter="all" aria-pressed="true">All</button><button data-filter="paid" aria-pressed="false">Paid</button><button data-filter="pending" aria-pressed="false">Pending</button></div><button id="refresh-gate" type="button">Refresh</button></div>
+      <p id="gate-status" role="status">Loading the latest 50 sessions...</p><div id="session-list"></div>
+    </section>
+    <section id="gate-slip" hidden aria-labelledby="slip-title"><h2 id="slip-title">Bill slip</h2><div id="slip-body"></div>
+      <div class="panel-nav"><button id="print-slip" class="primary-action">Print slip</button><button id="close-slip">Back to sessions</button></div>
+    </section>
+  </div>
 <!-- Main Grid: Camera Scanner & Verification Slip -->
-  <main id="workspace" class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <main hidden id="workspace" class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
     <!-- Left Column: Camera Scanner & Manual Input (6 cols) -->
     <div class="lg:col-span-6 space-y-6">
       <!-- QR Scanner Viewport Card -->

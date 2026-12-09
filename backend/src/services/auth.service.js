@@ -1,6 +1,8 @@
 const { db, auth } = require('../config/firebase');
 const logger = require('../config/logger');
 
+const { staffLoginEmail } = require('../utils/staffLogin');
+
 class AuthService {
   /**
    * Register or initialize a user profile in Firestore
@@ -70,7 +72,7 @@ class AuthService {
     const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' +
       encodeURIComponent(apiKey), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password, returnSecureToken: true }),
+      body: JSON.stringify({ email: staffLoginEmail(email), password, returnSecureToken: true }),
     });
     if (!response.ok) {
       throw Object.assign(new Error('Unable to sign in with these credentials'), { statusCode: 401, code: 'INVALID_CREDENTIALS' });

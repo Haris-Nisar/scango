@@ -20,16 +20,15 @@
       <ul class="station-list">
         <li><strong>Cashier</strong><span>Find a session and collect cash.</span></li>
         <li><strong>Gate guard</strong><span>Scan a receipt and verify an exit.</span></li>
-        <li><strong>Store manager</strong><span>Review sales and manage staff access.</span></li>
-        <li><strong>Product catalog</strong><span>Manage stock, prices and barcode labels.</span></li>
+        <li><strong>Admin</strong><span>Manage products, session QR codes and staff accounts.</span></li>
       </ul>
     </section>
     <section class="account-panel" aria-label="Staff account">
       <div id="login-card">
         <h2>Staff sign-in</h2>
         <form id="login-form">
-          <label for="login-email">Work email</label>
-          <input id="login-email" type="email" autocomplete="username" required>
+          <label for="login-email">Username or work email</label>
+          <input id="login-email" type="text" autocomplete="username" required>
           <label for="login-password">Password</label>
           <input id="login-password" type="password" autocomplete="current-password" required>
           <p id="login-error" class="form-error hidden" role="alert"></p>

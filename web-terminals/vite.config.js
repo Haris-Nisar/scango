@@ -16,6 +16,7 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {
       input: {
+        admin: resolve(__dirname, 'admin.html'),
         main: resolve(__dirname, 'index.html'),
         cashier: resolve(__dirname, 'cashier.html'),
         guard: resolve(__dirname, 'guard.html'),

@@ -1,3 +1,4 @@
+import { initGateDashboard } from './gateDashboard.js';
 import { Html5Qrcode } from 'html5-qrcode';
 import { GuardApi, CashierApi, StaffAuth, StaffRoles } from './api.js';
 
@@ -90,7 +91,7 @@ startCameraBtn.addEventListener('click', async () => {
       cameraConfig,
       config,
       (decodedText) => {
-        if (decodedText) {
+        if (decodedText && !activeSession && !verifying && decodedText !== manualQrInput.value) {
           manualQrInput.value = decodedText;
           handleQrPayload(decodedText);
         }
@@ -122,7 +123,12 @@ manualQrInput.addEventListener('keypress', (e) => {
 });
 
 // Main QR & Receipt Verification Handler
+let verifying = false;
 async function handleQrPayload(payload) {
+  if (verifying) return;
+  verifying = true;
+  activeSession = null;
+  approveExitBtn.disabled = true;
   blankState.classList.add('hidden');
   paidSlipContainer.classList.add('hidden');
   alertSlipContainer.classList.add('hidden');
@@ -136,7 +142,7 @@ async function handleQrPayload(payload) {
     if (cleanPayload.startsWith('{') && cleanPayload.endsWith('}')) {
       try {
         const parsed = JSON.parse(cleanPayload);
-        cleanPayload = parsed.qr_payload || parsed.sessionId || parsed.session_id || cleanPayload;
+        cleanPayload = parsed.raw_qr_payload || parsed.qr_payload || cleanPayload;
       } catch (_) {}
     }
 
@@ -146,7 +152,7 @@ async function handleQrPayload(payload) {
       throw new Error(verification.data?.reason || 'Receipt could not be verified.');
     }
 
-    activeSession = session;
+
 
     // Evaluate Payment & Clearance Status
     if (session.status === 'EXIT_CLEARED' || session.receipt?.is_redeemed === true) {
@@ -169,6 +175,7 @@ async function handleQrPayload(payload) {
       return;
     }
 
+    activeSession = session;
     // LEGITIMATE PAID RECEIPT
     turnstileStatusBadge.textContent = 'VERIFIED PAID';
     turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-green';
@@ -179,16 +186,17 @@ async function handleQrPayload(payload) {
     slipReceiptNo.textContent = session.receipt?.receipt_no || `${session.session_id.replace('SE-', '')}-SE`;
 
     if (session.items && session.items.length > 0) {
-      slipItemsList.innerHTML = session.items.map(item => `
-        <div class="flex justify-between py-1.5 border-b border-slate-200 last:border-0 text-slate-700">
-          <span>${item.quantity}x ${item.name}</span>
-          <span class="font-bold text-slate-900">${formatPkr(item.total_price)}</span>
-        </div>
-      `).join('');
+      slipItemsList.replaceChildren(...session.items.map(item => {
+        const line = document.createElement('p');
+        line.textContent = item.quantity + ' x ' + item.name + ' - ' + formatPkr(item.total_price);
+        return line;
+      }));
     } else {
-      slipItemsList.innerHTML = `<div class="text-slate-400 py-2">Item count: ${session.items_count || 1}</div>`;
+      slipItemsList.textContent = 'No item details available.';
     }
 
+    approveExitBtn.disabled = false;
+    approveExitBtn.textContent = 'Approve exit';
     paidSlipContainer.classList.remove('hidden');
 
   } catch (err) {
@@ -197,6 +205,8 @@ async function handleQrPayload(payload) {
     alertTitle.textContent = 'SECURITY ALERT: VERIFICATION FAILED';
     alertMeta.textContent = err.message || 'Cryptographic HMAC signature invalid or session not found.';
     alertSlipContainer.classList.remove('hidden');
+  } finally {
+    verifying = false;
   }
 }
 
@@ -218,12 +228,21 @@ approveExitBtn.addEventListener('click', async () => {
 
     clearedMeta.textContent = `Session [${activeSession.session_id}] &bull; Cleared at Exit Gate #01 &bull; Officer ${StaffAuth.currentUid}`;
 
-    // Refresh KPI counts
+    activeSession = null;
+    manualQrInput.value = '';
 
 
   } catch (err) {
     alert(`Failed to clear exit: ${err.message}`);
     approveExitBtn.disabled = false;
     approveExitBtn.innerHTML = '<span>Approve Exit & Unlock Turnstile</span>';
+  }
+});
+
+initGateDashboard(async () => {
+  if (html5QrCode?.isScanning) {
+    await html5QrCode.stop();
+    html5QrCode.clear();
+    scannerPlaceholder.classList.remove('hidden');
   }
 });

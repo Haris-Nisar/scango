@@ -6,6 +6,8 @@ const { SESSION_STATUS } = require('../constants/sessionStatus');
  * Store Manager Real-Time Operations & Floor Analytics Service
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 13 & 20, docs/FRONTEND_SPEC.md Screen MGR-01
  */
+const { staffLoginEmail, staffUsername } = require('../utils/staffLogin');
+
 class ManagerService {
   /**
    * Aggregates real-time store metrics for executive operations dashboard
@@ -225,7 +227,7 @@ class ManagerService {
    * List all staff members (Admin/Manager)
    */
   _staffProfile(user) {
-    return { id: user.uid, name: user.displayName || '', email: user.email,
+    return { id: user.uid, name: user.displayName || '', email: user.email, username: staffUsername(user.email),
       role: user.customClaims?.role, status: user.disabled ? 'DISABLED' : 'ACTIVE' };
   }
 
@@ -248,7 +250,7 @@ class ManagerService {
     if (!name || !email || !password || !['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(role)) {
       throw Object.assign(new Error('A name, email, password and valid staff role are required'), { statusCode: 400 });
     }
-    const user = await auth.createUser({ displayName: name.trim(), email: email.trim(), password, disabled: true });
+    const user = await auth.createUser({ displayName: name.trim(), email: staffLoginEmail(email), password, disabled: true });
     try {
       await auth.setCustomUserClaims(user.uid, { role });
       await auth.updateUser(user.uid, { disabled: false });
@@ -265,6 +267,19 @@ class ManagerService {
       throw Object.assign(new Error('Account cannot be managed from this terminal'), { statusCode: 403 });
     }
     return user;
+  }
+
+  async updateStaffAccess(staffId, { role, password }) {
+    const user = await this._managedStaff(staffId);
+    if (role !== undefined && password === undefined && ['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(role)) {
+      await auth.setCustomUserClaims(staffId, { ...user.customClaims, role });
+      await auth.revokeRefreshTokens(staffId);
+    } else if (role === undefined && typeof password === 'string' && password.length >= 6) {
+      await auth.updateUser(staffId, { password });
+    } else {
+      throw Object.assign(new Error('Select a staff role or provide a password of at least six characters.'), { statusCode: 400 });
+    }
+    return this._staffProfile(await auth.getUser(staffId));
   }
 
   async toggleStaffStatus(staffId) {

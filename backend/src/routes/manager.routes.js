@@ -28,6 +28,7 @@ router.get('/metrics', managerController.getMetrics);
  */
 router.get('/staff', managerController.getStaffList);
 router.post('/staff', requireRole(['ADMIN']), managerController.createStaff);
+router.patch('/staff/:id/access', requireRole(['ADMIN']), managerController.updateStaffAccess);
 router.patch('/staff/:id/toggle', requireRole(['ADMIN']), managerController.toggleStaffStatus);
 router.delete('/staff/:id', requireRole(['ADMIN']), managerController.deleteStaff);
 

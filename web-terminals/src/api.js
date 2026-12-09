@@ -148,7 +148,7 @@ export const GuardApi = {
   },
 
   async getRecentSessions() {
-    return apiRequest('/manager/audit-logs?limit=25');
+    return apiRequest('/gate/sessions');
   },
 
   async verifyReceipt(qrPayload) {
@@ -190,12 +190,20 @@ export const ManagerApi = {
   },
 
   // Staff & Access Credentials Management (Admin Full Access)
+  async sessionQr(sessionId) {
+    return apiRequest('/receipts/generate', 'POST', { session_id: sessionId });
+  },
+
   async getStaff() {
     return apiRequest('/manager/staff');
   },
 
   async createStaff({ name, email, password, role }) {
     return apiRequest('/manager/staff', 'POST', { name, email, password, role });
+  },
+
+  async updateStaffAccess(id, changes) {
+    return apiRequest('/manager/staff/' + encodeURIComponent(id) + '/access', 'PATCH', changes);
   },
 
   async toggleStaffStatus(staffId) {

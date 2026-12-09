@@ -145,6 +145,14 @@ class ManagerController {
   /**
    * POST /api/v1/manager/staff
    */
+  async updateStaffAccess(req, res, next) {
+    try {
+      return successResponse(res, await managerService.updateStaffAccess(req.params.id, req.body || {}));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async createStaff(req, res, next) {
     try {
       const { name, email, password, role } = req.body || {};

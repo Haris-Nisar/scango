@@ -6,6 +6,14 @@ const { successResponse } = require('../utils/apiResponse');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5
  */
 class GateController {
+  async recentSessions(req, res, next) {
+    try {
+      return successResponse(res, await gateService.recentSessions());
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * POST /api/v1/gate/verify-receipt
    * Verifies customer's cryptographic QR receipt at store exit gate

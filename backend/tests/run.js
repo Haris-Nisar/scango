@@ -24,6 +24,7 @@ const suites = [
   'receiptSigning.test.js',
   'gateVerify.test.js',
   'managerMetrics.test.js',
+  'staffPanels.test.js',
   'auditLogging.test.js',
   'anomalyDetection.test.js',
   'e2eIntegration.test.js',

@@ -1,0 +1,23 @@
+﻿<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin | Happy Mart</title><link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/src/panels.css"></head>
+<body class="panel-page">
+<header class="masthead"><div class="masthead-inner"><a class="wordmark" href="/">Happy Mart</a><div class="account-tools"><a href="/">Terminals</a><button id="logout">Sign out</button></div></div></header>
+<main class="panel-shell">
+<h1>Admin panel</h1>
+<nav class="panel-nav" aria-label="Admin workspaces"><a class="primary-action" href="/products.html">Manage products &amp; barcode labels</a><a href="/manager.html">Store overview</a></nav>
+<div class="panel-columns">
+<section><h2>Staff accounts</h2>
+<form id="staff-create"><label>Full name<input name="name" required></label><label>Username or work email<input name="login" required autocomplete="off"></label>
+<label>Role<select name="role"><option value="CASHIER">Cashier</option><option value="GATE_GUARD">Gate guard</option><option value="STORE_MANAGER">Store manager</option></select></label>
+<label>Password<input name="password" type="password" minlength="6" required autocomplete="new-password"></label><button class="primary-action">Create staff account</button><p role="status" id="create-status"></p></form>
+</section>
+<section><h2>Session QR code</h2><p>Enter a paid session ID to display its signed exit receipt.</p>
+<form id="qr-form"><label>Session ID<input name="session" required></label><button class="primary-action">Show session QR</button><p role="status" id="qr-status"></p></form>
+<figure id="qr-result" hidden><img alt="Signed session receipt QR code"><figcaption></figcaption></figure></section></div>
+<section><h2>Manage staff access</h2><form id="staff-edit"><label>Staff member<select id="staff-picker" required></select></label>
+<label>Change<select id="edit-action"><option value="role">Assigned role</option><option value="password">Password</option></select></label>
+<label id="role-label">Role<select id="edit-role"><option value="CASHIER">Cashier</option><option value="GATE_GUARD">Gate guard</option><option value="STORE_MANAGER">Store manager</option></select></label>
+<label id="password-label" hidden>New password<input id="edit-password" type="password" minlength="6" autocomplete="new-password"></label>
+<button id="save-access" class="primary-action">Save change</button><p id="edit-status" role="status"></p></form></section>
+</main><script type="module" src="/src/admin.js"></script></body></html>

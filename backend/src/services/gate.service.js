@@ -9,6 +9,19 @@ const anomalyService = require('./anomaly.service');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5 & docs/SECURITY_AND_ACCESS.md Section 13
  */
 class GateService {
+  async recentSessions() {
+    const snapshot = await db.collection('shopping_sessions').orderBy('start_time', 'desc').limit(50).get();
+    return snapshot.docs.map(doc => {
+      const s = doc.data();
+      return {
+        session_id: s.session_id || doc.id, status: s.status,
+        payment_method: s.payment_method || '', total_amount: s.total_amount,
+        start_time: s.start_time, paid_at: s.paid_at || null, cleared_at: s.cleared_at || null,
+        items: (s.items || []).map(({ name, quantity, total_price }) => ({ name, quantity, total_price })),
+      };
+    });
+  }
+
   /**
    * Verifies customer exit QR receipt payload
    * 
