@@ -12,7 +12,7 @@
 .cashier-fields input { background: white; color: var(--navy); border: 1px solid #141414; border-radius: 15px; min-height: 55px; padding: 10px 15px; font-weight: 550; font-size: clamp(17px,2.7vw,20px); }
 .cashier-fields input::placeholder { color: #717171; font-weight: 400; }
 .cashier-fields input + label { margin-top: 17px; }
-.cashier-fields > button:not(.text-action) { background: var(--navy); color: white; border: 1px solid #101010; border-radius: 15px; min-height: 55px; font-size: 20px; font-weight: 650; margin-top: 12px; }
+.cashier-fields > button:not(.text-action) { background: var(--primary-button); color: white; border: 1px solid #101010; border-radius: 15px; min-height: 55px; font-size: 20px; font-weight: 650; margin-top: 12px; }
 .cashier-fields > button:disabled:not(.text-action) { background: white; color: var(--navy); cursor: default; }
 #review > button { margin-top: 22px; }
 .cashier-page button:focus-visible, .cashier-page input:focus-visible { outline: 3px solid #5983ae; outline-offset: 2px; }

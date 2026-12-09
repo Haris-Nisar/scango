@@ -89,6 +89,7 @@ body {
 
 :root {
   --ink: #102f3a;
+  --primary-button: #183B59;
   --teal: #0a685a;
   --muted: #4e656c;
   --line: #d9e2df;
@@ -113,10 +114,11 @@ body { background: var(--paper); color: var(--ink); }
 .workspace-heading h1 { font-size: clamp(1.85rem,3.4vw,2.65rem); }
 .workspace-heading p, .directory-intro, .account-identity { color: var(--muted); margin-top: .5rem; line-height: 1.55; }
 .premium-card, .premium-card-elevated { border-radius: .85rem; border: 1px solid var(--line); box-shadow: 0 2px 5px #19382c08; }
-.brand-navy-bg, .brand-navy-gradient, .primary-action { background: var(--teal); }
+.brand-navy-gradient { background: var(--teal); }
+button.brand-navy-bg, .primary-action { background: var(--primary-button); }
 .primary-action, .secondary-action { display: inline-flex; justify-content: center; align-items: center; border-radius: .55rem; padding: .7rem 1.1rem; font-size: .92rem; font-weight: 650; white-space: nowrap; }
 .primary-action { color: white; }
-.primary-action:hover { background: #075349; }
+button.brand-navy-bg:hover, .primary-action:hover { background: #122e46; }
 .primary-action:disabled { opacity: .65; cursor: wait; }
 .secondary-action { border: 1px solid #adbfbb; background: white; color: var(--ink); }
 .portal { min-height: 100vh; }
