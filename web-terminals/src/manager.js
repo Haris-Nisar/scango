@@ -20,44 +20,19 @@ if (adminLogoutBtn) {
   });
 }
 
-// Tab Switching
-const tabBtnAnalytics = document.getElementById('tab-btn-analytics');
-const tabBtnStaff = document.getElementById('tab-btn-staff');
-const tabBtnStations = document.getElementById('tab-btn-stations');
-
-const viewAnalytics = document.getElementById('view-analytics');
-const viewStaff = document.getElementById('view-staff');
-const viewStations = document.getElementById('view-stations');
-
-function switchTab(activeTab) {
-  [tabBtnAnalytics, tabBtnStaff, tabBtnStations].forEach(b => {
-    if (b) {
-      b.className = 'tab-btn px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2';
-    }
-  });
-
-  [viewAnalytics, viewStaff, viewStations].forEach(v => {
-    if (v) v.classList.add('hidden');
-  });
-
-  if (activeTab === 'analytics') {
-    tabBtnAnalytics.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
-    viewAnalytics.classList.remove('hidden');
-    loadAnalytics();
-  } else if (activeTab === 'staff') {
-    tabBtnStaff.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
-    viewStaff.classList.remove('hidden');
-    loadStaff();
-  } else if (activeTab === 'stations') {
-    tabBtnStations.className = 'tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2';
-    viewStations.classList.remove('hidden');
-    loadStations();
+function showManagerSection() {
+  const sections = { analytics: loadAnalytics, staff: loadStaff, stations: loadStations };
+  const hash = window.location.hash.slice(1);
+  const current = Object.hasOwn(sections, hash) ? hash : 'analytics';
+  for (const section of Object.keys(sections)) {
+    const selected = section === current;
+    document.getElementById('view-' + section).classList.toggle('hidden', !selected);
+    const link = document.querySelector('.manager-nav [data-section="' + section + '"]');
+    if (selected) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
+  sections[current]();
 }
-
-if (tabBtnAnalytics) tabBtnAnalytics.addEventListener('click', () => switchTab('analytics'));
-if (tabBtnStaff) tabBtnStaff.addEventListener('click', () => switchTab('staff'));
-if (tabBtnStations) tabBtnStations.addEventListener('click', () => switchTab('stations'));
 
 // ----------------------------------------------------
 // TAB 1: Analytics & Floor Telemetry
@@ -444,9 +419,5 @@ async function loadStations() {
   }
 }
 
-// Initial Loading
-document.addEventListener('DOMContentLoaded', () => {
-  loadAnalytics();
-  loadStaff();
-  loadStations();
-});
+window.addEventListener('hashchange', showManagerSection);
+showManagerSection();

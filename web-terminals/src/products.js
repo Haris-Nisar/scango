@@ -263,7 +263,7 @@ function renderTable() {
       <tr>
         <td colspan="7" class="py-12 text-center text-slate-400">
           <p class="font-semibold text-slate-600">No products match your filter criteria.</p>
-          <p class="text-xs text-slate-400 mt-1">Try another search keyword or click "+ Upload New Product".</p>
+          <p class="text-xs text-slate-400 mt-1">Try another search keyword or select "Add product".</p>
         </td>
       </tr>
     `;

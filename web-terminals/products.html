@@ -14,11 +14,22 @@
     <a href="/" class="wordmark" aria-label="Happy Mart staff terminals"><img src="./src/assets/happy-mart-wordmark.png" width="150" height="52" alt="Happy Mart"></a>
     <div class="account-tools"><a href="/">Terminals</a><span id="products-admin-name"></span><button id="products-logout-btn">Sign out</button></div>
   </div></header>
-  <div class="workspace-heading"><div><h1>Product catalog</h1><p>Find products, update stock and print barcode labels.</p></div><button class="primary-action" id="open-upload-modal-btn">Add product</button></div>
+  <div class="workspace-heading"><div><h1>Store manager</h1><p>Review store activity, staff access and stations.</p></div><button class="secondary-action" id="refresh-btn">Refresh data</button></div>
+  <nav class="manager-nav" aria-label="Store manager sections">
+    <div>
+      <a href="/manager.html#analytics" data-section="analytics">Overview</a>
+      <a href="/manager.html#staff" data-section="staff">Staff</a>
+      <a href="/manager.html#stations" data-section="stations">Stations</a>
+      <a href="/products.html" data-section="products" aria-current="page">Product catalog</a>
+    </div>
+  </nav>
 
   <!-- Main Management Body -->
-  <main id="workspace" class="max-w-7xl mx-auto p-6 w-full flex-1 space-y-6">
-    <!-- Top Metrics Overview -->
+  <main id="workspace" class="max-w-7xl mx-auto p-4 sm:p-6 w-full flex-1 space-y-6">
+    <section class="premium-card p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div><h2 class="text-xl font-bold">Product catalog</h2><p class="text-sm text-slate-600 mt-1">Find products, update stock and print barcode labels.</p></div>
+      <button class="primary-action" id="open-upload-modal-btn">Add product</button>
+    </section>
     <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
       <div class="premium-card p-5 shadow-sm">
         <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Total Catalog Items</span>
@@ -61,16 +72,7 @@
         </select>
       </div>
 
-      <div class="flex items-center space-x-3">
-        <button 
-          type="button" 
-          id="refresh-btn"
-          class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 rounded-xl border border-slate-200 flex items-center space-x-1.5 transition"
-        >
-          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-          <span>Refresh</span>
-        </button>
-      </div>
+
     </div>
 
     <!-- Product Inventory Table -->

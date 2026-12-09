@@ -104,6 +104,10 @@ body { background: var(--paper); color: var(--ink); }
 .masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wordmark { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.12rem; font-weight: 750; white-space: nowrap; }
 .wordmark img { display: block; width: 8.75rem; height: auto; }
+.manager-nav { background: white; border-bottom: 1px solid #e2e8f0; padding-inline: clamp(.5rem, 2vw, 1.5rem); }
+.manager-nav > div { display: flex; gap: clamp(0rem, 1vw, 1rem); overflow-x: auto; max-width: 80rem; margin: auto; }
+.manager-nav a { padding: .75rem clamp(.6rem, 1.2vw, 1rem); white-space: nowrap; font-size: .875rem; font-weight: 700; color: #475569; border-bottom: 2px solid transparent; }
+.manager-nav a[aria-current] { color: #1d4ed8; border-color: #2563eb; }
 .masthead-location, .account-tools { color: #d9e9e6; font-size: .88rem; }
 .account-tools { display: flex; align-items: center; gap: 1rem; }
 .account-tools span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

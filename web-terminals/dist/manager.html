@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Command Center | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/manager-B5ayIhxf.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-DwHh3TEI.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-Bja-NExT.css">
+  <script type="module" crossorigin src="/assets/manager-CGYwwSro.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-BQItTzId.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-gFmZsZ4R.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Luxury Header -->
@@ -18,23 +18,14 @@
   </div></header>
   <div class="workspace-heading"><div><h1>Store manager</h1><p>Review store activity, staff access and stations.</p></div><button class="secondary-action" id="refresh-mgr-btn">Refresh data</button></div>
 
-  <!-- Navigation Tabs Bar -->
-  <div class="bg-white border-b border-slate-200 px-6  z-20">
-    <div class="max-w-7xl mx-auto flex space-x-1 sm:space-x-4 overflow-x-auto">
-      <button id="tab-btn-analytics" class="tab-btn active px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-blue-600 text-blue-700 flex items-center space-x-2">
-        <span>Overview</span>
-      </button>
-      <button id="tab-btn-staff" class="tab-btn px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2">
-        <span>Staff</span>
-      </button>
-      <button id="tab-btn-stations" class="tab-btn px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2">
-        <span>Stations</span>
-      </button>
-      <a href="/products.html" class="px-4 py-3 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-2">
-        <span>Product catalog</span>
-      </a>
+  <nav class="manager-nav" aria-label="Store manager sections">
+    <div>
+      <a href="/manager.html#analytics" data-section="analytics" aria-current="page">Overview</a>
+      <a href="/manager.html#staff" data-section="staff">Staff</a>
+      <a href="/manager.html#stations" data-section="stations">Stations</a>
+      <a href="/products.html" data-section="products">Product catalog</a>
     </div>
-  </div>
+  </nav>
 
   <!-- Content Container -->
   <main id="workspace" class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 w-full flex-1">
