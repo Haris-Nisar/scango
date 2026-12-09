@@ -54,6 +54,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionCancelRequested event,
     Emitter<SessionState> emit,
   ) async {
+    final previous = state;
     emit(const SessionLoading(message: 'Cancelling shopping session...'));
     try {
       final cancelled = await sessionRepository.cancelSession(
@@ -63,6 +64,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       emit(SessionInactive(message: 'Session ${cancelled.sessionId} cancelled.'));
     } catch (e) {
       emit(SessionError('Failed to cancel session: ${e.toString()}'));
+      if (previous is SessionActive) emit(previous);
     }
   }
 

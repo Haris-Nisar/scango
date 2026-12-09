@@ -38,6 +38,10 @@ class CheckoutApi {
         throw const CheckoutException('Your sign-in could not be verified.');
       }
       if (response == null) {
+        if (kDebugMode && !kIsWeb && defaultTargetPlatform == TargetPlatform.android &&
+            Uri.tryParse(baseUrl)?.host == '127.0.0.1') {
+          throw const CheckoutException('Reconnect the USB cable, enable USB debugging, and restore USB port forwarding on the PC. Then try again.');
+        }
         throw const CheckoutException('The store server could not be reached. Check your connection and try again.');
       }
       if (detail is Map && detail['code'] == 'AUTH_VERIFICATION_UNAVAILABLE') {

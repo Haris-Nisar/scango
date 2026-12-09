@@ -263,7 +263,7 @@ class SessionScreen extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               hasItems
-                                  ? 'Total: PKR ${session.totalAmount.toStringAsFixed(2)} â€¢ Tap to Review'
+                                  ? 'Total: PKR ${session.totalAmount.toStringAsFixed(2)} \u2022 Tap to Review'
                                   : 'Scan your First Product to get started',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
