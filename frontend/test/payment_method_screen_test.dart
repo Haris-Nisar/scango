@@ -56,8 +56,8 @@ void main() {
     testWidgets('shows the frozen total and labels unavailable methods', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       expect(find.text('Rs.2950.00'), findsOneWidget);
-      expect(find.text('Unavailable'), findsNWidgets(2));
-      for (final name in ['Credit/Debit Card', 'HBL Bank Account']) {
+      expect(find.text('Unavailable'), findsOneWidget);
+      for (final name in ['HBL Bank Account']) {
         final row = find.ancestor(of: find.text(name), matching: find.byType(GestureDetector)).first;
         expect(tester.widget<GestureDetector>(row).onTap, isNull);
       }

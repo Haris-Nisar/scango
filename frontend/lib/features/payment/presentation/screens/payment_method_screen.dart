@@ -39,7 +39,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
   Future<void> _pay() async {
     if (_submitting || _selectedMethod == null) return;
-    if (_selectedMethod != 'Cash' && !RegExp(r'^03[0-9]{9}$').hasMatch(_walletNumber.text.trim())) {
+    if (_selectedMethod != 'Cash' && _selectedMethod != 'Card' && !RegExp(r'^03[0-9]{9}$').hasMatch(_walletNumber.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter an 11-digit wallet number starting with 03.')));
       return;
     }
@@ -47,8 +47,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       widget.onPay!(_selectedMethod!);
       return;
     }
-    if (_selectedMethod == 'Cash') {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => CashCheckoutScreen(session: widget.session)));
+    if (_selectedMethod == 'Cash' || _selectedMethod == 'Card') {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => CashCheckoutScreen(session: widget.session, tender: _selectedMethod == 'Card' ? 'Physical card' : 'Cash')));
       return;
     }
     final channel = switch (_selectedMethod) {
@@ -146,8 +146,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // Credit / Debit Card
               _buildPaymentOptionCard(
-                title: 'Credit/Debit Card',
-                methodKey: 'Card', available: false,
+                title: 'Physical card at counter',
+                methodKey: 'Card',
                 customLeading: _buildCardLogos(),
               ),
               const SizedBox(height: 10),

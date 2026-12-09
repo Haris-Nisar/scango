@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../session/data/models/session_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,7 +15,6 @@ import '../../../auth/data/models/user_model.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../data/models/payment_method_model.dart';
 import '../../data/models/receipt_model.dart';
 import '../widgets/receipt_detail_dialog.dart';
 
@@ -34,85 +38,21 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
-  static final List<ReceiptModel> defaultReceipts = [
-    ReceiptModel(
-      sessionId: '233689',
-      storeName: 'Happy Mart - Mian Channu, Pakistan',
-      itemsCount: 4,
-      subtotal: 2076.0,
-      gst: 374.0,
-      totalAmount: 2450.0,
-      paymentMethod: 'JazzCash Wallet',
-      timestamp: DateTime(2026, 11, 10, 14, 30),
-      items: const [
-        ReceiptLineItem(name: 'Shan Biryani Masala 50g', quantity: 2, unitPrice: 130.0, totalPrice: 260.0),
-        ReceiptLineItem(name: 'Olper\'s Milk 1L', quantity: 2, unitPrice: 290.0, totalPrice: 580.0),
-        ReceiptLineItem(name: 'Tapal Danedar Black Tea 450g', quantity: 1, unitPrice: 680.0, totalPrice: 680.0),
-        ReceiptLineItem(name: 'Dalda Cooking Oil 1L', quantity: 1, unitPrice: 540.0, totalPrice: 540.0),
-      ],
-    ),
-    ReceiptModel(
-      sessionId: '198421',
-      storeName: 'Happy Mart - Mian Channu, Pakistan',
-      itemsCount: 2,
-      subtotal: 356.0,
-      gst: 64.0,
-      totalAmount: 420.0,
-      paymentMethod: 'EasyPaisa Wallet',
-      timestamp: DateTime(2026, 11, 8, 18, 15),
-      items: const [
-        ReceiptLineItem(name: 'National Tomato Ketchup 500g', quantity: 1, unitPrice: 350.0, totalPrice: 350.0),
-        ReceiptLineItem(name: 'LU Prince Chocolate Biscuits', quantity: 1, unitPrice: 60.0, totalPrice: 60.0),
-      ],
-    ),
-    ReceiptModel(
-      sessionId: '142890',
-      storeName: 'Happy Mart - Mian Channu, Pakistan',
-      itemsCount: 5,
-      subtotal: 3297.0,
-      gst: 593.0,
-      totalAmount: 3890.0,
-      paymentMethod: 'HBL Visa Debit (**** 4921)',
-      timestamp: DateTime(2026, 11, 1, 11, 45),
-      items: const [
-        ReceiptLineItem(name: 'Guard Supreme Basmati Rice 5kg', quantity: 1, unitPrice: 1950.0, totalPrice: 1950.0),
-        ReceiptLineItem(name: 'Rooh Afza Syrup 800ml', quantity: 2, unitPrice: 450.0, totalPrice: 900.0),
-        ReceiptLineItem(name: 'Safeguard Pure White Soap 115g', quantity: 3, unitPrice: 120.0, totalPrice: 360.0),
-      ],
-    ),
-  ];
-
-  static const List<SavedPaymentMethod> defaultPaymentMethods = [
-    SavedPaymentMethod(
-      id: 'pay_jazzcash_01',
-      title: 'JazzCash Mobile Account',
-      subtitle: '0301-7654321 • Verified',
-      type: PaymentType.jazzCash,
-      isDefault: true,
-      icon: Icons.account_balance_wallet_rounded,
-    ),
-    SavedPaymentMethod(
-      id: 'pay_easypaisa_02',
-      title: 'EasyPaisa Wallet',
-      subtitle: '0345-9876543 • Verified',
-      type: PaymentType.easyPaisa,
-      isDefault: false,
-      icon: Icons.phone_android_rounded,
-    ),
-    SavedPaymentMethod(
-      id: 'pay_card_03',
-      title: 'HBL Visa Debit Card',
-      subtitle: 'Ending in **** 4921 • Exp 08/28',
-      type: PaymentType.card,
-      isDefault: false,
-      icon: Icons.credit_card_rounded,
-    ),
-  ];
+  DocumentReference<Map<String, dynamic>>? _profile;
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _profileUpdates;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _history;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
+    final account = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
+    if (account != null) {
+      _profile = FirebaseFirestore.instance.collection('users').doc(account.uid);
+      _profileUpdates = _profile!.snapshots();
+      _history = FirebaseFirestore.instance.collection('shopping_sessions')
+          .where('customer_uid', isEqualTo: account.uid).snapshots();
+    }
   }
 
   @override
@@ -174,7 +114,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         } else if (authState is AuthAuthenticated) {
           user = authState.user;
         } else {
-          final fbUser = FirebaseAuth.instance.currentUser;
+          final fbUser = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
           if (fbUser != null) {
             final name = (fbUser.displayName != null && fbUser.displayName!.trim().isNotEmpty)
                 ? fbUser.displayName!.trim()
@@ -185,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               uid: fbUser.uid,
               fullName: name,
               email: fbUser.email ?? 'customer@happymart.pk',
-              phone: fbUser.phoneNumber ?? '+92 300 0000000',
+              phone: fbUser.phoneNumber,
               role: 'CUSTOMER',
             );
           } else {
@@ -199,7 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           }
         }
 
-        final receipts = widget.customReceipts ?? defaultReceipts;
+
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -233,8 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               indicatorWeight: 3.0,
               tabs: const [
                 Tab(text: 'Profile'),
-                Tab(text: 'Receipts'),
-                Tab(text: 'Payment'),
+                Tab(text: 'Session history'),
               ],
             ),
           ),
@@ -242,13 +181,32 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             controller: _tabController,
             children: [
               // Tab 1: Profile Details & Settings
-              _buildProfileTab(context, user),
-
-              // Tab 2: Receipts / Purchase History
-              _buildReceiptsTab(context, receipts),
-
-              // Tab 3: Saved Payment Methods
-              _buildPaymentMethodsTab(context),
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: _profileUpdates,
+                builder: (context, snap) {
+                  final data = snap.data?.data();
+                  return _buildProfileTab(context, user.copyWith(
+                    fullName: data?['full_name'] as String?, phone: data?['phone'] as String?),
+                    photo: data?['profile_photo'] as String?);
+                }),
+              if (widget.customReceipts != null) _buildReceiptsTab(context, widget.customReceipts!)
+              else StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _history,
+                builder: (context, snap) {
+                  if (snap.hasError) return const Center(child: Text('Could not load your session history.'));
+                  if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                  final receipts = (snap.data?.docs ?? []).map((doc) {
+                    final data = doc.data();
+                    final session = SessionModel.fromJson(data);
+                    return ReceiptModel(sessionId: doc.id, storeName: 'Happy Mart', itemsCount: session.itemCount,
+                      subtotal: session.subtotal, gst: session.taxAmount, totalAmount: session.totalAmount,
+                      paymentMethod: (data['payment_method'] ?? 'Awaiting payment').toString(),
+                      paymentStatus: session.status, timestamp: session.startTime ?? session.createdAt ?? DateTime(1970),
+                      items: session.items.map((i) => ReceiptLineItem(name: i.name, quantity: i.quantity,
+                        unitPrice: i.unitPrice, totalPrice: i.totalPrice)).toList());
+                  }).toList()..sort((a,b) => b.timestamp.compareTo(a.timestamp));
+                  return _buildReceiptsTab(context, receipts);
+                }),
             ],
           ),
         );
@@ -256,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildProfileTab(BuildContext context, UserModel user) {
+  Widget _buildProfileTab(BuildContext context, UserModel user, {String? photo}) {
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.paddingMedium),
       children: [
@@ -274,13 +232,14 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 Row(
                   children: [
                     GestureDetector(
-                      onTap: () => _showChangePhotoSheet(context),
+                      onTap: () => _changePhoto(user),
                       child: Stack(
                         children: [
                           CircleAvatar(
                             radius: 34,
                             backgroundColor: AppColors.primaryNavy,
-                            child: Text(
+                            backgroundImage: photo == null ? null : MemoryImage(base64Decode(photo)),
+                            child: photo != null ? null : Text(
                               user.fullName.isNotEmpty
                                   ? user.fullName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
                                   : 'HM',
@@ -346,15 +305,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                                 type: BadgeType.paid,
                                 customText: user.role,
                               ),
-                              const SizedBox(width: 8),
-                              const Text(
-                                '• Verified Account',
-                                style: TextStyle(
-                                  fontSize: 11.0,
-                                  color: AppColors.successGreen,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                             ],
                           ),
                         ],
@@ -363,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   ],
                 ),
                 const Divider(height: 24, thickness: 1, color: AppColors.borderLight),
-                _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', user.phone ?? '+92 300 0000000'),
+                _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', user.phone ?? ''),
                 const SizedBox(height: 8),
                 _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Happy Mart - Mian Channu, Pakistan'),
               ],
@@ -399,43 +349,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 onTap: () => _showEditProfileDialog(context, user),
               ),
               const Divider(height: 1, color: AppColors.borderLight),
-              ListTile(
-                leading: const Icon(Icons.notifications_active_outlined, color: AppColors.primaryNavy),
-                title: const Text('Push & SMS Receipts', style: TextStyle(fontSize: 14.0)),
-                trailing: Switch(
-                  value: true,
-                  activeTrackColor: AppColors.primaryNavy,
-                  onChanged: (val) {},
-                ),
-              ),
-              const Divider(height: 1, color: AppColors.borderLight),
-              ListTile(
-                leading: const Icon(Icons.lock_outline_rounded, color: AppColors.primaryNavy),
-                title: const Text('Security & PIN Code', style: TextStyle(fontSize: 14.0)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Account PIN is active and secure.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 1, color: AppColors.borderLight),
-              ListTile(
-                leading: const Icon(Icons.headset_mic_outlined, color: AppColors.primaryNavy),
-                title: const Text('Help & Cashier Assistance', style: TextStyle(fontSize: 14.0)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Happy Mart Helpline: 0800-42779 (HAPPY)'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-              ),
+              ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Change profile picture'),
+                onTap: () => _changePhoto(user)),
+              ListTile(leading: const Icon(Icons.lock_outline), title: const Text('Send password reset email'),
+                onTap: () async {
+                  try {
+                    await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email);
+                    _message('Check your email for a password reset link.');
+                  } catch (_) { _message('Could not send the reset email.'); }
+                }),
             ],
           ),
         ),
@@ -454,49 +376,38 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  void _showChangePhotoSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Change Profile Picture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_rounded, color: AppColors.primaryNavy),
-                title: const Text('Take Photo with Camera'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Camera profile capture ready.')),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_rounded, color: AppColors.primaryNavy),
-                title: const Text('Choose from Gallery'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Gallery photo selection ready.')),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _message(String text) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _saveFields(UserModel user, Map<String, dynamic> fields) async {
+    final ref = _profile;
+    if (ref == null || ref.id != user.uid) throw StateError('Sign in to edit your profile.');
+    await FirebaseFirestore.instance.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      if (snapshot.exists) {
+        tx.update(ref, fields);
+      } else {
+        tx.set(ref, {'uid': user.uid, 'email': user.email, 'role': 'CUSTOMER', 'full_name': user.fullName, ...fields});
+      }
+    });
+  }
+
+  Future<void> _changePhoto(UserModel user) async {
+    try {
+      final image = await ImagePicker().pickImage(source: ImageSource.gallery,
+          maxWidth: 320, maxHeight: 320, imageQuality: 75);
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 300000) { _message('Choose a smaller picture.'); return; }
+      await _saveFields(user, {'profile_photo': base64Encode(bytes)});
+      _message('Profile picture updated.');
+    } catch (_) { _message('Could not save the profile picture. Please try again.'); }
   }
 
   void _showEditProfileDialog(BuildContext context, UserModel user) {
     final nameCtrl = TextEditingController(text: user.fullName);
-    final phoneCtrl = TextEditingController(text: user.phone ?? '+92 300 0000000');
+    final phoneCtrl = TextEditingController(text: user.phone ?? '');
 
     showDialog(
       context: context,
@@ -537,21 +448,14 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             ),
             onPressed: () async {
               final newName = nameCtrl.text.trim();
-              if (newName.isNotEmpty) {
-                try {
-                  await FirebaseAuth.instance.currentUser?.updateDisplayName(newName);
-                } catch (_) {}
-              }
-              if (ctx.mounted) Navigator.pop(ctx);
-              setState(() {});
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Profile information updated successfully!'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
+              if (newName.isEmpty) { _message('Enter your name.'); return; }
+              try {
+                await _saveFields(user, {'full_name': newName, 'phone': phoneCtrl.text.trim()});
+                await FirebaseAuth.instance.currentUser?.updateDisplayName(newName);
+                await FirebaseAuth.instance.currentUser?.getIdToken(true);
+                if (ctx.mounted) Navigator.pop(ctx);
+                _message('Profile updated.');
+              } catch (_) { _message('Could not finish saving your profile. Please try again.'); }
             },
             child: const Text('Save Changes'),
           ),
@@ -589,7 +493,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     if (receipts.isEmpty) {
       return const Center(
         child: Text(
-          'No completed shopping receipts yet.',
+          'No shopping sessions yet.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
       );
@@ -633,9 +537,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                           ),
                         ],
                       ),
-                      const StatusBadge(
-                        type: BadgeType.paid,
-                        customText: 'PAID',
+                      StatusBadge(
+                        type: receipt.paymentStatus == 'PAID' || receipt.paymentStatus == 'EXIT_CLEARED' ? BadgeType.paid : BadgeType.pending,
+                        customText: receipt.paymentStatus,
                       ),
                     ],
                   ),
@@ -649,7 +553,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${receipt.itemsCount} items • ${receipt.paymentMethod}',
+                        '${receipt.itemsCount} items - ${receipt.paymentMethod}',
                         style: const TextStyle(fontSize: 11.0, color: AppColors.textMuted),
                       ),
                       Text(
@@ -694,58 +598,4 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildPaymentMethodsTab(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-      children: [
-        ...defaultPaymentMethods.map((method) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: AppDimensions.space12),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
-              border: Border.all(
-                color: method.isDefault ? AppColors.primaryNavy : AppColors.borderLight,
-                width: method.isDefault ? 1.5 : 1.0,
-              ),
-            ),
-            child: ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryNavy.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(method.icon, color: AppColors.primaryNavy, size: 22),
-              ),
-              title: Text(
-                method.title,
-                style: const TextStyle(fontSize: 14.0, fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                method.subtitle,
-                style: const TextStyle(fontSize: 12.0, color: AppColors.textSecondary),
-              ),
-              trailing: method.isDefault
-                  ? const StatusBadge(type: BadgeType.paid, customText: 'DEFAULT')
-                  : const Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
-            ),
-          );
-        }),
-        const SizedBox(height: AppDimensions.space12),
-        PrimaryButton(
-          label: 'Add Payment Method',
-          icon: const Icon(Icons.add_rounded, color: AppColors.textWhite, size: 20),
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Payment gateway onboarding configured in SG-030/SG-031'),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
 }

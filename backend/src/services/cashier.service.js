@@ -34,7 +34,8 @@ class CashierService {
       throw err;
     }
 
-    const cleanQuery = String(query).trim();
+    const input = String(query).trim();
+    const cleanQuery = /^[a-z]{6}$/i.test(input) ? input.toUpperCase() : input;
 
     // 1. Direct match on shopping_sessions doc ID
     let doc = await db.collection('shopping_sessions').doc(cleanQuery).get();
@@ -98,7 +99,7 @@ class CashierService {
    * @param {string} [params.cashierRole='CASHIER']
    * @returns {Promise<Object>} Verification and payment confirmation details
    */
-  async verifyPayment({ sessionId, otpCode, cashReceived, cashierUid, cashierRole = 'CASHIER' }) {
+  async verifyPayment({ sessionId, otpCode, cashReceived, paymentMethod, cashierUid, cashierRole = 'CASHIER' }) {
     // 1. Validate mandatory parameters
     if (!sessionId) {
       const err = new Error('session_id is required');
@@ -109,7 +110,7 @@ class CashierService {
 
     if (cashReceived !== undefined && cashReceived !== null) {
       const parsedCash = Number(cashReceived);
-      if (isNaN(parsedCash) || parsedCash < 0) {
+      if (!Number.isFinite(parsedCash) || parsedCash < 0) {
         const err = new Error('cash_received must be a non-negative number');
         err.code = 'INVALID_CASH_AMOUNT';
         err.statusCode = 400;
@@ -117,8 +118,12 @@ class CashierService {
       }
     }
 
-    if (!otpCode) {
-      throw Object.assign(new Error('Cash code required'), { code: 'VALIDATION_FAILED', statusCode: 400 });
+    const legacyOtp = paymentMethod === undefined && Boolean(otpCode);
+    if (!legacyOtp && !['CASH', 'PHYSICAL_CARD'].includes(paymentMethod)) {
+      throw Object.assign(new Error('Select cash or physical card.'), { code: 'VALIDATION_FAILED', statusCode: 400 });
+    }
+    if (!legacyOtp && paymentMethod === 'CASH' && (cashReceived == null || cashReceived === '')) {
+      throw Object.assign(new Error('Enter the cash received.'), { code: 'INVALID_CASH_AMOUNT', statusCode: 400 });
     }
     const result = await db.runTransaction(async tx => {
       // 2. Fetch session from Firestore
@@ -180,33 +185,39 @@ class CashierService {
       }
 
       sessionId = sessionRef.id;
-      const otp = session.cash_otp;
-      if (!otp?.otp_hash || otp.is_redeemed) {
-        throw Object.assign(new Error('Request a new cash code'), { code: 'NO_ACTIVE_CASH_OTP', statusCode: 400 });
+      if (session.payment_status === 'INITIATED') {
+        throw Object.assign(new Error('A wallet payment is in progress.'), { code: 'PAYMENT_IN_PROGRESS', statusCode: 409 });
       }
-      const lockedError = { code: 'OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED', statusCode: 403 };
-      if (otp.is_locked) throw Object.assign(new Error('Cash code locked'), lockedError);
-      if (!(Date.parse(otp.expires_at) > Date.now())) {
-        throw Object.assign(new Error('Cash code expired'), { code: 'OTP_EXPIRED', statusCode: 400 });
-      }
-      if (!verifyCashOtp(String(otpCode).trim(), this.cashOtpSalt, otp.otp_hash)) {
-        const attempts = (otp.attempts || 0) + 1;
-        const locked = attempts >= 3;
-        tx.update(sessionRef, { 'cash_otp.attempts': attempts, 'cash_otp.is_locked': locked });
-        if (locked) {
-          tx.set(db.collection('audit_logs').doc(), {
-            session_id: sessionId, event_type: 'OTP_BRUTE_FORCE', performed_by: cashierUid,
-            timestamp: new Date().toISOString(),
-          });
+      if (legacyOtp) {
+        const otp = session.cash_otp;
+        if (!otp?.otp_hash || otp.is_redeemed) {
+          throw Object.assign(new Error('Request a new cash code'), { code: 'NO_ACTIVE_CASH_OTP', statusCode: 400 });
         }
-        return { attempts, locked, error: Object.assign(new Error('Invalid cash code'), locked ? lockedError : {
-          code: 'INVALID_OTP_CODE', statusCode: 400, details: { remaining_attempts: 3 - attempts },
-        }) };
+        const lockedError = { code: 'OTP_LOCKED_MAX_ATTEMPTS_EXCEEDED', statusCode: 403 };
+        if (otp.is_locked) throw Object.assign(new Error('Cash code locked'), lockedError);
+        if (!(Date.parse(otp.expires_at) > Date.now())) {
+          throw Object.assign(new Error('Cash code expired'), { code: 'OTP_EXPIRED', statusCode: 400 });
+        }
+        if (!verifyCashOtp(String(otpCode).trim(), this.cashOtpSalt, otp.otp_hash)) {
+          const attempts = (otp.attempts || 0) + 1;
+          const locked = attempts >= 3;
+          tx.update(sessionRef, { 'cash_otp.attempts': attempts, 'cash_otp.is_locked': locked });
+          if (locked) {
+            tx.set(db.collection('audit_logs').doc(), {
+              session_id: sessionId, event_type: 'OTP_BRUTE_FORCE', performed_by: cashierUid,
+              timestamp: new Date().toISOString(),
+            });
+          }
+          return { attempts, locked, error: Object.assign(new Error('Invalid cash code'), locked ? lockedError : {
+            code: 'INVALID_OTP_CODE', statusCode: 400, details: { remaining_attempts: 3 - attempts },
+          }) };
+        }
+
       }
 
       // 8. Validate physical cash received against payable total
       const payableTotal = Number(session.total_amount || 0);
-      const actualCashReceived = (cashReceived !== undefined && cashReceived !== null)
+      const actualCashReceived = paymentMethod === 'PHYSICAL_CARD' ? payableTotal : (cashReceived !== undefined && cashReceived !== null)
         ? Number(cashReceived)
         : payableTotal;
 
@@ -216,7 +227,7 @@ class CashierService {
         err.statusCode = 400;
         err.details = {
           total_payable: payableTotal,
-          cash_received: actualCashReceived,
+          cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
           shortage: payableTotal - actualCashReceived,
         };
         throw err;
@@ -236,14 +247,14 @@ class CashierService {
       tx.update(sessionRef, {
         status: SESSION_STATUS.PAID,
         payment_status: 'PAID',
-        payment_method: 'CASH',
+        payment_method: paymentMethod || 'CASH',
         paid_at: nowIso,
         amount_settled: payableTotal,
-        cash_received: actualCashReceived,
+        cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
         change_returned: changeReturned,
         cashier_uid: cashierUid,
         verified_by: cashierUid,
-        cash_otp: updatedCashOtp,
+        ...(session.cash_otp ? { cash_otp: updatedCashOtp } : {}),
         updated_at: nowIso,
       });
 
@@ -251,13 +262,13 @@ class CashierService {
       tx.set(db.collection('audit_logs').doc(), {
         log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
         session_id: sessionId,
-        action: 'CASH_PAYMENT_VERIFIED',
-        event_type: 'CASH_PAYMENT_VERIFIED',
+        action: paymentMethod === 'PHYSICAL_CARD' ? 'CARD_PAYMENT_VERIFIED' : 'CASH_PAYMENT_VERIFIED',
+        event_type: paymentMethod === 'PHYSICAL_CARD' ? 'CARD_PAYMENT_VERIFIED' : 'CASH_PAYMENT_VERIFIED',
         performed_by: cashierUid,
         user_role: cashierRole,
         details: {
           amount_settled: payableTotal,
-          cash_received: actualCashReceived,
+          cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
           change_returned: changeReturned,
           cashier_uid: cashierUid,
         },
@@ -286,7 +297,7 @@ class CashierService {
       session_id: sessionId,
       status: SESSION_STATUS.PAID,
       amount_settled: payableTotal,
-      cash_received: actualCashReceived,
+      cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
       change_returned: changeReturned,
       verified_by: cashierUid,
       paid_at: nowIso,

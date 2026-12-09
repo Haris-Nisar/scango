@@ -37,6 +37,7 @@ class CashierController {
       const result = await cashierService.verifyPayment({
         sessionId: effectiveSessionId,
         otpCode: effectiveOtp,
+        paymentMethod: req.body.payment_method,
         cashReceived: effectiveCash,
         cashierUid,
         cashierRole,

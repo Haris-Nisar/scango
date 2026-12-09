@@ -9,7 +9,7 @@ class MockCashierRepository implements CashierRepository {
   bool shouldFail = false;
   String failureCode = 'INVALID_OTP_CODE';
   String? lastVerifiedSessionId;
-  String? lastVerifiedOtp;
+  String? lastVerifiedMethod;
   double? lastVerifiedCash;
 
   @override
@@ -41,14 +41,14 @@ class MockCashierRepository implements CashierRepository {
   @override
   Future<Map<String, dynamic>> verifyCashPayment({
     required String sessionId,
-    required String otpCode,
+    required String paymentMethod,
     double? cashReceived,
   }) async {
     lastVerifiedSessionId = sessionId;
-    lastVerifiedOtp = otpCode;
+    lastVerifiedMethod = paymentMethod;
     lastVerifiedCash = cashReceived;
 
-    if (shouldFail || otpCode == '0000') {
+    if (shouldFail) {
       throw Exception('[$failureCode] Invalid Cash OTP code. Remaining attempts: 2');
     }
 
@@ -152,7 +152,7 @@ void main() {
       await tester.pumpWidget(createVerificationWidget());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('cashier_otp_input')), findsOneWidget);
+      expect(find.text('Cash received'), findsOneWidget);
       expect(find.byKey(const Key('cashier_tendered_input')), findsOneWidget);
       expect(find.byKey(const Key('cashier_change_due')), findsOneWidget);
       expect(find.text('PKR 0.00'), findsOneWidget);
@@ -174,45 +174,11 @@ void main() {
       expect(find.text('PKR 470.00'), findsOneWidget);
     });
 
-    testWidgets('Validates empty OTP on Paid tap', (tester) async {
-      await tester.pumpWidget(createVerificationWidget());
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.byKey(const Key('cashier_paid_button')));
-      await tester.tap(find.byKey(const Key('cashier_paid_button')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('cashier_verification_error')), findsOneWidget);
-      expect(find.text('Please enter customer 4-digit Cash OTP'), findsOneWidget);
-    });
-
-    testWidgets('Validates short OTP (< 4 digits)', (tester) async {
-      await tester.pumpWidget(createVerificationWidget());
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('cashier_otp_input')),
-        '12',
-      );
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.byKey(const Key('cashier_paid_button')));
-      await tester.tap(find.byKey(const Key('cashier_paid_button')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('cashier_verification_error')), findsOneWidget);
-      expect(find.text('Cash OTP must be exactly 4 digits'), findsOneWidget);
-    });
-
     testWidgets('Validates cash shortage when tendered < payable',
         (tester) async {
       await tester.pumpWidget(createVerificationWidget());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('cashier_otp_input')),
-        '4812',
-      );
       await tester.enterText(
         find.byKey(const Key('cashier_tendered_input')),
         '2000',
@@ -226,7 +192,7 @@ void main() {
       expect(find.byKey(const Key('cashier_verification_error')), findsOneWidget);
       expect(
         find.text(
-          'Cash received (PKR 2000.0) is less than total payable (PKR 2530.0)',
+          'Enter cash received covering the total amount.',
         ),
         findsOneWidget,
       );
@@ -259,10 +225,6 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.byKey(const Key('cashier_otp_input')),
-        '4812',
-      );
-      await tester.enterText(
         find.byKey(const Key('cashier_tendered_input')),
         '3000',
       );
@@ -274,7 +236,7 @@ void main() {
 
       // Verify repository was called with correct values
       expect(mockRepo.lastVerifiedSessionId, 'SE-233689-AU');
-      expect(mockRepo.lastVerifiedOtp, '4812');
+      expect(mockRepo.lastVerifiedMethod, 'CASH');
       expect(mockRepo.lastVerifiedCash, 3000.0);
       expect(paymentResult, isNotNull);
       expect(paymentResult!['status'], 'PAID');
@@ -294,10 +256,6 @@ void main() {
       await tester.pumpWidget(createVerificationWidget());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('cashier_otp_input')),
-        '9999',
-      );
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.byKey(const Key('cashier_paid_button')));

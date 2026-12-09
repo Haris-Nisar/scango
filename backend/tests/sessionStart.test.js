@@ -102,9 +102,9 @@ async function runSessionStartTests() {
     createdSessionId = session.session_id;
 
     // Verify Session ID format SE-XXXXXX-AU
-    const sessionIdRegex = /^SE-\d{6}-AU$/;
+    const sessionIdRegex = /^[A-Z]{6}$/;
     if (!sessionIdRegex.test(session.session_id)) {
-      throw new Error(`Invalid Session ID format: "${session.session_id}". Expected SE-XXXXXX-AU.`);
+      throw new Error(`Invalid Session ID format: "${session.session_id}". Expected six uppercase letters.`);
     }
 
     // Verify Canonical Schema

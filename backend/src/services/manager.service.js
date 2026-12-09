@@ -191,7 +191,9 @@ class ManagerService {
           };
         }
         cashierMetricsMap[cUid].transactions_count++;
-        cashierMetricsMap[cUid].cash_collected += (Number(s.cash_received) || Number(s.total_amount) || 0);
+        if (s.payment_method !== 'PHYSICAL_CARD') {
+          cashierMetricsMap[cUid].cash_collected += (Number(s.cash_received) || Number(s.total_amount) || 0);
+        }
       });
 
     const cashierPerformance = Object.values(cashierMetricsMap);

@@ -14,7 +14,7 @@ const review = byId('review');
 const success = byId('success');
 const dialog = byId('cash-dialog');
 const received = byId('cash-received');
-const otp = byId('cash-otp');
+const tender = byId('tender');
 const confirm = byId('confirm');
 const money = value => 'Rs.' + Number(value).toLocaleString('en-PK', {
   useGrouping: false, maximumFractionDigits: 2,
@@ -53,6 +53,7 @@ lookup.addEventListener('submit', async event => {
     }
     session = record;
     byId('session-id').value = record.session_id;
+    byId('shopper').value = record.customer_name || 'Customer';
     byId('amount').value = money(record.total_amount);
     const end = record.end_time && new Date(record.end_time);
     byId('end-time').value = end && Number.isFinite(end.getTime())
@@ -60,14 +61,14 @@ lookup.addEventListener('submit', async event => {
       : 'Not recorded';
     const lines = (record.items || []).map(item => {
       const line = document.createElement('li');
-      line.textContent = item.quantity + ' x ' + item.name + ' - ' + money(item.total_price);
+      line.textContent = item.quantity + ' x ' + item.name + ' - ' + money(item.line_total ?? item.total_price ?? item.unit_price * item.quantity);
       return line;
     });
     byId('items').replaceChildren(...lines);
     byId('totals').textContent = 'Subtotal ' + money(record.subtotal ?? 0) + ' / Tax ' + money(record.tax_amount ?? 0);
     review.querySelector('details').open = false;
     const settled = ['PAID', 'EXIT_CLEARED'].includes(record.status) || record.payment_status === 'PAID';
-    byId('paid').disabled = settled;
+    byId('paid').disabled = settled || record.status !== 'PENDING_PAYMENT' || !record.is_locked;
     byId('paid').textContent = settled ? 'Already paid' : 'Paid';
     lookup.hidden = true;
     review.hidden = false;
@@ -95,9 +96,15 @@ byId('paid').addEventListener('click', () => {
   byId('payment-error').textContent = '';
   updateChange();
   dialog.showModal();
-  otp.focus();
+  received.disabled = false;
+  tender.focus();
 });
 
+tender.addEventListener('change', () => {
+  received.disabled = tender.value === 'PHYSICAL_CARD';
+  if (received.disabled) received.value = Number(session.total_amount).toFixed(2);
+  updateChange();
+});
 received.addEventListener('input', updateChange);
 byId('cancel').addEventListener('click', () => dialog.close());
 dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
@@ -112,7 +119,7 @@ byId('settlement').addEventListener('submit', async event => {
   try {
     await CashierApi.verifyPayment({
       sessionId: session.session_id, cashReceived: received.valueAsNumber,
-      cashOtp: otp.value.trim(), cashierUid: user.uid, counterId: 'Counter #01',
+      paymentMethod: tender.value, cashierUid: user.uid, counterId: 'Counter #01',
     });
     dialog.close();
     review.hidden = true;

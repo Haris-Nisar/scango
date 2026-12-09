@@ -119,7 +119,7 @@ void main() {
       await tester.ensureVisible(handCash);
       await tester.tap(handCash);
       await tester.pumpAndSettle();
-      expect(find.text('Cashier Checkout'), findsOneWidget);
+      expect(find.text('Pay at the counter'), findsOneWidget);
     });
 
     testWidgets('CartReviewScreen navigates to PrePaymentReceiptScreen on checkout tap', (tester) async {

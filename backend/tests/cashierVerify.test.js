@@ -586,6 +586,22 @@ async function runTests() {
     assert(resLookupNumeric.status === 200, 'Cashier can lookup by 6-digit number');
     assert(resLookupNumeric.body.data.session.session_id === sampleId, 'Returns matched session for 6-digit number');
 
+    for (const [id, method] of [['ABCDEF', 'CASH'], ['QWERTY', 'PHYSICAL_CARD']]) {
+      const ref = db.collection('shopping_sessions').doc(id);
+      await ref.set({ session_id: id, customer_name: 'Test shopper', status: 'PENDING_PAYMENT',
+        is_locked: true, total_amount: 100, items: [] });
+      const headers = { Authorization: `Bearer ${tokenCashier}` };
+      const lookup = await makeRequest('GET', '/cashier/lookup/' + id.toLowerCase(), null, headers);
+      assert(lookup.body.data?.session?.customer_name === 'Test shopper', 'Cashier sees shopper by six-letter ID');
+      const body = { session_id: id, payment_method: method, cash_received: 120 };
+      const settled = await makeRequest('POST', '/cashier/verify-payment', body, headers);
+      assert(settled.status === 200, method + ' settles without OTP');
+      assert((await ref.get()).data().payment_method === method, 'Tender is recorded');
+      assert(settled.body.data?.change_returned === (method === 'CASH' ? 20 : 0), 'Correct change');
+      const repeat = await makeRequest('POST', '/cashier/verify-payment', body, headers);
+      assert(repeat.status === 400, 'Duplicate payment is rejected');
+    }
+
     // 6. 404 for unknown session query
     const resLookupNotFound = await makeRequest(
       'GET',

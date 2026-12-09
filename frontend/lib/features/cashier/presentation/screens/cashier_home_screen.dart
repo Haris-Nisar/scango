@@ -67,7 +67,7 @@ class _CashierHomeScreenState extends State<CashierHomeScreen> {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       setState(() {
-        _errorMessage = 'Please enter a Session ID or Cash OTP code';
+        _errorMessage = 'Please enter a session ID';
       });
       return;
     }
@@ -298,7 +298,7 @@ class _CashierHomeScreenState extends State<CashierHomeScreen> {
           ),
           const SizedBox(height: AppDimensions.space4),
           const Text(
-            'Enter the 6-digit session reference or scan customer barcode',
+            'Enter the six-letter ID shown on the customer phone',
             style: TextStyle(
               fontSize: 13,
               color: AppColors.textSecondary,

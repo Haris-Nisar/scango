@@ -495,8 +495,8 @@ class SessionScreen extends StatelessWidget {
                   ),
                   child: const Icon(Icons.point_of_sale_rounded, color: Colors.green),
                 ),
-                title: const Text('Pay cash at the counter', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Show your session ID and four-digit payment code to the cashier.'),
+                title: const Text('Cash or physical card', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Show your session ID to the cashier.'),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                 onTap: () {
                   Navigator.pop(ctx);

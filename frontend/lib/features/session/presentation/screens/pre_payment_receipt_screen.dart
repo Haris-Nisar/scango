@@ -124,7 +124,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: const Text(
-                    'Hand Cash',
+                    'Cash or physical card',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,

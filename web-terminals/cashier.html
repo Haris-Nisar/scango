@@ -24,6 +24,7 @@
 
     <section id="review" class="cashier-fields" aria-label="Verified session" hidden>
       <label for="session-id">Session ID</label><input id="session-id" readonly>
+      <label for="shopper">Shopper name</label><input id="shopper" readonly>
       <label for="amount">Amount:</label><input id="amount" readonly>
       <label for="end-time">End Time:</label><input id="end-time" readonly>
       <button id="paid" type="button">Paid</button>
@@ -43,10 +44,10 @@
 
   <dialog id="cash-dialog" aria-labelledby="dialog-title">
     <form id="settlement" class="cashier-fields">
-      <h2 id="dialog-title">Confirm cash payment</h2>
+      <h2 id="dialog-title">Confirm counter payment</h2>
       <p id="due"></p>
-      <label for="cash-otp">Four-digit cash code</label>
-      <input id="cash-otp" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
+      <label for="tender">Payment received by</label>
+      <select id="tender"><option value="CASH">Cash</option><option value="PHYSICAL_CARD">Physical card (approved on terminal)</option></select>
       <label for="cash-received">Cash received (PKR)</label>
       <input id="cash-received" type="number" step="0.01" required>
       <p id="change" aria-live="polite"></p>

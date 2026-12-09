@@ -129,14 +129,13 @@ export const CashierApi = {
     }
   },
 
-  async verifyPayment({ sessionId, cashReceived, cashierUid, counterId, cashOtp }) {
+  async verifyPayment({ sessionId, cashReceived, cashierUid, counterId, paymentMethod }) {
     return apiRequest('/cashier/verify-payment', 'POST', {
       session_id: sessionId,
       cash_received: cashReceived,
       cashier_uid: cashierUid || StaffAuth.currentUid,
       counter_id: counterId || 'Counter #01',
-      cash_otp: cashOtp,
-      otp_code: cashOtp
+      payment_method: paymentMethod
     });
   }
 };

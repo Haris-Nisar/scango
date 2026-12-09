@@ -40,13 +40,11 @@ void main() {
       expect(find.text('bilal.khan@scango.pk'), findsOneWidget);
       expect(find.text('+92 333 9876543'), findsOneWidget);
       expect(find.text('CUSTOMER'), findsOneWidget);
-      expect(find.text('• Verified Account'), findsOneWidget);
 
       // Preferences Section
       expect(find.text('Account Preferences & Settings'), findsOneWidget);
-      expect(find.text('Push & SMS Receipts'), findsOneWidget);
-      expect(find.text('Security & PIN Code'), findsOneWidget);
-      expect(find.text('Help & Cashier Assistance'), findsOneWidget);
+      expect(find.text('Change profile picture'), findsOneWidget);
+      expect(find.text('Send password reset email'), findsOneWidget);
       expect(find.text('Log Out of Account'), findsOneWidget);
     });
 
@@ -84,7 +82,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on 'Receipts' Tab
-      await tester.tap(find.text('Receipts'));
+      await tester.tap(find.text('Session history'));
       await tester.pumpAndSettle();
 
       // Verify Receipt item
@@ -117,34 +115,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ReceiptDetailDialog), findsNothing);
-    });
-
-    testWidgets('Payment tab displays saved methods and Add Payment Method button',
-        (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(800, 1400);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      await tester.pumpWidget(
-        authenticatedApp(
-          home: ProfileScreen(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Tap on 'Payment' Tab
-      await tester.tap(find.text('Payment'));
-      await tester.pumpAndSettle();
-
-      // Verify Payment options
-      expect(find.text('JazzCash Mobile Account'), findsOneWidget);
-      expect(find.text('EasyPaisa Wallet'), findsOneWidget);
-      expect(find.text('HBL Visa Debit Card'), findsOneWidget);
-      expect(find.text('DEFAULT'), findsOneWidget);
-      expect(find.text('Add Payment Method'), findsOneWidget);
     });
 
     testWidgets('Tapping logout button opens confirmation dialog and triggers callback',

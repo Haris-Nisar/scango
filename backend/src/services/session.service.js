@@ -4,6 +4,7 @@
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 12.3 & docs/PRD.md Section 7
  */
 
+const { randomInt } = require('node:crypto');
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus');
@@ -11,13 +12,9 @@ const productService = require('./product.service');
 const anomalyService = require('./anomaly.service');
 
 class SessionService {
-  /**
-   * Generate an Air University format session identifier: SE-XXXXXX-AU
-   * @returns {string} 6-digit zero-padded session ID string
-   */
   _generateSessionId() {
-    const randomDigits = Math.floor(100000 + Math.random() * 900000); // 6-digit random number (100000-999999)
-    return `SE-${randomDigits}-AU`;
+    return Array.from({ length: 6 }, () =>
+      String.fromCharCode(65 + randomInt(26))).join('');
   }
 
   /**
@@ -86,24 +83,10 @@ class SessionService {
         throw conflictError;
       }
 
-      // 2. Generate unique Session ID (ensuring no collision)
-      let sessionId = this._generateSessionId();
-      let docRef = db.collection('shopping_sessions').doc(sessionId);
-      let existingDoc = await docRef.get();
-      let attempts = 0;
-
-      while (existingDoc && existingDoc.exists && attempts < 5) {
-        sessionId = this._generateSessionId();
-        docRef = db.collection('shopping_sessions').doc(sessionId);
-        existingDoc = await docRef.get();
-        attempts++;
-      }
-
       const now = new Date().toISOString();
 
       // 3. Assemble Session Document Schema
       const sessionData = {
-        session_id: sessionId,
         customer_uid: customerUid,
         customer_name: customerName || 'Valued Customer',
         store_id: storeId || 'store_isb_f7',
@@ -124,7 +107,18 @@ class SessionService {
       };
 
       // 4. Save to Cloud Firestore
-      await docRef.set(sessionData);
+      const sessionId = await db.runTransaction(async tx => {
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const id = this._generateSessionId();
+          const ref = db.collection('shopping_sessions').doc(id);
+          if (!(await tx.get(ref)).exists) {
+            tx.set(ref, { ...sessionData, session_id: id });
+            return id;
+          }
+        }
+        throw new Error('Could not allocate a session ID. Please retry.');
+      });
+      sessionData.session_id = sessionId;
 
       logger.info(
         `Created shopping session [${sessionId}] for customer [${customerUid}] at store [${sessionData.store_id}]`

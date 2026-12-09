@@ -4,6 +4,7 @@
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 12.3 & docs/PRD.md Section 7
  */
 
+const authService = require('../services/auth.service');
 const sessionService = require('../services/session.service');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
@@ -25,7 +26,8 @@ class SessionController {
         );
       }
 
-      const customerName = (req.user && (req.user.fullName || req.user.name)) || 'Valued Shopper';
+      const profile = await authService.getUserProfile(customerUid);
+      const customerName = profile?.full_name || req.user.fullName || req.user.name || req.user.email?.split('@')[0] || 'Valued Shopper';
       const { store_id } = req.body || {};
 
       try {

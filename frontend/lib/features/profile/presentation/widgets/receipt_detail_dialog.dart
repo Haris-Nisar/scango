@@ -81,9 +81,9 @@ class ReceiptDetailDialog extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const StatusBadge(
-                    type: BadgeType.paid,
-                    customText: 'PAID',
+                  StatusBadge(
+                    type: receipt.paymentStatus == 'PAID' || receipt.paymentStatus == 'EXIT_CLEARED' ? BadgeType.paid : BadgeType.pending,
+                    customText: receipt.paymentStatus,
                   ),
                 ],
               ),

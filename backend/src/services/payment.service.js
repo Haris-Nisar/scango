@@ -157,14 +157,14 @@ class PaymentService {
       updated_at: now,
     };
 
-    await db.collection('transactions').doc(transactionId).set(transactionDoc);
-
-    // 7. Update session with active payment intent
-    await sessionRef.update({
-      transaction_id: transactionId,
-      payment_gateway: normalizedGateway,
-      payment_status: 'INITIATED',
-      updated_at: now,
+    await db.runTransaction(async tx => {
+      const current = (await tx.get(sessionRef)).data();
+      if (current?.status !== SESSION_STATUS.PENDING_PAYMENT) {
+        throw Object.assign(new Error('Session is no longer available for payment.'), { code: 'PAYMENT_IN_PROGRESS', statusCode: 409 });
+      }
+      tx.set(db.collection('transactions').doc(transactionId), transactionDoc);
+      tx.update(sessionRef, { transaction_id: transactionId, payment_gateway: normalizedGateway,
+        payment_status: 'INITIATED', updated_at: now });
     });
 
     // 8. Record audit log entry

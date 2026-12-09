@@ -9,6 +9,7 @@ import '../../../../core/widgets/primary_button.dart';
 class CashierSuccessScreen extends StatefulWidget {
   final String sessionId;
   final double amountSettled;
+  final String paymentMethod;
   final double cashReceived;
   final double changeReturned;
   final String? cashierUid;
@@ -21,6 +22,7 @@ class CashierSuccessScreen extends StatefulWidget {
     super.key,
     required this.sessionId,
     required this.amountSettled,
+    this.paymentMethod = 'CASH',
     this.cashReceived = 0.0,
     this.changeReturned = 0.0,
     this.cashierUid,
@@ -232,12 +234,14 @@ class _CashierSuccessScreenState extends State<CashierSuccessScreen> {
             isBold: true,
           ),
           const SizedBox(height: AppDimensions.space8),
-          _buildRow(
+          if (widget.paymentMethod == 'PHYSICAL_CARD')
+            _buildRow('Payment method', 'Physical card')
+          else _buildRow(
             'Cash Received',
             'PKR ${(widget.cashReceived > 0 ? widget.cashReceived : widget.amountSettled).toStringAsFixed(2)}',
           ),
           const SizedBox(height: AppDimensions.space8),
-          _buildRow(
+          if (widget.paymentMethod == 'CASH') _buildRow(
             'Change Returned',
             'PKR ${widget.changeReturned.toStringAsFixed(2)}',
             valueColor: AppColors.successGreen,

@@ -32,7 +32,7 @@ class CashierVerificationScreen extends StatefulWidget {
 
 class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
   late final CashierRepository _repository;
-  final TextEditingController _otpController = TextEditingController();
+  String _method = 'CASH';
   late final TextEditingController _cashTenderedController;
   final _formKey = GlobalKey<FormState>();
 
@@ -53,7 +53,6 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
 
   @override
   void dispose() {
-    _otpController.dispose();
     _cashTenderedController.dispose();
     super.dispose();
   }
@@ -88,17 +87,10 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
       _errorMessage = null;
     });
 
-    final otp = _otpController.text.trim();
-    if (!RegExp(r'^[0-9]{4}$').hasMatch(otp)) {
-      setState(() => _errorMessage = otp.isEmpty ? 'Please enter customer 4-digit Cash OTP' : 'Cash OTP must be exactly 4 digits');
-      return;
-    }
-    final tendered = double.tryParse(_cashTenderedController.text.trim());
-    if (tendered != null && tendered < widget.session.totalAmount) {
-      setState(() {
-        _errorMessage =
-            'Cash received (PKR $tendered) is less than total payable (PKR ${widget.session.totalAmount})';
-      });
+    final tendered = _method == 'PHYSICAL_CARD' ? widget.session.totalAmount
+        : double.tryParse(_cashTenderedController.text.trim());
+    if (tendered == null || !tendered.isFinite || tendered < widget.session.totalAmount) {
+      setState(() => _errorMessage = 'Enter cash received covering the total amount.');
       return;
     }
 
@@ -109,8 +101,8 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
     try {
       final result = await _repository.verifyCashPayment(
         sessionId: widget.session.sessionId,
-        otpCode: otp,
-        cashReceived: tendered ?? widget.session.totalAmount,
+        paymentMethod: _method,
+        cashReceived: tendered,
       );
 
       setState(() {
@@ -128,7 +120,8 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
           builder: (_) => CashierSuccessScreen(
             sessionId: widget.session.sessionId,
             amountSettled: widget.session.totalAmount,
-            cashReceived: tendered ?? widget.session.totalAmount,
+            paymentMethod: _method,
+            cashReceived: tendered,
             changeReturned: _changeReturned,
             counterId: widget.counterId,
           ),
@@ -423,11 +416,15 @@ class _CashierVerificationScreenState extends State<CashierVerificationScreen> {
             ),
           ),
           const SizedBox(height: AppDimensions.space16),
-          CustomTextField(
-            key: const Key('cashier_otp_input'), label: 'Customer cash code', hintText: '4-digit code',
-            controller: _otpController, keyboardType: TextInputType.number,
-          ),
-          const SizedBox(height: AppDimensions.space16),
+          DropdownButton<String>(value: _method, isExpanded: true, items: const [
+            DropdownMenuItem(value: 'CASH', child: Text('Cash received')),
+            DropdownMenuItem(value: 'PHYSICAL_CARD', child: Text('Physical card approved on terminal')),
+          ], onChanged: _isLoading ? null : (value) => setState(() {
+            _method = value!;
+            _cashTenderedController.text = widget.session.totalAmount.toStringAsFixed(2);
+            _changeReturned = 0;
+          })),
+          if (_method == 'CASH')
           // Cash Received field
           CustomTextField(
             key: const Key('cashier_tendered_input'),

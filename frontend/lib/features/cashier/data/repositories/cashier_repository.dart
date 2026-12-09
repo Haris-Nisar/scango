@@ -9,7 +9,7 @@ abstract class CashierRepository {
 
   Future<Map<String, dynamic>> verifyCashPayment({
     required String sessionId,
-    required String otpCode,
+    required String paymentMethod,
     double? cashReceived,
   });
 }
@@ -26,8 +26,8 @@ class DefaultCashierRepository implements CashierRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> verifyCashPayment({required String sessionId, required String otpCode, double? cashReceived}) =>
+  Future<Map<String, dynamic>> verifyCashPayment({required String sessionId, required String paymentMethod, double? cashReceived}) =>
       _api.request('POST', '/cashier/verify-payment', data: {
-        'session_id': sessionId, 'otp_code': otpCode, 'cash_received': ?cashReceived,
+        'session_id': sessionId, 'payment_method': paymentMethod, 'cash_received': ?cashReceived,
       });
 }

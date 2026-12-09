@@ -41,7 +41,7 @@ class MockCashierRepository implements CashierRepository {
   @override
   Future<Map<String, dynamic>> verifyCashPayment({
     required String sessionId,
-    required String otpCode,
+    required String paymentMethod,
     double? cashReceived,
   }) async {
     return {
@@ -111,7 +111,7 @@ void main() {
 
       expect(find.byKey(const Key('cashier_error_alert')), findsOneWidget);
       expect(
-        find.text('Please enter a Session ID or Cash OTP code'),
+        find.text('Please enter a session ID'),
         findsOneWidget,
       );
     });
