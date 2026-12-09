@@ -44,7 +44,7 @@ class CheckoutApi {
         throw const CheckoutException('The store server could not verify your sign-in. Please try again later.');
       }
       if (message is String && message.isNotEmpty && (response.statusCode ?? 500) < 500) {
-        throw CheckoutException(message);
+        throw CheckoutException(message, code: detail is Map ? detail['code'] as String? : null);
       }
       throw const CheckoutException('The store server could not complete the request. Please try again later.');
     }
@@ -53,7 +53,8 @@ class CheckoutApi {
 
 class CheckoutException implements Exception {
   final String message;
-  const CheckoutException(this.message);
+  final String? code;
+  const CheckoutException(this.message, {this.code});
 
   @override
   String toString() => message;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../catalog/data/models/product_model.dart';
@@ -5,7 +6,7 @@ import '../../../catalog/data/models/product_model.dart';
 /// Screen: Product Details & Add to Cart (Matching Panels 3 & 4)
 class AddToCartSheet extends StatefulWidget {
   final ProductModel product;
-  final void Function(ProductModel product, int quantity, String notes)? onAddToCart;
+  final FutureOr<void> Function(ProductModel product, int quantity, String notes)? onAddToCart;
   final VoidCallback? onDismiss;
   final int initialQuantity;
 
@@ -19,14 +20,14 @@ class AddToCartSheet extends StatefulWidget {
     this.initialQuantity = 1,
   });
 
-  static Future<void> show(
+  static Future<bool?> show(
     BuildContext context, {
     required ProductModel product,
-    void Function(ProductModel product, int quantity, String notes)? onAddToCart,
+    FutureOr<void> Function(ProductModel product, int quantity, String notes)? onAddToCart,
     VoidCallback? onDismiss,
     int initialQuantity = 1,
   }) {
-    return showModalBottomSheet(
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -77,21 +78,22 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
 
   double get _totalPrice => widget.product.price * _quantity;
 
-  void _confirmAddToCart() {
-    setState(() {
-      _isSuccess = true;
-    });
+  bool _saving = false;
+  String? _error;
 
-    Future.delayed(const Duration(milliseconds: 1400), () {
-      if (mounted) {
-        widget.onAddToCart?.call(
-          widget.product,
-          _quantity,
-          _notesController.text.trim(),
-        );
-        Navigator.of(context).pop();
-      }
-    });
+  Future<void> _confirmAddToCart() async {
+    if (_saving || _isSuccess) return;
+    setState(() { _saving = true; _error = null; });
+    try {
+      await widget.onAddToCart!(widget.product, _quantity, _notesController.text.trim());
+    } catch (error) {
+      if (mounted) setState(() { _saving = false; _error = error.toString(); });
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _isSuccess = true);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop(true);
   }
 
   @override
@@ -370,9 +372,10 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
 
           const SizedBox(height: 22),
 
+          if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
           // Solid Navy Add to Cart Button with Price
           GestureDetector(
-            onTap: _confirmAddToCart,
+            onTap: widget.onAddToCart == null || _saving ? null : _confirmAddToCart,
             child: Container(
               height: 48,
               decoration: BoxDecoration(
@@ -391,9 +394,9 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                 children: [
                   const Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 20),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Add to Cart',
-                    style: TextStyle(
+                  Text(
+                    _saving ? 'Adding...' : 'Add to Cart',
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,

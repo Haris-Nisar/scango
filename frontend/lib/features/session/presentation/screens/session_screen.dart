@@ -263,7 +263,7 @@ class SessionScreen extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               hasItems
-                                  ? 'Total: PKR ${session.totalAmount.toStringAsFixed(2)} • Tap to Review'
+                                  ? 'Total: PKR ${session.totalAmount.toStringAsFixed(2)} â€¢ Tap to Review'
                                   : 'Scan your First Product to get started',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -353,17 +353,9 @@ class SessionScreen extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => ScanScreen(
-          onAddToCart: (product, qty, notes) {
-            context.read<SessionBloc>().add(
-                  SessionAddItemRequested(
-                    sessionId: session.sessionId,
-                    barcode: product.barcode,
-                    quantity: qty,
-                    notes: notes,
-                    productName: product.name,
-                  ),
-                );
-          },
+          onAddToCart: (product, qty, notes) => context.read<SessionBloc>().addScannedItem(
+                            session.sessionId, product.barcode, qty, notes,
+                          ),
         ),
       ),
     );

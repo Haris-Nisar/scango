@@ -125,17 +125,9 @@ class CartReviewScreen extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (scanCtx) => ScanScreen(
-                        onAddToCart: (product, qty, notes) {
-                          context.read<SessionBloc>().add(
-                                SessionAddItemRequested(
-                                  sessionId: session.sessionId,
-                                  barcode: product.barcode,
-                                  quantity: qty,
-                                  notes: notes,
-                                  productName: product.name,
-                                ),
-                              );
-                        },
+                        onAddToCart: (product, qty, notes) => context.read<SessionBloc>().addScannedItem(
+                            session.sessionId, product.barcode, qty, notes,
+                          ),
                       ),
                     ),
                   );

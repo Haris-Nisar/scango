@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -22,7 +23,7 @@ class ScanScreen extends StatefulWidget {
   final int debounceCooldownMs;
   final DateTime Function()? clock;
   final ProductRepository? productRepository;
-  final void Function(ProductModel product, int quantity, String notes)? onAddToCart;
+  final FutureOr<void> Function(ProductModel product, int quantity, String notes)? onAddToCart;
   final void Function(ProductModel product)? onProductResolved;
   final bool? autoLookupProduct;
 
@@ -50,6 +51,7 @@ class _ScanScreenState extends State<ScanScreen> {
   late final ProductRepository _productRepository;
   bool _isTorchOn = false;
   bool _isLookingUp = false;
+  bool _handlingScan = false;
   DateTime? _lastScannedTime;
 
   @override
@@ -74,7 +76,7 @@ class _ScanScreenState extends State<ScanScreen> {
 
   void _handleBarcodeDetection(String rawCode) {
     final cleanCode = rawCode.trim();
-    if (cleanCode.isEmpty) return;
+    if (cleanCode.isEmpty || _handlingScan) return;
 
     final now = widget.clock?.call() ?? DateTime.now();
     if (_lastScannedTime != null &&
@@ -112,6 +114,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _lookupProductAndShowModal(String barcode) async {
+    _handlingScan = true;
     setState(() {
       _isLookingUp = true;
     });
@@ -121,45 +124,29 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        _isLookingUp = false;
-      });
-
+      setState(() => _isLookingUp = false);
       if (product != null) {
         widget.onProductResolved?.call(product);
-
-        await AddToCartSheet.show(
+        final added = await AddToCartSheet.show(
           context,
           product: product,
-          onAddToCart: (prod, qty, notes) {
-            if (widget.onAddToCart != null) {
-              widget.onAddToCart!(prod, qty, notes);
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Added ${qty}x ${prod.name} to cart'),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.primaryNavy,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            }
-          },
+          onAddToCart: widget.onAddToCart,
         );
+        if (mounted && added == true) Navigator.of(context).maybePop();
       } else {
-        _showProductNotFoundDialog(barcode);
+        await _showProductNotFoundDialog(barcode);
       }
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _isLookingUp = false;
-      });
-      _showProductNotFoundDialog(barcode);
+      await _showProductNotFoundDialog(barcode);
+    } finally {
+      _handlingScan = false;
+      if (mounted) setState(() => _isLookingUp = false);
     }
   }
 
-  void _showProductNotFoundDialog(String barcode) {
-    showDialog(
+  Future<void> _showProductNotFoundDialog(String barcode) async {
+    await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(

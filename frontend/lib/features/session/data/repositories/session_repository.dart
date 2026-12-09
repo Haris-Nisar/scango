@@ -48,8 +48,17 @@ class DefaultSessionRepository implements SessionRepository {
   }
 
   @override
-  Future<SessionModel> startSession({String? storeId}) async =>
-      _session(await _api.request('POST', '/sessions/start', data: {'store_id': storeId ?? 'store_isb_f7'}));
+  Future<SessionModel> startSession({String? storeId}) async {
+    try {
+      return _session(await _api.request('POST', '/sessions/start',
+          data: {'store_id': storeId ?? 'store_isb_f7'}));
+    } on CheckoutException catch (error) {
+      if (error.code != 'ACTIVE_SESSION_EXISTS') rethrow;
+      final existing = await getActiveSession();
+      if (existing == null || !existing.isActive || existing.isLocked) rethrow;
+      return existing;
+    }
+  }
 
   @override
   Future<SessionModel?> getActiveSession() async {
