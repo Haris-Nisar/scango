@@ -25,8 +25,36 @@ class CheckoutApi {
     if (baseUrl.isEmpty) throw StateError('SCANGO_API_BASE_URL is required');
     final token = authToken ?? await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) throw StateError('Please sign in to continue');
-    final response = await _dio.request<Map<String, dynamic>>('$baseUrl$path',
-        data: data, options: Options(method: method, headers: {'Authorization': 'Bearer $token'}));
-    return response.data!['data'] as Map<String, dynamic>;
+    try {
+      final response = await _dio.request<Map<String, dynamic>>('$baseUrl$path',
+          data: data, options: Options(method: method, headers: {'Authorization': 'Bearer $token'}));
+      return response.data!['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      final response = error.response;
+      final body = response?.data;
+      final detail = body is Map ? body['error'] : null;
+      final message = detail is Map ? detail['message'] : null;
+      if (response?.statusCode == 401) {
+        throw const CheckoutException('Your sign-in could not be verified.');
+      }
+      if (response == null) {
+        throw const CheckoutException('The store server could not be reached. Check your connection and try again.');
+      }
+      if (detail is Map && detail['code'] == 'AUTH_VERIFICATION_UNAVAILABLE') {
+        throw const CheckoutException('The store server could not verify your sign-in. Please try again later.');
+      }
+      if (message is String && message.isNotEmpty && (response.statusCode ?? 500) < 500) {
+        throw CheckoutException(message);
+      }
+      throw const CheckoutException('The store server could not complete the request. Please try again later.');
+    }
   }
+}
+
+class CheckoutException implements Exception {
+  final String message;
+  const CheckoutException(this.message);
+
+  @override
+  String toString() => message;
 }

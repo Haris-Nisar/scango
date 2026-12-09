@@ -53,6 +53,13 @@ const verifyAuth = async (req, res, next) => {
   } catch (error) {
     logger.warn(`Token verification failed: ${error.message}`);
 
+    if (['app/network-error', 'app/network-timeout', 'app/invalid-credential',
+         'auth/internal-error', 'auth/insufficient-permission', 'EACCES', 'ENOTFOUND',
+         'ECONNRESET', 'ETIMEDOUT'].includes(error.code)) {
+      return errorResponse(res, 'The server could not verify your sign-in. Please try again later.',
+        503, 'AUTH_VERIFICATION_UNAVAILABLE');
+    }
+
     if (error.code === 'auth/id-token-expired') {
       return errorResponse(
         res,

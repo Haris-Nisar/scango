@@ -4,7 +4,7 @@ const logger = require('./src/config/logger');
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, process.env.HOST, () => {
   logger.info(`==================================================`);
   logger.info(`  Scan&Go API Gateway running on port: ${PORT}`);
   logger.info(`  Environment: ${process.env.NODE_ENV || 'development'}`);
