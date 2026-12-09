@@ -102,8 +102,9 @@ body { background: var(--paper); color: var(--ink); }
 .masthead { background: var(--ink); color: white; }
 .masthead-inner, .workspace-heading { width: min(100%,80rem); margin: auto; padding-inline: clamp(1rem,3vw,2rem); }
 .masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.wordmark { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.12rem; font-weight: 750; white-space: nowrap; }
-.wordmark img { display: block; width: 8.75rem; height: auto; }
+.wordmark { display: inline-flex; flex: none; flex-direction: column; align-items: center; color: #fff; line-height: 1; }
+.wordmark svg { display: block; height: 1.5rem; width: auto; }
+.wordmark span { font: 900 1.2rem/1 Arial, sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
 .manager-nav { background: white; border-bottom: 1px solid #e2e8f0; padding-inline: clamp(.5rem, 2vw, 1.5rem); }
 .manager-nav > div { display: flex; gap: clamp(0rem, 1vw, 1rem); overflow-x: auto; max-width: 80rem; margin: auto; }
 .manager-nav a { padding: .75rem clamp(.6rem, 1.2vw, 1rem); white-space: nowrap; font-size: .875rem; font-weight: 700; color: #475569; border-bottom: 2px solid transparent; }
