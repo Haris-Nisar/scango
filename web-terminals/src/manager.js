@@ -87,28 +87,21 @@ async function loadAnalytics() {
   try {
     const res = await ManagerApi.getMetrics('STORE-ISB-01');
     const data = res.data;
+    document.getElementById('analytics-status').classList.add('hidden');
 
     // 1. Top KPIs
-    if (mActiveShoppers) mActiveShoppers.textContent = data.kpis?.active_shoppers ?? data.summary?.active_shoppers ?? 14;
-    if (mCompletedSessions) mCompletedSessions.textContent = data.kpis?.completed_today ?? data.summary?.completed_sessions ?? 48;
-    if (mSettledRevenue) mSettledRevenue.textContent = formatPkr(data.kpis?.total_revenue_today ?? data.summary?.total_revenue_settled ?? 128450);
+    if (mActiveShoppers) mActiveShoppers.textContent = data.kpis?.active_shoppers ?? data.summary?.active_shoppers ?? '\u2014';
+    if (mCompletedSessions) mCompletedSessions.textContent = data.kpis?.completed_today ?? data.summary?.completed_sessions ?? '\u2014';
+    if (mSettledRevenue) mSettledRevenue.textContent = formatPkr(data.kpis?.total_revenue_today ?? data.summary?.total_revenue_settled ?? 0);
     if (mSecurityAlerts) mSecurityAlerts.textContent = data.kpis?.fraud_alerts_count ?? data.summary?.security_incidents ?? 0;
 
     // 2. Hourly Sales Velocity Bars
-    const hours = data.hourly_revenue_curve || [
-      { hour: '10:00', revenue: 12400 },
-      { hour: '12:00', revenue: 24800 },
-      { hour: '14:00', revenue: 18900 },
-      { hour: '16:00', revenue: 31200 },
-      { hour: '18:00', revenue: 48900 },
-      { hour: '20:00', revenue: 64200 },
-      { hour: '22:00', revenue: 29500 }
-    ];
+    const hours = data.hourly_revenue_curve || [];
 
     const maxRev = Math.max(...hours.map(h => h.revenue), 1);
     if (hourlyBarsContainer) {
       hourlyBarsContainer.innerHTML = hours.map(h => {
-        const heightPercent = Math.max(12, Math.round((h.revenue / maxRev) * 100));
+        const heightPercent = Math.round((h.revenue / maxRev) * 100);
         return `
           <div class="flex-1 flex flex-col items-center justify-end h-full group">
             <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
@@ -119,24 +112,27 @@ async function loadAnalytics() {
       }).join('');
     }
 
+    if (!hours.length) hourlyBarsContainer.textContent = 'No hourly revenue recorded.';
+
     // 3. Payment Distribution
-    const digital = data.payment_distribution?.jazzcash || { count: 32, amount: 84500 };
-    const cash = data.payment_distribution?.cash || { count: 16, amount: 43950 };
+    const distribution = data.payment_distribution || {};
+    const digital = {
+      amount: (distribution.jazzcash?.amount || 0) + (distribution.easypaisa?.amount || 0),
+      count: (distribution.jazzcash?.count || 0) + (distribution.easypaisa?.count || 0),
+    };
+    const cash = distribution.cash || { amount: 0, count: 0 };
     const grand = (digital.amount || 0) + (cash.amount || 0) || 1;
 
     if (mDigitalTotal) mDigitalTotal.textContent = formatPkr(digital.amount);
-    if (mDigitalTxns) mDigitalTxns.textContent = `${digital.count || 0} transactions (Instant IPN)`;
+    if (mDigitalTxns) mDigitalTxns.textContent = `${digital.count || 0} transactions`;
     if (mDigitalBar) mDigitalBar.style.width = `${Math.round(((digital.amount || 0) / grand) * 100)}%`;
 
     if (mCashTotal) mCashTotal.textContent = formatPkr(cash.amount);
-    if (mCashTxns) mCashTxns.textContent = `${cash.count || 0} transactions (Session ID verified)`;
+    if (mCashTxns) mCashTxns.textContent = `${cash.count || 0} transactions`;
     if (mCashBar) mCashBar.style.width = `${Math.round(((cash.amount || 0) / grand) * 100)}%`;
 
     // 4. Cashier Performance Roster
-    const cashiers = data.cashier_performance || [
-      { cashier_uid: 'staff_cashier_01', name: 'Cashier Desk #01', transactions_count: 14, cash_collected: 38500 },
-      { cashier_uid: 'staff_cashier_02', name: 'Cashier Desk #02', transactions_count: 8, cash_collected: 19800 }
-    ];
+    const cashiers = data.cashier_performance || [];
 
     if (cashierRosterContainer) {
       cashierRosterContainer.innerHTML = cashiers.map(c => `
@@ -157,6 +153,8 @@ async function loadAnalytics() {
         </div>
       `).join('');
     }
+
+    if (!cashiers.length) cashierRosterContainer.textContent = 'No cashier payments recorded.';
 
     // 5. Security Anomaly Alerts
     const alerts = data.recent_security_alerts || [];
@@ -183,7 +181,9 @@ async function loadAnalytics() {
     }
 
   } catch (err) {
-    console.error('Analytics fetch error:', err);
+    const status = document.getElementById('analytics-status');
+    status.textContent = 'Could not refresh the overview. Use Refresh data to retry.';
+    status.classList.remove('hidden');
   }
 }
 

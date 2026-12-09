@@ -1,208 +1,135 @@
-import { CashierApi, StaffAuth, StaffRoles } from './api.js';
+﻿import { CashierApi, StaffAuth } from './api.js';
 
-// Auth State Check
-const cashierUser = StaffAuth.getUser();
-if (!cashierUser || (cashierUser.role !== 'CASHIER' && cashierUser.role !== 'ADMIN' && cashierUser.role !== 'STORE_MANAGER')) {
+const user = StaffAuth.getUser();
+if (!user || !['CASHIER', 'ADMIN', 'STORE_MANAGER'].includes(user.role)) {
   window.location.replace('/index.html');
   throw new Error('Staff sign-in required');
 }
 
-const cashierName = document.getElementById('cashier-name');
-if (cashierName && cashierUser) {
-  cashierName.textContent = cashierUser.name || cashierUser.email;
+const byId = id => document.getElementById(id);
+const lookup = byId('search-form');
+const input = byId('search-input');
+const verify = byId('verify');
+const review = byId('review');
+const success = byId('success');
+const dialog = byId('cash-dialog');
+const received = byId('cash-received');
+const otp = byId('cash-otp');
+const confirm = byId('confirm');
+const money = value => 'Rs.' + Number(value).toLocaleString('en-PK', {
+  useGrouping: false, maximumFractionDigits: 2,
+});
+let session;
+let submitting = false;
+
+function resetLookup() {
+  session = null;
+  review.hidden = success.hidden = true;
+  lookup.hidden = false;
+  lookup.reset();
+  verify.disabled = true;
+  byId('lookup-error').textContent = '';
+  input.focus();
 }
 
-const cashierLogoutBtn = document.getElementById('cashier-logout-btn');
-if (cashierLogoutBtn) {
-  cashierLogoutBtn.addEventListener('click', () => {
-    StaffAuth.clearCredentials();
-    window.location.href = '/index.html';
-  });
-}
-
-let currentSession = null;
-let payableTotal = 0;
-
-const searchForm = document.getElementById('search-form');
-const searchInput = document.getElementById('search-input');
-const searchBtn = document.getElementById('search-btn');
-const searchError = document.getElementById('search-error');
-const searchErrorText = document.getElementById('search-error-text');
-
-const settlementCard = document.getElementById('settlement-card');
-const sessionStatusBadge = document.getElementById('session-status-badge');
-const activeSessionPill = document.getElementById('active-session-pill');
-const cashReceivedInput = document.getElementById('cash-received-input');
-const changeDueDisplay = document.getElementById('change-due-display');
-const settleForm = document.getElementById('settle-form');
-const settleBtn = document.getElementById('settle-btn');
-const settleError = document.getElementById('settle-error');
-const settleErrorText = document.getElementById('settle-error-text');
-const settleSuccess = document.getElementById('settle-success');
-const settleSuccessMeta = document.getElementById('settle-success-meta');
-
-const billSessionId = document.getElementById('bill-session-id');
-const cartItemsContainer = document.getElementById('cart-items-container');
-const subtotalVal = document.getElementById('subtotal-val');
-const taxVal = document.getElementById('tax-val');
-const totalVal = document.getElementById('total-val');
-const exactCashBtn = document.getElementById('exact-cash-btn');
-
-// Format PKR Currency
-function formatPkr(val) {
-  return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-// Update Change Display
-function updateChange() {
-  const cash = parseFloat(cashReceivedInput.value) || 0;
-  const change = Math.round((cash - payableTotal) * 100) / 100;
-
-  if (change >= 0) {
-    changeDueDisplay.textContent = formatPkr(change);
-    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-emerald-700';
-  } else {
-    changeDueDisplay.textContent = `Short: ${formatPkr(Math.abs(change))}`;
-    changeDueDisplay.className = 'text-2xl font-extrabold font-mono text-red-600';
-  }
-}
-
-cashReceivedInput.addEventListener('input', updateChange);
-
-// Preset Add Buttons
-document.querySelectorAll('.preset-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const add = parseFloat(btn.dataset.add) || 0;
-    const current = parseFloat(cashReceivedInput.value) || 0;
-    cashReceivedInput.value = (current + add).toFixed(2);
-    updateChange();
-  });
+input.addEventListener('input', () => {
+  verify.disabled = !input.value.trim();
+  byId('lookup-error').textContent = '';
 });
 
-exactCashBtn.addEventListener('click', () => {
-  cashReceivedInput.value = payableTotal.toFixed(2);
-  updateChange();
-});
-
-// Quick Queue Buttons
-document.querySelectorAll('.quick-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    searchInput.value = btn.dataset.id;
-    searchForm.dispatchEvent(new Event('submit'));
-  });
-});
-
-// Search Session Handler
-searchForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const query = searchInput.value.trim();
-  if (!query) return;
-
-  searchError.classList.add('hidden');
-  searchBtn.disabled = true;
-  searchBtn.innerHTML = '<span>Looking up...</span>';
-
+lookup.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (verify.disabled) return;
+  verify.disabled = true;
+  input.readOnly = true;
+  verify.textContent = 'Verifying...';
+  byId('lookup-error').textContent = '';
   try {
-    const res = await CashierApi.lookupSession(query);
-    const session = res.data?.session || res.data;
-    if (!session || !session.session_id) {
-      throw new Error(`No session found matching ID "${query}".`);
+    const res = await CashierApi.lookupSession(input.value.trim());
+    const record = res.data?.session || res.data;
+    if (!record?.session_id) throw new Error('Session not found.');
+    if (record.total_amount == null || !Number.isFinite(Number(record.total_amount))) {
+      throw new Error('This session has no payment amount.');
     }
-    currentSession = session;
-    payableTotal = session.total_amount || 0;
-
-    // Populate Right Column Bill Slip
-    billSessionId.textContent = session.session_id;
-    subtotalVal.textContent = formatPkr(session.subtotal);
-    taxVal.textContent = formatPkr(session.tax_amount);
-    totalVal.textContent = formatPkr(session.total_amount);
-
-    if (session.items && session.items.length > 0) {
-      cartItemsContainer.innerHTML = session.items.map(item => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-          <div>
-            <p class="font-semibold text-slate-900">${item.name}</p>
-            <p class="text-slate-500 font-mono text-[11px]">Barcode: ${item.barcode} &bull; Qty: ${item.quantity}</p>
-          </div>
-          <div class="text-right font-mono">
-            <span class="text-slate-900 font-bold">${formatPkr(item.total_price)}</span>
-            <span class="text-slate-500 block text-[10px]">${formatPkr(item.unit_price)} each</span>
-          </div>
-        </div>
-      `).join('');
-    } else {
-      cartItemsContainer.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs font-medium">No items in cart</div>`;
-    }
-
-    // Enable Settlement Card
-    settlementCard.classList.remove('opacity-60', 'pointer-events-none');
-    sessionStatusBadge.textContent = session.status;
-
-    if (session.status === 'PAID' || session.status === 'EXIT_CLEARED') {
-      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-green';
-      settleBtn.disabled = true;
-      settleBtn.textContent = 'Session Already Settled & Paid';
-    } else {
-      sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-amber';
-      settleBtn.disabled = false;
-      settleBtn.textContent = 'Confirm Payment & Settle';
-    }
-
-    // Pre-fill exact total & display loaded session
-    if (activeSessionPill) activeSessionPill.textContent = session.session_id;
-    cashReceivedInput.value = payableTotal.toFixed(2);
-    updateChange();
-    document.getElementById('cash-otp').value = '';
-    document.getElementById('cash-otp').focus();
-
-  } catch (err) {
-    searchErrorText.textContent = err.message || 'Session lookup failed';
-    searchError.classList.remove('hidden');
-    settlementCard.classList.add('opacity-60', 'pointer-events-none');
-  } finally {
-    searchBtn.disabled = false;
-    searchBtn.innerHTML = '<span>Search</span>';
-  }
-});
-
-// Settlement Submission Handler
-settleForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (!currentSession) return;
-
-  const sessionId = currentSession.session_id;
-  const cash = parseFloat(cashReceivedInput.value) || 0;
-
-  if (cash < payableTotal) {
-    settleErrorText.textContent = `Insufficient cash. Total payable is ${formatPkr(payableTotal)}`;
-    settleError.classList.remove('hidden');
-    return;
-  }
-
-  settleError.classList.add('hidden');
-  settleSuccess.classList.add('hidden');
-  settleBtn.disabled = true;
-  settleBtn.innerHTML = '<span>Verifying & Settling...</span>';
-
-  try {
-    const res = await CashierApi.verifyPayment({
-      sessionId: currentSession.session_id,
-      cashReceived: cash,
-      cashOtp: document.getElementById('cash-otp').value.trim(),
-      cashierUid: StaffAuth.currentUid,
-      counterId: 'Counter #01'
+    session = record;
+    byId('session-id').value = record.session_id;
+    byId('amount').value = money(record.total_amount);
+    const end = record.end_time && new Date(record.end_time);
+    byId('end-time').value = end && Number.isFinite(end.getTime())
+      ? end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      : 'Not recorded';
+    const lines = (record.items || []).map(item => {
+      const line = document.createElement('li');
+      line.textContent = item.quantity + ' x ' + item.name + ' - ' + money(item.total_price);
+      return line;
     });
-
-    settleSuccess.classList.remove('hidden');
-    settleSuccessMeta.textContent = `Settled at Counter #01. Change returned: ${formatPkr(res.data?.change_returned || 0)}. Receipt #${res.data?.receipt_no || 'ISSUED'}`;
-    sessionStatusBadge.textContent = 'PAID';
-    sessionStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold badge-soft-green';
-    settleBtn.textContent = 'Payment Completed';
-
-  } catch (err) {
-    settleErrorText.textContent = err.message || 'Settlement Failed';
-    settleError.classList.remove('hidden');
-    settleBtn.disabled = false;
-    settleBtn.innerHTML = '<span>Confirm Payment & Settle</span>';
+    byId('items').replaceChildren(...lines);
+    byId('totals').textContent = 'Subtotal ' + money(record.subtotal ?? 0) + ' / Tax ' + money(record.tax_amount ?? 0);
+    review.querySelector('details').open = false;
+    const settled = ['PAID', 'EXIT_CLEARED'].includes(record.status) || record.payment_status === 'PAID';
+    byId('paid').disabled = settled;
+    byId('paid').textContent = settled ? 'Already paid' : 'Paid';
+    lookup.hidden = true;
+    review.hidden = false;
+    byId('session-id').focus();
+  } catch (error) {
+    byId('lookup-error').textContent = error.message || 'Session lookup failed.';
+  } finally {
+    input.readOnly = false;
+    verify.disabled = !input.value.trim();
+    verify.textContent = 'Verify';
   }
+});
+
+function updateChange() {
+  const delta = received.valueAsNumber - Number(session.total_amount);
+  byId('change').textContent = Number.isFinite(delta)
+    ? (delta < 0 ? 'Short by ' : 'Change due ') + money(Math.abs(delta)) : '';
+}
+
+byId('paid').addEventListener('click', () => {
+  byId('settlement').reset();
+  byId('due').textContent = 'Amount due ' + money(session.total_amount);
+  received.min = session.total_amount;
+  received.value = Number(session.total_amount).toFixed(2);
+  byId('payment-error').textContent = '';
+  updateChange();
+  dialog.showModal();
+  otp.focus();
+});
+
+received.addEventListener('input', updateChange);
+byId('cancel').addEventListener('click', () => dialog.close());
+dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
+
+byId('settlement').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submitting || !session) return;
+  submitting = true;
+  confirm.disabled = byId('cancel').disabled = true;
+  confirm.textContent = 'Confirming...';
+  byId('payment-error').textContent = '';
+  try {
+    await CashierApi.verifyPayment({
+      sessionId: session.session_id, cashReceived: received.valueAsNumber,
+      cashOtp: otp.value.trim(), cashierUid: user.uid, counterId: 'Counter #01',
+    });
+    dialog.close();
+    review.hidden = true;
+    success.hidden = false;
+    byId('success-title').focus();
+  } catch (error) {
+    byId('payment-error').textContent = error.message || 'Could not confirm payment.';
+  } finally {
+    submitting = false;
+    confirm.disabled = byId('cancel').disabled = false;
+    confirm.textContent = 'Confirm payment';
+  }
+});
+
+byId('another').addEventListener('click', resetLookup);
+byId('next').addEventListener('click', resetLookup);
+byId('logout').addEventListener('click', () => {
+  StaffAuth.clearCredentials();
+  window.location.assign('/index.html');
 });

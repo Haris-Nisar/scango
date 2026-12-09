@@ -1,3 +1,4 @@
+import { Html5Qrcode } from 'html5-qrcode';
 import { GuardApi, CashierApi, StaffAuth, StaffRoles } from './api.js';
 
 // Auth State Check
@@ -23,9 +24,6 @@ if (guardLogoutBtn) {
 let activeSession = null;
 let html5QrCode = null;
 
-const kpiActive = document.getElementById('kpi-active');
-const kpiCompleted = document.getElementById('kpi-completed');
-const kpiAlerts = document.getElementById('kpi-alerts');
 
 const startCameraBtn = document.getElementById('start-camera-btn');
 const scannerPlaceholder = document.getElementById('scanner-placeholder');
@@ -52,30 +50,8 @@ function formatPkr(val) {
   return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// Fetch Live KPIs
-async function refreshKpis() {
-  try {
-    const res = await GuardApi.getMetrics();
-    const data = res.data?.summary || {};
-    kpiActive.textContent = data.active_shoppers ?? 14;
-    kpiCompleted.textContent = data.completed_sessions ?? 48;
-    kpiAlerts.textContent = data.security_incidents ?? 0;
-  } catch (_) {
-    kpiActive.textContent = '14';
-    kpiCompleted.textContent = '48';
-    kpiAlerts.textContent = '0';
-  }
-}
-
-refreshKpis();
-setInterval(refreshKpis, 10000);
-
 // Camera QR Scanner Activation
 startCameraBtn.addEventListener('click', async () => {
-  if (typeof Html5Qrcode === 'undefined') {
-    alert('QR scanner library loading. Please try again or use manual QR input.');
-    return;
-  }
 
   try {
     if (html5QrCode) {
@@ -129,12 +105,6 @@ startCameraBtn.addEventListener('click', async () => {
 });
 
 // Quick Sample Buttons
-document.querySelectorAll('.quick-qr-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    manualQrInput.value = btn.dataset.session;
-    verifyQrBtn.click();
-  });
-});
 
 // Manual Input / Barcode Scanner Gun Submission
 verifyQrBtn.addEventListener('click', () => {
@@ -203,7 +173,7 @@ async function handleQrPayload(payload) {
     turnstileStatusBadge.textContent = 'VERIFIED PAID';
     turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-green';
 
-    paidCustomerMeta.textContent = `Customer UID: ${session.customer_uid} &bull; Paid via ${session.payment_method || 'Online Wallet'}`;
+    paidCustomerMeta.textContent = `Customer ${session.customer_name || session.customer_uid} | ${session.payment_method || 'Payment verified'}`;
     paidAmountMeta.textContent = formatPkr(session.total_amount);
     slipSessionId.textContent = session.session_id;
     slipReceiptNo.textContent = session.receipt?.receipt_no || `${session.session_id.replace('SE-', '')}-SE`;
@@ -249,7 +219,7 @@ approveExitBtn.addEventListener('click', async () => {
     clearedMeta.textContent = `Session [${activeSession.session_id}] &bull; Cleared at Exit Gate #01 &bull; Officer ${StaffAuth.currentUid}`;
 
     // Refresh KPI counts
-    refreshKpis();
+
 
   } catch (err) {
     alert(`Failed to clear exit: ${err.message}`);

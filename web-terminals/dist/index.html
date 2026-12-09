@@ -1,276 +1,50 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Happy Mart Staff & Admin Portal</title>
-  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script type="module" crossorigin src="/assets/main-2CDCqSyv.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-juK3bUbN.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-CZ36Bezo.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff sign-in | Happy Mart</title>
+  <link rel="icon" href="/app-icon.png">
+  <script type="module" crossorigin src="/assets/main-B7QBzqyv.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-ADqCwPFa.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-BtUDoQty.css">
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
-  <!-- Top Luxury Header -->
-  <header class="border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-6 sm:px-8 py-4 shadow-xs">
-    <div class="max-w-7xl mx-auto flex items-center justify-between">
-      <div class="flex items-center space-x-3.5">
-        <img src="/app-icon-dark.jpeg" alt="Happy Mart Logo" class="w-11 h-11 rounded-xl object-cover shadow-sm border border-slate-200">
-        <div>
-          <h1 class="text-lg font-extrabold tracking-tight brand-navy-text">HAPPY MART</h1>
-          <p class="text-xs text-slate-500 font-medium">Mian Channu, Pakistan &bull; Retail Operations & Terminals</p>
-        </div>
-      </div>
-
-      <div class="flex items-center space-x-3">
-        <!-- Live Gateway Status -->
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-          Gateway Online (Port 5000)
-        </span>
-
-        <!-- User Profile Chip if logged in -->
-        <div id="header-user-chip" class="hidden items-center space-x-3 pl-3 border-l border-slate-200">
-          <div class="text-right hidden sm:block">
-            <p id="header-user-name" class="text-xs font-bold text-slate-900 leading-tight">Staff Member</p>
-            <span id="header-user-role" class="text-[10px] font-mono text-slate-500 uppercase font-semibold">CASHIER</span>
-          </div>
-          <button id="header-logout-btn" class="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200 transition">
-            Sign Out
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Hero & Login Section -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full flex-1 flex flex-col justify-center">
-    
-    <!-- Hero Header -->
-    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-      <span class="px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 text-blue-800 border border-blue-200 inline-block mb-3">
-        Authorized Retail Personnel Only
-      </span>
-      <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-        Store Operations & Staff Terminal Login
-      </h2>
-      <p class="text-slate-600 mt-2.5 text-sm sm:text-base leading-relaxed">
-        Sign in with your authorized credentials to access your assigned POS counter, turnstile security station, or admin command center.
-      </p>
-    </div>
-
-    <!-- Auth State Container -->
-    <div id="auth-state-container" class="max-w-xl mx-auto w-full mb-12">
-      
-      <!-- 1. Active Logged In Card -->
-      <div id="logged-in-card" class="hidden premium-card-elevated p-6 sm:p-8 bg-white border border-slate-200 text-center shadow-lg">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 flex items-center justify-center mb-4">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-        </div>
-        <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Signed In As</span>
-        <h3 id="user-display-name" class="text-xl font-bold text-slate-900 mt-1">Staff Member</h3>
-        <p id="user-display-email" class="text-xs text-slate-500 font-mono mt-0.5">staff@happymart.pk</p>
-        
-        <div class="my-4">
-          <span id="user-role-badge" class="px-3.5 py-1 rounded-full text-xs font-bold uppercase bg-blue-100 text-blue-800 border border-blue-200">
-            STAFF ROLE
-          </span>
-        </div>
-
-        <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-          <a id="launch-station-btn" href="/cashier.html" class="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center">
-            Launch Assigned Station &rarr;
-          </a>
-          <button id="switch-account-btn" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition">
-            Switch Station / Account
-          </button>
-          <button id="logout-btn" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-semibold border border-red-200 transition">
-            Sign Out
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. Login Form Card -->
-      <div id="login-card" class="premium-card-elevated p-6 sm:p-8 bg-white border border-slate-200 shadow-xl rounded-2xl">
-        <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
-          <div>
-            <h3 class="text-lg font-bold text-slate-900">Terminal Authentication</h3>
-            <p class="text-xs text-slate-500">Enter your assigned Happy Mart staff credentials</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-            RBAC 2.0
-          </span>
-        </div>
-
-        <!-- Error Alert -->
-        <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center space-x-2">
-          <svg class="w-4 h-4 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          <span id="login-error-text">Authentication failed.</span>
-        </div>
-
-        <!-- Form -->
-        <form id="login-form" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Staff Email Address</label>
-            <div class="relative">
-              <input 
-                type="email" 
-                id="login-email" 
-                required 
-                placeholder="e.g. cashier@happymart.pk or admin@happymart.pk"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium transition"
-              >
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
-            <div class="relative">
-              <input 
-                type="password" 
-                id="login-password" 
-                required 
-                placeholder="Enter your security password"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium transition"
-              >
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Assigned Station / Role</label>
-            <select 
-              id="login-role"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-semibold bg-white transition"
-            >
-              <option value="ADMIN">Store Administrator (Full Control, Staff & Products)</option>
-              <option value="CASHIER">Counter Cashier (POS & Cash Settlements)</option>
-              <option value="GATE_GUARD">Gate Security Officer (Exit Turnstile & Scanner)</option>
-              <option value="STORE_MANAGER">Operations Manager</option>
-            </select>
-          </div>
-
-          <button 
-            type="submit" 
-            id="login-submit-btn"
-            class="w-full py-3 px-4 rounded-xl brand-navy-bg text-white font-bold text-sm hover:opacity-95 shadow-md hover:shadow-lg transition flex items-center justify-center mt-2"
-          >
-            Sign In & Launch Station &rarr;
-          </button>
+<body class="portal">
+  <a class="skip-link" href="#main">Skip to sign in</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/" class="wordmark"><img src="/app-icon-dark.jpeg" alt="">Happy Mart</a>
+    <span class="masthead-location">Mian Channu</span>
+  </div></header>
+  <main id="main" class="portal-layout">
+    <section class="directory" aria-labelledby="directory-title">
+      <h1 id="directory-title">Staff terminals</h1>
+      <p class="directory-intro">Sign in to open your assigned terminal.</p>
+      <ul class="station-list">
+        <li><strong>Cashier</strong><span>Find a session and collect cash.</span></li>
+        <li><strong>Gate guard</strong><span>Scan a receipt and verify an exit.</span></li>
+        <li><strong>Store manager</strong><span>Review sales and manage staff access.</span></li>
+        <li><strong>Product catalog</strong><span>Manage stock, prices and barcode labels.</span></li>
+      </ul>
+    </section>
+    <section class="account-panel" aria-label="Staff account">
+      <div id="login-card">
+        <h2>Staff sign-in</h2>
+        <form id="login-form">
+          <label for="login-email">Work email</label>
+          <input id="login-email" type="email" autocomplete="username" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+          <p id="login-error" class="form-error hidden" role="alert"></p>
+          <button id="login-submit-btn" class="primary-action" type="submit">Sign in</button>
         </form>
       </div>
-    </div>
-
-    <!-- Station Selection Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      
-      <!-- 1. Cashier Card -->
-      <a href="/cashier.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-blue-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
-        <div>
-          <div class="flex items-center justify-between mb-5">
-            <span class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-100 group-hover:bg-blue-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-              </svg>
-            </span>
-            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-800 bg-blue-50 rounded-full border border-blue-200">
-              COUNTER POS
-            </span>
-          </div>
-          <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Cashier Counter</h3>
-          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
-            Verify customer 6-letter Session IDs, collect physical cash tender, calculate exact change, and issue digital receipts.
-          </p>
-        </div>
-        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-blue-700 group-hover:translate-x-1 transition">
-          Launch POS Terminal &rarr;
-        </div>
-      </a>
-
-      <!-- 2. Gate Guard Card -->
-      <a href="/guard.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-emerald-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
-        <div>
-          <div class="flex items-center justify-between mb-5">
-            <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100 group-hover:bg-emerald-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-              </svg>
-            </span>
-            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200">
-              EXIT SECURITY
-            </span>
-          </div>
-          <h3 class="text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition">Gate Guard Station</h3>
-          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
-            Scan JWS cryptographic QR receipts, inspect verified PAID slips, detect screenshot replay attacks, and unlock turnstiles.
-          </p>
-        </div>
-        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-emerald-700 group-hover:translate-x-1 transition">
-          Launch Security Gate &rarr;
-        </div>
-      </a>
-
-      <!-- 3. Store Admin & Manager Card -->
-      <a href="/manager.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-purple-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
-        <div>
-          <div class="flex items-center justify-between mb-5">
-            <span class="w-11 h-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center border border-purple-100 group-hover:bg-purple-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
-              </svg>
-            </span>
-            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-purple-800 bg-purple-50 rounded-full border border-purple-200">
-              ADMIN CONTROL
-            </span>
-          </div>
-          <h3 class="text-lg font-bold text-slate-900 group-hover:text-purple-700 transition">Admin Command Center</h3>
-          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
-            Full admin access: Create and grant email/password access to cashiers, control gate screens, and inspect live floor analytics.
-          </p>
-        </div>
-        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-purple-700 group-hover:translate-x-1 transition">
-          Launch Admin Dashboard &rarr;
-        </div>
-      </a>
-
-      <!-- 4. Product Catalog & Inventory Management Card -->
-      <a href="/products.html" class="group relative rounded-2xl bg-white border border-slate-200/90 p-6 hover:border-amber-500/60 hover:shadow-xl transition-all duration-300 flex flex-col justify-between hover:-translate-y-1">
-        <div>
-          <div class="flex items-center justify-between mb-5">
-            <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100 group-hover:bg-amber-600 group-hover:text-white transition duration-300 shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-              </svg>
-            </span>
-            <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 rounded-full border border-amber-200">
-              PRODUCTS & STOCK
-            </span>
-          </div>
-          <h3 class="text-lg font-bold text-slate-900 group-hover:text-amber-700 transition">Catalog & Products</h3>
-          <p class="text-slate-500 text-xs mt-2.5 leading-relaxed">
-            Admin tool: Add new products, assign retail barcodes, upload images, update prices & stock, and sync with mobile app.
-          </p>
-        </div>
-        <div class="mt-6 pt-3 border-t border-slate-100 flex items-center text-xs font-semibold text-amber-700 group-hover:translate-x-1 transition">
-          Launch Catalog Manager &rarr;
-        </div>
-      </a>
-
-    </div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 bg-white">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <p>&copy; 2026 Happy Mart Retail Automation &bull; Air University Islamabad FYP</p>
-      <p class="font-mono text-slate-400">Environment: <span class="text-emerald-700 font-semibold">Production Ready</span> &bull; Port 5000</p>
-    </div>
-  </footer>
-
-  <!-- Script Module -->
+      <div id="logged-in-card" class="hidden">
+        <h2>Your terminals</h2>
+        <p class="account-identity" id="user-display-name"></p>
+        <nav id="station-links" aria-label="Available terminals"></nav>
+        <button id="logout-btn" class="quiet-action" type="button">Sign out</button>
+      </div>
+    </section>
+  </main>
 </body>
 </html>

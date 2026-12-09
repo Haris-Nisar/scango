@@ -1,8 +1,6 @@
-/* ==============================================================================
-   Scan&Go Premium Enterprise Design System (Light Theme)
-   Air University Islamabad CS FYP 2026
-   Brand Colors: Primary Navy (#1B365D), Royal Accent (#2A5298), Slate (#0F172A)
-   ============================================================================== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 * {
   box-sizing: border-box;
@@ -87,4 +85,67 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
+}
+
+:root {
+  --ink: #102f3a;
+  --teal: #0a685a;
+  --muted: #4e656c;
+  --line: #d9e2df;
+  --paper: #f5f7f4;
+}
+body { background: var(--paper); color: var(--ink); }
+:focus-visible { outline: 3px solid #168d80; outline-offset: 3px; }
+.skip-link { position: absolute; top: -5rem; left: 1rem; z-index: 100; background: white; padding: .75rem; }
+.skip-link:focus { top: .5rem; }
+.masthead { background: var(--ink); color: white; }
+.masthead-inner, .workspace-heading { width: min(100%,80rem); margin: auto; padding-inline: clamp(1rem,3vw,2rem); }
+.masthead-inner { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.wordmark { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.12rem; font-weight: 750; white-space: nowrap; }
+.wordmark img { width: 2.4rem; height: 2.4rem; border-radius: .5rem; object-fit: cover; }
+.masthead-location, .account-tools { color: #d9e9e6; font-size: .88rem; }
+.account-tools { display: flex; align-items: center; gap: 1rem; }
+.account-tools span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-tools button { border: 1px solid #66818a; padding: .45rem .8rem; border-radius: .45rem; color: white; }
+.account-tools a:hover, .quiet-action:hover { text-decoration: underline; }
+.workspace-heading { padding-block: 2rem 1.6rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.workspace-heading h1, .directory h1, .account-panel h2 { color: var(--ink); font-weight: 720; letter-spacing: -.045em; line-height: 1.12; }
+.workspace-heading h1 { font-size: clamp(1.85rem,3.4vw,2.65rem); }
+.workspace-heading p, .directory-intro, .account-identity { color: var(--muted); margin-top: .5rem; line-height: 1.55; }
+.premium-card, .premium-card-elevated { border-radius: .85rem; border: 1px solid var(--line); box-shadow: 0 2px 5px #19382c08; }
+.brand-navy-bg, .brand-navy-gradient, .primary-action { background: var(--teal); }
+.primary-action, .secondary-action { display: inline-flex; justify-content: center; align-items: center; border-radius: .55rem; padding: .7rem 1.1rem; font-size: .92rem; font-weight: 650; white-space: nowrap; }
+.primary-action { color: white; }
+.primary-action:hover { background: #075349; }
+.primary-action:disabled { opacity: .65; cursor: wait; }
+.secondary-action { border: 1px solid #adbfbb; background: white; color: var(--ink); }
+.portal { min-height: 100vh; }
+.portal-layout { width: min(100%,68rem); margin: auto; display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(2rem,8vw,7rem); align-items: start; padding: clamp(3rem,9vh,7rem) 2rem; }
+.directory h1 { font-size: clamp(2.6rem,5.5vw,4.25rem); }
+.station-list { margin: 2rem 0 0; border-top: 1px solid var(--line); }
+.station-list li { padding: .85rem 0; display: grid; grid-template-columns: 8rem 1fr; align-items: baseline; gap: .75rem; border-bottom: 1px solid var(--line); }
+.station-list strong { font-size: .94rem; }
+.station-list li span { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.account-panel { border: 1px solid var(--line); border-top: 4px solid var(--teal); border-radius: .9rem; padding: clamp(1.5rem,4vw,2.6rem); background: white; box-shadow: 0 8px 30px #213f3309; }
+.account-panel h2 { font-size: 1.9rem; }
+.account-panel form { display: grid; margin-top: 1.5rem; gap: .5rem; }
+.account-panel label { font-size: .92rem; font-weight: 650; }
+.account-panel input { width: 100%; border: 1px solid #a4b6b3; border-radius: .5rem; padding: .68rem .8rem; margin-bottom: .5rem; }
+.account-panel .primary-action { margin-top: .5rem; }
+.account-panel nav { display: grid; gap: .5rem; margin: 1.25rem 0; }
+.account-panel nav a { display: flex; align-items: center; justify-content: space-between; background: #eef5f1; border-radius: .45rem; color: var(--teal); font-weight: 650; padding: .75rem 1rem; }
+.account-panel nav a::after { content: '\2192'; }
+.account-panel nav a:hover { background: #deede5; }
+.form-error { padding: .65rem .8rem; background: #fff1ee; color: #923623; border-radius: .45rem; font-size: .9rem; }
+.quiet-action { font-size: .9rem; color: var(--muted); }
+main input, main select { min-width: 0; }
+@media (max-width: 700px) {
+  .portal-layout { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.75rem 1rem; }
+  .station-list { display: none; }
+  .workspace-heading { align-items: flex-start; flex-wrap: wrap; padding-block: 1.25rem .8rem; }
+  .workspace-heading p { font-size: .9rem; }
+  .account-tools { gap: .65rem; }
+  .account-tools span { display: none; }
+  main > div, .premium-card { min-width: 0; }
+  #workspace { padding-inline: 1rem; }
 }

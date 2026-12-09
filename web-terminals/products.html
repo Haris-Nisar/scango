@@ -5,58 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product Catalog & Inventory Management | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Navigation Header -->
-  <header class="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-6 py-4 flex items-center justify-between shadow-sm">
-    <div class="flex items-center space-x-4">
-      <a href="/" class="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-900 transition" title="Back to Station Menu">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-      </a>
-      <div class="flex items-center space-x-3">
-        <img src="/app-icon-dark.jpeg" alt="Happy Mart Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200">
-        <div>
-          <h1 class="text-lg font-bold text-slate-900 tracking-tight">PRODUCT CATALOG & INVENTORY PORTAL</h1>
-          <p class="text-xs text-slate-500">Live Cloud Firestore Catalog &bull; Mobile Barcode Scanner Sync (STORE-MC-01)</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Active Admin Profile & Quick Actions -->
-    <div class="flex items-center space-x-4">
-      <button 
-        type="button" 
-        id="open-upload-modal-btn"
-        class="px-4 py-2 brand-navy-bg hover:opacity-95 text-xs font-bold text-white rounded-xl flex items-center space-x-2 transition shadow-md shadow-blue-900/10 active:scale-95"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-        <span>Upload New Product</span>
-      </button>
-      <div class="h-6 w-px bg-slate-200"></div>
-      <div class="flex items-center space-x-3">
-        <div class="text-right">
-          <p class="text-xs font-semibold text-slate-900" id="products-admin-name">Store Admin</p>
-          <span class="text-[10px] font-mono uppercase bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-bold">ADMIN / CATALOG</span>
-        </div>
-        <div class="w-8 h-8 rounded-full brand-navy-bg text-white flex items-center justify-center font-bold text-xs shadow-sm">
-          AD
-        </div>
-        <button id="products-logout-btn" class="px-2.5 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg border border-red-200 font-semibold transition ml-2">
-          Logout
-        </button>
-      </div>
-    </div>
-  </header>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/" class="wordmark" aria-label="Happy Mart staff terminals"><img src="/app-icon-dark.jpeg" alt="">Happy Mart</a>
+    <div class="account-tools"><a href="/">Terminals</a><span id="products-admin-name"></span><button id="products-logout-btn">Sign out</button></div>
+  </div></header>
+  <div class="workspace-heading"><div><h1>Product catalog</h1><p>Find products, update stock and print barcode labels.</p></div><button class="primary-action" id="open-upload-modal-btn">Add product</button></div>
 
   <!-- Main Management Body -->
-  <main class="max-w-7xl mx-auto p-6 w-full flex-1 space-y-6">
+  <main id="workspace" class="max-w-7xl mx-auto p-6 w-full flex-1 space-y-6">
     <!-- Top Metrics Overview -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
       <div class="premium-card p-5 shadow-sm">
         <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Total Catalog Items</span>
         <span class="text-3xl font-extrabold font-mono text-slate-900 mt-2 block" id="stat-total-products">--</span>
@@ -72,11 +35,7 @@
         <span class="text-3xl font-extrabold font-mono text-purple-700 mt-2 block" id="stat-total-categories">--</span>
         <span class="text-xs text-slate-500 mt-1">Grocery departments</span>
       </div>
-      <div class="premium-card p-5 shadow-sm">
-        <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">App Scanner Status</span>
-        <span class="text-2xl font-extrabold font-mono text-emerald-700 mt-2 block">REAL-TIME</span>
-        <span class="text-[11px] text-emerald-700 font-semibold mt-1">&check; Instant barcode resolve</span>
-      </div>
+
     </div>
 
     <!-- Inventory Filter & Action Bar -->
@@ -86,7 +45,7 @@
         <div class="relative flex-1 max-w-md">
           <input 
             type="text" 
-            id="search-input" 
+            aria-label="Search products" id="search-input" 
             placeholder="Search by product name, barcode, or category..."
             class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition font-medium"
           />
@@ -95,7 +54,7 @@
 
         <!-- Category Dropdown -->
         <select 
-          id="category-filter"
+          aria-label="Filter by category" id="category-filter"
           class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
         >
           <option value="All">All Categories</option>
@@ -144,7 +103,7 @@
     <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
       <div class="p-6 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900" id="modal-title">Upload New Product to Happy Mart</h3>
+          <h3 class="text-base font-extrabold text-slate-900" id="modal-title">Add product</h3>
           <p class="text-xs text-slate-500 mt-0.5">Saves to Cloud Firestore and syncs instantly with mobile barcode scanners.</p>
         </div>
         <button type="button" id="close-modal-btn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
@@ -181,7 +140,7 @@
         <!-- Name & Category -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Product Name *</label>
+            <label for="form-name" class="block text-xs font-bold text-slate-700 mb-1">Product Name *</label>
             <input 
               type="text" 
               id="form-name" 
@@ -192,7 +151,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+            <label for="form-category" class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
             <input 
               type="text" 
               id="form-category" 
@@ -218,7 +177,7 @@
         <!-- Pricing & Stock -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Unit Price (PKR) *</label>
+            <label for="form-price" class="block text-xs font-bold text-slate-700 mb-1">Unit Price (PKR) *</label>
             <input 
               type="number" 
               id="form-price" 
@@ -230,7 +189,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Initial Stock Units</label>
+            <label for="form-stock" class="block text-xs font-bold text-slate-700 mb-1">Initial Stock Units</label>
             <input 
               type="number" 
               id="form-stock" 
@@ -241,7 +200,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Packaging Unit</label>
+            <label for="form-unit" class="block text-xs font-bold text-slate-700 mb-1">Packaging Unit</label>
             <select 
               id="form-unit"
               class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
@@ -320,7 +279,7 @@
 
         <!-- Description -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Product Description</label>
+          <label for="form-description" class="block text-xs font-bold text-slate-700 mb-1">Product Description</label>
           <textarea 
             id="form-description" 
             rows="2" 
@@ -347,7 +306,7 @@
             id="save-product-btn"
             class="px-6 py-2.5 brand-navy-bg hover:opacity-95 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center space-x-2"
           >
-            <span id="save-btn-text">Save Product to Cloud</span>
+            <span id="save-btn-text">Save product</span>
           </button>
         </div>
       </form>
@@ -371,7 +330,7 @@
 
       <h3 id="qr-product-name" class="font-bold text-slate-900 text-base leading-snug">Product Name</h3>
       <p id="qr-product-category" class="text-xs text-slate-400 mt-0.5">Category</p>
-      
+
       <div class="my-5 p-4 bg-slate-50 rounded-2xl border border-slate-200 inline-block shadow-inner">
         <canvas id="qr-canvas" class="mx-auto rounded-lg"></canvas>
       </div>
@@ -408,12 +367,7 @@
     <span id="toast-message">Message</span>
   </div>
 
-  <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500 bg-white">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <p>&copy; 2026 Happy Mart Retail Automation &bull; Air University Islamabad FYP</p>
-      <p class="font-mono text-slate-400">Station Role: <span class="text-blue-900 font-bold">STORE_MANAGER / ADMIN</span> &bull; Cloud Firestore Live</p>
-    </div>
-  </footer>
+
 
   <script type="module" src="/src/products.js"></script>
 </body>
