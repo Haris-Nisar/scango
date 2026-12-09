@@ -14,16 +14,26 @@ function initializeFirebase() {
 
   try {
     const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
-    const projectId = process.env.FIREBASE_PROJECT_ID || 'scango-fyp-prod';
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'scango-9cee5';
     const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
     const privateKey = process.env.FIREBASE_PRIVATE_KEY
       ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
       : undefined;
 
     // Option 1: Dedicated Service Account JSON file path
-    if (serviceAccountPath && fs.existsSync(path.resolve(serviceAccountPath))) {
+    if (process.env.USE_MOCK_DB === 'true' && process.env.NODE_ENV === 'test') {
+      admin.initializeApp({ projectId });
+      initialized = true;
+      isMockMode = true;
+    } else if (serviceAccountPath) {
+      if (!fs.existsSync(path.resolve(serviceAccountPath))) {
+        throw new Error('Configured Firebase service account file is missing for ' + projectId);
+      }
       logger.info(`Initializing Firebase Admin via Service Account file: ${serviceAccountPath}`);
       const serviceAccount = require(path.resolve(serviceAccountPath));
+      if (process.env.FIREBASE_PROJECT_ID && serviceAccount.project_id !== projectId) {
+        throw new Error('Configured Firebase service account belongs to a different project');
+      }
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
         projectId: serviceAccount.project_id || projectId,

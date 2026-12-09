@@ -84,5 +84,5 @@ jobs:
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_SCANGO }}'
-          projectId: scango-fyp-prod
+          projectId: scango-9cee5
           channelId: live

@@ -1,34 +1,41 @@
 {
   "project_info": {
-    "project_number": "738836861061",
-    "firebase_url": "https://scango-15d13-default-rtdb.firebaseio.com",
-    "project_id": "scango-15d13",
-    "storage_bucket": "scango-15d13.firebasestorage.app"
+    "project_number": "492575270593",
+    "project_id": "scango-9cee5",
+    "storage_bucket": "scango-9cee5.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:738836861061:android:4b5fb4ec9185de466519ec",
+        "mobilesdk_app_id": "1:492575270593:android:e4e881a1b471c5daad5640",
         "android_client_info": {
           "package_name": "com.example.scango"
         }
       },
       "oauth_client": [
         {
-          "client_id": "738836861061-f6ub2rervckdua4cn1n1cetkmidkv91l.apps.googleusercontent.com",
+          "client_id": "492575270593-k3uugm82hbmh95kiuqpptokn4hr26m4q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.scango",
+            "certificate_hash": "3a04f5461b1b4c5ccbd52d802b3956ea98de8973"
+          }
+        },
+        {
+          "client_id": "492575270593-v15essn7884var10bprl99pflk2ltchr.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAiDsdUHc7XHXLb_NwxihCiR5mXUIwSAdI"
+          "current_key": "AIzaSyClgYPh7sP2BYYP6IC_nBXLhwpiU-oRK48"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "738836861061-f6ub2rervckdua4cn1n1cetkmidkv91l.apps.googleusercontent.com",
+              "client_id": "492575270593-v15essn7884var10bprl99pflk2ltchr.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
