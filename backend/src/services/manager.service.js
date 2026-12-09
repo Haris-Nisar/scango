@@ -297,6 +297,17 @@ class ManagerService {
   /**
    * Gate & Station management
    */
+  async createStation({ name, type, location }) {
+    if (![name, location].every(value => typeof value === 'string' && value.trim() && value.trim().length <= 100)
+        || !['GATE', 'POS'].includes(type)) {
+      throw Object.assign(new Error('Enter a station name and location (up to 100 characters each) and choose a station type.'), { statusCode: 400 });
+    }
+    const id = type.toLowerCase() + '_' + require('crypto').randomUUID();
+    const station = { id, name: name.trim(), type, location: location.trim(), enabled: true, is_locked: false, status: 'REGISTERED' };
+    await db.collection('hardware_stations').doc(id).set(station);
+    return station;
+  }
+
   async getStations() {
     const DEFAULT_STATIONS = [
       {
@@ -341,19 +352,10 @@ class ManagerService {
       },
     ];
 
-    let stations = [];
-    try {
-      const snap = await db.collection('hardware_stations').get();
-      if (!snap.empty) {
-        snap.forEach((doc) => stations.push({ id: doc.id, ...doc.data() }));
-      }
-    } catch (_) {}
-
-    if (stations.length === 0) {
-      stations = DEFAULT_STATIONS;
-    }
-
-    return stations;
+    const stations = new Map(DEFAULT_STATIONS.map(station => [station.id, station]));
+    const snap = await db.collection('hardware_stations').get();
+    snap.forEach(doc => stations.set(doc.id, { ...doc.data(), id: doc.id }));
+    return Array.from(stations.values());
   }
 
   /**

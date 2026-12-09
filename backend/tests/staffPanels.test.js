@@ -28,6 +28,20 @@ async function run() {
     assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{role:'ADMIN'})).status,400);
     assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{password:'replacement-password'})).status,200);
 
+    await auth.setCustomUserClaims('manager', { role: 'STORE_MANAGER' });
+    const station = { name: 'West counter', location: 'West aisle', type: 'POS' };
+    const path = '/manager/stations';
+    for (const role of ['admin', 'manager']) {
+      const response = await request(path, role, 'POST', { ...station, name: role + ' counter' });
+      assert.equal(response.status, 201);
+      const { data } = await response.json();
+      const listing = await (await request(path, role)).json();
+      assert.ok(listing.data.some(row => row.id === data.id && row.name === data.name));
+      assert.ok(listing.data.some(row => row.id === 'gate_01'));
+    }
+    assert.equal((await request(path, 'guard', 'POST', station)).status, 403);
+    assert.equal((await request(path, 'manager', 'POST', { ...station, location: ' ' })).status, 400);
+
     const sessions = db.collection('shopping_sessions');
     await sessions.doc('s1').set({session_id:'s1',status:'PENDING_PAYMENT',start_time:'2026-01-01',cash_otp:'private',items:[]});
     await sessions.doc('s2').set({session_id:'s2',status:'PAID',start_time:'2026-01-02',receipt:{raw_qr_payload:'private'},items:[]});

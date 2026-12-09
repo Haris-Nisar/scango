@@ -204,6 +204,15 @@ class ManagerController {
   /**
    * GET /api/v1/manager/stations
    */
+  async createStation(req, res, next) {
+    try {
+      const station = await managerService.createStation(req.body || {});
+      return successResponse(res, station, 201);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getStations(req, res, next) {
     try {
       const stations = await managerService.getStations();

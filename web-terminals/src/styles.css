@@ -155,3 +155,14 @@ main input, main select { min-width: 0; }
   main > div, .premium-card { min-width: 0; }
   #workspace { padding-inline: 1rem; }
 }
+
+.management-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem; }
+.management-header h2 { font-size: 1.25rem; font-weight: 750; }
+.management-header p { margin-top: .25rem; color: #475569; font-size: .875rem; }
+.management-header button { gap: .5rem; }
+.station-dialog { margin: auto; width: min(28rem, calc(100% - 2rem)); max-height: 90vh; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 20px 50px #0f172a30; }
+.station-dialog::backdrop { background: #0f172a80; backdrop-filter: blur(3px); }
+.station-dialog label { display: grid; gap: .35rem; font-weight: 600; font-size: .875rem; }
+.station-dialog input, .station-dialog select { padding: .65rem; border: 1px solid #cbd5e1; border-radius: .65rem; }
+#station-form-status:empty, #station-feedback:empty { display: none; }
+@media (max-width: 36rem) { .management-header { align-items: stretch; flex-direction: column; } }

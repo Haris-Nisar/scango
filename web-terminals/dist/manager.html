@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Command Center | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/manager-CGYwwSro.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-BQItTzId.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-gFmZsZ4R.css">
+  <script type="module" crossorigin src="/assets/manager-Yfvmb9qJ.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-ZQazIq-p.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-Bqq_rbZZ.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Luxury Header -->
@@ -136,26 +136,10 @@
     <div id="view-staff" class="hidden space-y-6">
 
       <!-- Top Action Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <div>
-          <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-800 bg-blue-50 rounded-full border border-blue-200 mb-1 inline-block">
-            ADMIN ACCESS CONTROL
-          </span>
-          <h2 class="text-xl font-extrabold text-slate-900">Staff access</h2>
-          <p class="text-xs text-slate-500 mt-1">
-            Grant email & password access to Cashiers and Guards so they can log into POS and Turnstile terminals.
-          </p>
-        </div>
-
-        <button 
-          type="button" 
-          id="open-add-staff-modal-btn"
-          class="px-5 py-2.5 brand-navy-bg text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 shrink-0"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-          <span>Add staff</span>
-        </button>
-      </div>
+      <section class="management-header premium-card">
+        <div><h2>Staff access</h2><p>Manage sign-in and terminal access for store staff.</p></div>
+        <button type="button" class="primary-action" id="open-add-staff-modal-btn"><span aria-hidden="true">+</span>Add staff</button>
+      </section>
 
       <!-- Staff Members Table -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -191,16 +175,11 @@
     <!-- ========================================== -->
     <div id="view-stations" class="hidden space-y-6">
 
-      <div class="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200 mb-1 inline-block">
-          HARDWARE & TURNSTILES
-        </span>
-        <h2 class="text-xl font-extrabold text-slate-900">Station controls</h2>
-        <p class="text-xs text-slate-500 mt-1">
-          Enable or disable physical turnstile exit screens, force emergency unlocks, and monitor cashier stations.
-        </p>
-      </div>
-
+      <section class="management-header premium-card">
+        <div><h2>Station controls</h2><p>Manage exit gates and cashier counters.</p></div>
+        <button type="button" class="primary-action" id="open-station"><span aria-hidden="true">+</span>Add station</button>
+      </section>
+      <p id="station-feedback" role="status"></p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="stations-grid">
         <!-- Rendered via manager.js -->
         <div class="p-8 text-center text-slate-400 col-span-2">Loading hardware stations...</div>
@@ -208,6 +187,18 @@
     </div>
 
   </main>
+  <dialog id="station-dialog" aria-labelledby="station-title" class="station-dialog">
+    <form id="new-station">
+      <header class="p-5 border-b bg-slate-50"><h2 id="station-title" class="font-bold">Add station</h2></header>
+      <div class="p-5 grid gap-4">
+        <label>Station name<input name="name" maxlength="100" required autofocus></label>
+        <label>Station type<select name="type"><option value="GATE">Exit gate</option><option value="POS">Cashier counter</option></select></label>
+        <label>Location<input name="location" maxlength="100" required></label>
+        <p id="station-form-status" role="status"></p>
+      </div>
+      <footer class="p-5 border-t flex justify-end gap-3"><button class="secondary-action" id="cancel-station" type="button">Cancel</button><button class="primary-action" type="submit">Save station</button></footer>
+    </form>
+  </dialog>
 
   <!-- ========================================== -->
   <!-- ADD STAFF MODAL -->

@@ -1,10 +1,9 @@
 import { AuthApi, StaffAuth } from './api.js';
 
 const stations = [
-  { name: 'Admin', path: '/admin.html', role: 'ADMIN' },
   { name: 'Cashier', path: '/cashier.html', role: 'CASHIER' },
   { name: 'Gate dashboard', path: '/guard.html', role: 'GATE_GUARD' },
-  { name: 'Store manager', path: '/manager.html', role: 'STORE_MANAGER' },
+  { name: 'Store overview', path: '/manager.html', role: 'STORE_MANAGER' },
   { name: 'Product catalog', path: '/products.html', role: 'STORE_MANAGER' },
 ];
 const form = document.getElementById('login-form');
@@ -21,7 +20,7 @@ function renderAccount() {
   if (!user) return;
   document.getElementById('user-display-name').textContent = user.name || user.email;
   const managesStore = ['ADMIN', 'STORE_MANAGER'].includes(user.role);
-  const links = stations.filter(station => station.role === user.role || (managesStore && station.role !== 'ADMIN')).map(station => {
+  const links = stations.filter(station => station.role === user.role || managesStore).map(station => {
     const link = document.createElement('a');
     link.href = station.path;
     link.textContent = station.name;

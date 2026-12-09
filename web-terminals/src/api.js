@@ -215,6 +215,10 @@ export const ManagerApi = {
   },
 
   // Hardware Gate Screens & Turnstiles Control
+  async createStation(station) {
+    return apiRequest('/manager/stations', 'POST', station);
+  },
+
   async getStations() {
     return apiRequest('/manager/stations');
   },

@@ -137,7 +137,7 @@ async function loadAnalytics() {
       if (alerts.length === 0) {
         securityAlertsContainer.innerHTML = `
           <div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            ✅ No active turnstile security anomalies detected today
+            âœ… No active turnstile security anomalies detected today
           </div>
         `;
       } else {
@@ -332,6 +332,41 @@ if (addStaffForm) {
 // ----------------------------------------------------
 const stationsGrid = document.getElementById('stations-grid');
 
+const stationForm = document.getElementById('new-station');
+const stationDialog = document.getElementById('station-dialog');
+const stationMessage = document.getElementById('station-form-status');
+const cancelStation = document.getElementById('cancel-station');
+const saveStation = stationForm.querySelector('[type="submit"]');
+document.getElementById('open-station').addEventListener('click', () => {
+  stationForm.reset();
+  stationMessage.textContent = '';
+  stationDialog.showModal();
+});
+cancelStation.addEventListener('click', () => stationDialog.close());
+stationDialog.addEventListener('cancel', event => {
+  if (saveStation.disabled) event.preventDefault();
+});
+stationForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (saveStation.disabled) return;
+  saveStation.disabled = cancelStation.disabled = true;
+  stationMessage.textContent = 'Saving station...';
+  try {
+    const { data } = await ManagerApi.createStation(Object.fromEntries(new FormData(stationForm)));
+    stationDialog.close();
+    document.getElementById('station-feedback').textContent = data.name + ' added.';
+    await loadStations();
+  } catch (error) {
+    stationMessage.textContent = error.message;
+  } finally {
+    saveStation.disabled = cancelStation.disabled = false;
+  }
+});
+
+function escapeStationText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
 async function loadStations() {
   if (!stationsGrid) return;
   try {
@@ -348,17 +383,21 @@ async function loadStations() {
           <div>
             <div class="flex items-center justify-between mb-4">
               <span class="w-10 h-10 rounded-xl ${isGate ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'} border flex items-center justify-center font-bold">
-                ${isGate ? '🚧' : '💳'}
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  ${isGate
+                    ? '<rect x="2" y="8" width="20" height="6" rx="1"/><path d="m5 14 4-6m2 6 4-6m2 6 4-6M5 14v6m14-6v6"/>'
+                    : '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'}
+                </svg>
               </span>
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${isEnabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
                 <span class="w-2 h-2 rounded-full ${isEnabled ? 'bg-emerald-500' : 'bg-red-500'} mr-1.5 animate-pulse"></span>
-                ${isEnabled ? 'ONLINE & ACTIVE' : 'DISABLED'}
+                ${isEnabled ? (st.status === 'REGISTERED' ? 'REGISTERED' : 'ONLINE & ACTIVE') : 'DISABLED'}
               </span>
             </div>
 
-            <h3 class="text-base font-bold text-slate-900">${st.name}</h3>
-            <p class="text-xs text-slate-500 mt-1">${st.location || 'Happy Mart Retail Floor'}</p>
-            <p class="text-[11px] font-mono text-slate-400 mt-0.5">ID: ${st.id} &bull; Type: ${st.type}</p>
+            <h3 class="text-base font-bold text-slate-900">${escapeStationText(st.name)}</h3>
+            <p class="text-xs text-slate-500 mt-1">${escapeStationText(st.location || 'Happy Mart Retail Floor')}</p>
+            <p class="text-[11px] font-mono text-slate-400 mt-0.5">ID: ${escapeStationText(st.id)} &bull; Type: ${escapeStationText(st.type)}</p>
           </div>
 
           <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -370,7 +409,7 @@ async function loadStations() {
             <div class="flex items-center space-x-2">
               <button 
                 type="button" 
-                data-station-id="${st.id}" 
+                data-station-id="${escapeStationText(st.id)}" 
                 data-station-enabled="${isEnabled}"
                 class="toggle-station-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${isEnabled ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'} transition"
               >
@@ -380,7 +419,7 @@ async function loadStations() {
               ${isGate ? `
                 <button 
                   type="button" 
-                  data-station-id="${st.id}" 
+                  data-station-id="${escapeStationText(st.id)}" 
                   class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
                 >
                   Force Unlock
@@ -415,7 +454,7 @@ async function loadStations() {
     });
 
   } catch (err) {
-    stationsGrid.innerHTML = `<div class="p-8 text-center text-red-500 col-span-2">Failed to load hardware stations: ${err.message}</div>`;
+    stationsGrid.textContent = 'Failed to load stations: ' + err.message;
   }
 }
 

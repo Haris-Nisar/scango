@@ -37,6 +37,7 @@ router.delete('/staff/:id', requireRole(['ADMIN']), managerController.deleteStaf
  * GET /api/v1/manager/stations
  * POST /api/v1/manager/stations/toggle
  */
+router.post('/stations', managerController.createStation);
 router.get('/stations', managerController.getStations);
 router.post('/stations/toggle', managerController.toggleStation);
 
