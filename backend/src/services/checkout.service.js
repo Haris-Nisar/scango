@@ -1,8 +1,9 @@
+const { cartTotals } = require('../utils/cartTotals');
 /**
  * Checkout Service (EPIC-09 / SG-028)
  *
  * Implements authoritative server-side cart freeze, stock verification,
- * FBR 18% GST tax calculation, session locking (BR-03), and audit logging.
+ * item-price validation, session locking (BR-03), and audit logging.
  */
 
 const { db } = require('../config/firebase');
@@ -136,7 +137,6 @@ class CheckoutService {
       }
 
       const authoritativeUnitPrice = Math.round(Number(product.price ?? product.unit_price ?? item.unit_price) * 100) / 100;
-      const taxRate = Number(product.tax_rate ?? item.tax_rate ?? 0.18);
       const lineTotal = Math.round(authoritativeUnitPrice * item.quantity * 100) / 100;
 
       refreshedItems.push({
@@ -144,18 +144,14 @@ class CheckoutService {
         unit_price: authoritativeUnitPrice,
         line_total: lineTotal,
         total_price: lineTotal,
-        tax_rate: taxRate,
+        tax_rate: 0,
         category: product.category || item.category || 'General',
         unit: product.unit || item.unit || 'piece',
       });
     }
 
-    // 6. Recalculate Grand Totals (18% FBR GST)
-    const subtotal = Math.round(refreshedItems.reduce((acc, it) => acc + it.line_total, 0) * 100) / 100;
-    const taxAmount = Math.round(
-      refreshedItems.reduce((acc, it) => acc + (it.line_total * (it.tax_rate !== undefined ? it.tax_rate : 0.18)), 0) * 100
-    ) / 100;
-    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+    // 6. Recalculate Grand Totals
+    const totals = cartTotals(refreshedItems);
 
     const now = new Date().toISOString();
 
@@ -165,13 +161,20 @@ class CheckoutService {
       is_locked: true,
       frozen_at: now,
       items: refreshedItems,
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       updated_at: now,
     };
 
-    await db.collection('shopping_sessions').doc(cleanSessionId).update(updatePayload);
+    const ref = db.collection('shopping_sessions').doc(cleanSessionId);
+    await db.runTransaction(async tx => {
+      const latest = (await tx.get(ref)).data();
+      if (latest?.status !== SESSION_STATUS.ACTIVE || latest.is_locked ||
+          JSON.stringify(latest.items) !== JSON.stringify(session.items)) {
+        throw Object.assign(new Error('Cart changed during checkout. Review it and try again.'),
+          { code: 'CART_CHANGED', statusCode: 409 });
+      }
+      tx.update(ref, updatePayload);
+    });
 
     // 8. Security & Audit Logging
     try {
@@ -180,9 +183,7 @@ class CheckoutService {
         session_id: cleanSessionId,
         customer_uid: customerUid,
         items_count: refreshedItems.reduce((acc, it) => acc + it.quantity, 0),
-        subtotal,
-        tax_amount: taxAmount,
-        total_amount: totalAmount,
+        ...totals,
         timestamp: now,
         created_at: now,
       });
@@ -191,7 +192,7 @@ class CheckoutService {
     }
 
     logger.info(
-      `Cart frozen & locked for checkout [${cleanSessionId}]: Subtotal PKR ${subtotal}, Tax PKR ${taxAmount}, Total PKR ${totalAmount}`
+      `Cart frozen & locked for checkout [${cleanSessionId}]: Total PKR ${totals.total_amount}`
     );
 
     return {
@@ -200,9 +201,7 @@ class CheckoutService {
       is_locked: true,
       frozen_at: now,
       items_count: refreshedItems.reduce((acc, it) => acc + it.quantity, 0),
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       items: refreshedItems,
       payment_pathways: ['ONLINE_GATEWAY', 'CASH_COUNTER'],
     };

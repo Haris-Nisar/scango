@@ -159,7 +159,8 @@ class PaymentService {
 
     await db.runTransaction(async tx => {
       const current = (await tx.get(sessionRef)).data();
-      if (current?.status !== SESSION_STATUS.PENDING_PAYMENT) {
+      if (current?.status !== SESSION_STATUS.PENDING_PAYMENT || current.frozen_at !== session.frozen_at ||
+          current.total_amount !== session.total_amount) {
         throw Object.assign(new Error('Session is no longer available for payment.'), { code: 'PAYMENT_IN_PROGRESS', statusCode: 409 });
       }
       tx.set(db.collection('transactions').doc(transactionId), transactionDoc);

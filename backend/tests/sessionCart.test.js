@@ -272,8 +272,8 @@ async function runTests() {
     const d10 = res10.body.data;
     if (d10.items_count !== 1) throw new Error(`Expected items_count 1, got ${d10.items_count}`);
     if (d10.subtotal !== 130.0) throw new Error(`Expected subtotal 130.00, got ${d10.subtotal}`);
-    if (d10.tax_amount !== 23.4) throw new Error(`Expected tax_amount 23.40, got ${d10.tax_amount}`);
-    if (d10.total_amount !== 153.4) throw new Error(`Expected total_amount 153.40, got ${d10.total_amount}`);
+    if (d10.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d10.total_amount !== d10.subtotal) throw new Error('Expected checkout without added charges');
     if (d10.added_item.barcode !== '8964000101114') throw new Error(`Wrong barcode in added_item`);
     if (d10.added_item.notes !== 'Fragile packet') throw new Error(`Notes not stored in added_item`);
     console.log('✅ Test 10 PASSED: First item added with authoritative subtotal and tax math.');
@@ -294,8 +294,8 @@ async function runTests() {
     const d11 = res11.body.data;
     if (d11.items_count !== 3) throw new Error(`Expected items_count 3, got ${d11.items_count}`);
     if (d11.subtotal !== 390.0) throw new Error(`Expected subtotal 390.00, got ${d11.subtotal}`);
-    if (d11.tax_amount !== 70.2) throw new Error(`Expected tax_amount 70.20, got ${d11.tax_amount}`);
-    if (d11.total_amount !== 460.2) throw new Error(`Expected total_amount 460.20, got ${d11.total_amount}`);
+    if (d11.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d11.total_amount !== d11.subtotal) throw new Error('Expected checkout without added charges');
     if (d11.items.length !== 1) throw new Error(`Items array should have 1 distinct barcode item, got ${d11.items.length}`);
     if (d11.items[0].quantity !== 3) throw new Error(`Item quantity should be 3, got ${d11.items[0].quantity}`);
     console.log('✅ Test 11 PASSED: Repeated barcode merged quantity and updated totals correctly.');
@@ -319,8 +319,8 @@ async function runTests() {
     // Total: 970.00 + 174.60 = 1144.60
     if (d12.items_count !== 5) throw new Error(`Expected items_count 5, got ${d12.items_count}`);
     if (d12.subtotal !== 970.0) throw new Error(`Expected subtotal 970.00, got ${d12.subtotal}`);
-    if (d12.tax_amount !== 174.6) throw new Error(`Expected tax_amount 174.60, got ${d12.tax_amount}`);
-    if (d12.total_amount !== 1144.6) throw new Error(`Expected total_amount 1144.60, got ${d12.total_amount}`);
+    if (d12.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d12.total_amount !== d12.subtotal) throw new Error('Expected checkout without added charges');
     if (d12.items.length !== 2) throw new Error(`Expected 2 distinct products in items array, got ${d12.items.length}`);
     console.log('✅ Test 12 PASSED: Multi-item cart totals computed authoritatively.');
 

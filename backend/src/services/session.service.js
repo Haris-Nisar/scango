@@ -1,3 +1,4 @@
+const { cartTotals } = require('../utils/cartTotals');
 /**
  * Shopping Session Domain Service
  * Manages retail shopping session initiation, exclusivity validation, and lifecycle state.
@@ -10,6 +11,41 @@ const logger = require('../config/logger');
 const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus');
 const productService = require('./product.service');
 const anomalyService = require('./anomaly.service');
+
+function currentSession(session) {
+  if (session.status === SESSION_STATUS.ACTIVE && !session.is_locked && session.tax_amount > 0 && Number.isFinite(session.subtotal)) {
+    return { ...session, tax_amount: 0, total_amount: session.subtotal };
+  }
+  return session;
+}
+
+// A shopper can revise a checkout quote until a payment has started.
+function editState(session, resumeShopping) {
+  if (session.status === SESSION_STATUS.ACTIVE && !session.is_locked) return {};
+  if (resumeShopping && session.status === SESSION_STATUS.PENDING_PAYMENT &&
+      session.is_locked && !session.transaction_id && !session.payment && !session.receipt &&
+      !session.paid_at && (!session.payment_status || session.payment_status === 'UNPAID')) {
+    return { status: SESSION_STATUS.ACTIVE, is_locked: false, frozen_at: null,
+      cash_otp: null, payment_method_selected: null };
+  }
+  throw Object.assign(new Error('This checkout is locked. Check its payment status before editing.'),
+    { code: 'CART_IMMUTABLE', status: 400 });
+}
+
+async function saveCartEdit(session, resumeShopping, changes) {
+  const ref = db.collection('shopping_sessions').doc(session.session_id);
+  return db.runTransaction(async tx => {
+    const latest = (await tx.get(ref)).data();
+    if (!latest || latest.status !== session.status || latest.frozen_at !== session.frozen_at ||
+        JSON.stringify(latest.items) !== JSON.stringify(session.items)) {
+      throw Object.assign(new Error('Your cart changed. Refresh it and try again.'),
+        { code: 'CART_CHANGED', statusCode: 409 });
+    }
+    const state = editState(latest, resumeShopping);
+    tx.update(ref, { ...changes, ...state });
+    return state;
+  });
+}
 
 class SessionService {
   _generateSessionId() {
@@ -38,7 +74,7 @@ class SessionService {
       for (const doc of snapshot.docs) {
         const session = doc.data();
         if (ACTIVE_STATUSES.includes(session.status)) {
-          return session;
+          return currentSession(session);
         }
       }
 
@@ -144,7 +180,7 @@ class SessionService {
       const cleanId = String(sessionId).trim();
       const doc = await db.collection('shopping_sessions').doc(cleanId).get();
       if (!doc || !doc.exists) return null;
-      return doc.data();
+      return currentSession(doc.data());
     } catch (error) {
       logger.error(`Error getting session ${sessionId}: ${error.message}`);
       throw error;
@@ -376,7 +412,7 @@ class SessionService {
   /**
    * Add a scanned or manually entered item to the active session cart
    * Authoritatively retrieves product details, checks stock and active status,
-   * handles existing cart item increments, recalculates subtotal, FBR 18% GST tax,
+   * handles existing cart item increments, recalculates subtotal,
    * and total amount.
    *
    * @param {Object} params
@@ -388,7 +424,7 @@ class SessionService {
    * @param {string} [params.notes=''] - Optional shopper notes
    * @returns {Promise<Object>} Updated session cart summary
    */
-  async addItemToCart({ sessionId, customerUid, role, barcode, quantity = 1, notes = '' }) {
+  async addItemToCart({ sessionId, customerUid, role, barcode, quantity = 1, notes = '', resumeShopping = false }) {
     if (!sessionId) {
       const err = new Error('Session ID is required.');
       err.code = 'VALIDATION_FAILED';
@@ -430,12 +466,7 @@ class SessionService {
     }
 
     // 3. State & Immutability Validation (BR-03)
-    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
-      const err = new Error(`Cannot add items: Shopping session is not active (current status: ${session.status}).`);
-      err.code = 'CART_IMMUTABLE';
-      err.status = 400;
-      throw err;
-    }
+    editState(session, resumeShopping);
 
     // 4. Authoritative Product Resolution (BR-02)
     const product = await productService.getProductByBarcode(cleanBarcode);
@@ -471,7 +502,6 @@ class SessionService {
 
     // 6. Update Items Array
     const unitPrice = Math.round(Number(product.price ?? product.unit_price ?? 0) * 100) / 100;
-    const taxRate = Number(product.tax_rate ?? 0.18);
     const cleanNotes = typeof notes === 'string' ? notes.trim() : '';
 
     let addedItem;
@@ -481,6 +511,8 @@ class SessionService {
       items[existingIndex] = {
         ...items[existingIndex],
         quantity: newTotalQty,
+        unit_price: unitPrice,
+        tax_rate: 0,
         line_total: Math.round(newTotalQty * unitPrice * 100) / 100,
         notes: cleanNotes || items[existingIndex].notes || '',
         updated_at: now,
@@ -496,7 +528,7 @@ class SessionService {
         quantity: numQty,
         unit: product.unit || 'piece',
         image_url: product.image_url || '',
-        tax_rate: taxRate,
+        tax_rate: 0,
         notes: cleanNotes,
         line_total: lineTotal,
         added_at: now,
@@ -505,32 +537,25 @@ class SessionService {
       addedItem = newItem;
     }
 
-    // 7. Recalculate Cart Totals (Authoritative server-side FBR 18% GST calculation)
-    const subtotal = Math.round(items.reduce((sum, it) => sum + Number(it.line_total || 0), 0) * 100) / 100;
-    const taxAmount = Math.round(
-      items.reduce((sum, it) => sum + (Number(it.line_total || 0) * Number(it.tax_rate !== undefined ? it.tax_rate : 0.18)), 0) * 100
-    ) / 100;
-    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+    // 7. Recalculate Cart Totals
+    const totals = cartTotals(items);
 
     // 8. Update in Cloud Firestore
-    await db.collection('shopping_sessions').doc(sessionId).update({
+    const state = await saveCartEdit(session, resumeShopping, {
       items,
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       updated_at: now,
     });
 
     logger.info(
-      `Added item [${cleanBarcode}] x${numQty} to session [${sessionId}] (Subtotal: PKR ${subtotal}, Total: PKR ${totalAmount})`
+      `Added item [${cleanBarcode}] x${numQty} to session [${sessionId}] (Total: PKR ${totals.total_amount})`
     );
 
     return {
+      ...state,
       session_id: sessionId,
       items_count: items.reduce((acc, it) => acc + it.quantity, 0),
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       added_item: addedItem,
       items,
     };
@@ -549,7 +574,7 @@ class SessionService {
    * @param {string} [params.notes] - Updated notes
    * @returns {Promise<Object>} Updated session cart summary
    */
-  async updateItemQuantity({ sessionId, customerUid, role, barcode, quantity, delta, notes }) {
+  async updateItemQuantity({ sessionId, customerUid, role, barcode, quantity, delta, notes, resumeShopping = false }) {
     if (!sessionId) {
       const err = new Error('Session ID is required.');
       err.code = 'VALIDATION_FAILED';
@@ -584,12 +609,7 @@ class SessionService {
     }
 
     // 3. State & Immutability Validation (BR-03)
-    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
-      const err = new Error(`Cannot modify cart: Shopping session is not active (current status: ${session.status}).`);
-      err.code = 'CART_IMMUTABLE';
-      err.status = 400;
-      throw err;
-    }
+    editState(session, resumeShopping);
 
     // 4. Find Item in Session Cart
     const items = Array.isArray(session.items) ? [...session.items] : [];
@@ -657,6 +677,7 @@ class SessionService {
       items[itemIndex] = {
         ...existingItem,
         quantity: newQuantity,
+        tax_rate: 0,
         line_total: lineTotal,
         notes: notes !== undefined ? String(notes).trim() : existingItem.notes,
         updated_at: now,
@@ -667,27 +688,20 @@ class SessionService {
     }
 
     // 5. Recalculate Totals
-    const subtotal = Math.round(items.reduce((sum, it) => sum + Number(it.line_total || 0), 0) * 100) / 100;
-    const taxAmount = Math.round(
-      items.reduce((sum, it) => sum + (Number(it.line_total || 0) * Number(it.tax_rate !== undefined ? it.tax_rate : 0.18)), 0) * 100
-    ) / 100;
-    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+    const totals = cartTotals(items);
 
     // 6. Update Firestore Document
-    await db.collection('shopping_sessions').doc(sessionId).update({
+    const state = await saveCartEdit(session, resumeShopping, {
       items,
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       updated_at: now,
     });
 
     return {
+      ...state,
       session_id: sessionId,
       items_count: items.reduce((acc, it) => acc + it.quantity, 0),
-      subtotal,
-      tax_amount: taxAmount,
-      total_amount: totalAmount,
+      ...totals,
       action,
       item: modifiedItem,
       items,
@@ -703,7 +717,7 @@ class SessionService {
    * @param {string} params.role - Authenticated user's role
    * @returns {Promise<Object>} Cleared session cart summary
    */
-  async clearCart({ sessionId, customerUid, role }) {
+  async clearCart({ sessionId, customerUid, role, resumeShopping = false }) {
     if (!sessionId) {
       const err = new Error('Session ID is required.');
       err.code = 'VALIDATION_FAILED';
@@ -729,17 +743,12 @@ class SessionService {
     }
 
     // 3. State & Immutability Validation (BR-03)
-    if (session.status !== SESSION_STATUS.ACTIVE || session.is_locked === true) {
-      const err = new Error(`Cannot clear cart: Shopping session is not active (current status: ${session.status}).`);
-      err.code = 'CART_IMMUTABLE';
-      err.status = 400;
-      throw err;
-    }
+    editState(session, resumeShopping);
 
     const now = new Date().toISOString();
 
     // 4. Update Firestore Document with empty items and zeroed totals
-    await db.collection('shopping_sessions').doc(sessionId).update({
+    const state = await saveCartEdit(session, resumeShopping, {
       items: [],
       subtotal: 0.0,
       tax_amount: 0.0,
@@ -750,6 +759,7 @@ class SessionService {
     logger.info(`Cleared all items in session [${sessionId}] by user [${customerUid}]`);
 
     return {
+      ...state,
       session_id: sessionId,
       items_count: 0,
       subtotal: 0.0,

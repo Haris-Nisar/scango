@@ -232,8 +232,8 @@ async function runTests() {
     // 3 Shan Biryani (390) + 1 Olpers Milk (290) = Subtotal 680; Tax = 680 * 0.18 = 122.40; Total = 802.40
     if (d7.items_count !== 4) throw new Error(`Expected items_count 4, got ${d7.items_count}`);
     if (d7.subtotal !== 680.0) throw new Error(`Expected subtotal 680.00, got ${d7.subtotal}`);
-    if (d7.tax_amount !== 122.4) throw new Error(`Expected tax_amount 122.40, got ${d7.tax_amount}`);
-    if (d7.total_amount !== 802.4) throw new Error(`Expected total_amount 802.40, got ${d7.total_amount}`);
+    if (d7.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d7.total_amount !== d7.subtotal) throw new Error('Expected checkout without added charges');
     if (d7.action !== 'UPDATED') throw new Error(`Expected action 'UPDATED', got ${d7.action}`);
     if (d7.item.quantity !== 3) throw new Error(`Expected item.quantity 3, got ${d7.item.quantity}`);
     console.log('✅ Test 7 PASSED: Quantity incremented via delta (+1) and totals updated.');
@@ -254,8 +254,8 @@ async function runTests() {
     // 2 Shan Biryani (260) + 1 Olpers (290) = Subtotal 550; Tax = 99.00; Total = 649.00
     if (d8.items_count !== 3) throw new Error(`Expected items_count 3, got ${d8.items_count}`);
     if (d8.subtotal !== 550.0) throw new Error(`Expected subtotal 550.00, got ${d8.subtotal}`);
-    if (d8.tax_amount !== 99.0) throw new Error(`Expected tax_amount 99.00, got ${d8.tax_amount}`);
-    if (d8.total_amount !== 649.0) throw new Error(`Expected total_amount 649.00, got ${d8.total_amount}`);
+    if (d8.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d8.total_amount !== d8.subtotal) throw new Error('Expected checkout without added charges');
     console.log('✅ Test 8 PASSED: Quantity decremented via delta (-1) and totals updated.');
 
     // TEST 9: Absolute quantity set (Olpers Milk: from 1 to 3)
@@ -274,8 +274,8 @@ async function runTests() {
     // 2 Shan Biryani (260) + 3 Olpers Milk (870) = Subtotal 1130; Tax = 1130 * 0.18 = 203.40; Total = 1333.40
     if (d9.items_count !== 5) throw new Error(`Expected items_count 5, got ${d9.items_count}`);
     if (d9.subtotal !== 1130.0) throw new Error(`Expected subtotal 1130.00, got ${d9.subtotal}`);
-    if (d9.tax_amount !== 203.4) throw new Error(`Expected tax_amount 203.40, got ${d9.tax_amount}`);
-    if (d9.total_amount !== 1333.4) throw new Error(`Expected total_amount 1333.40, got ${d9.total_amount}`);
+    if (d9.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d9.total_amount !== d9.subtotal) throw new Error('Expected checkout without added charges');
     console.log('✅ Test 9 PASSED: Absolute quantity update recalculates line total and totals.');
 
     // TEST 10: Remove item via quantity: 0 (Remove Shan Biryani)
@@ -297,8 +297,8 @@ async function runTests() {
     // Only 3 Olpers Milk remaining (870); Tax = 870 * 0.18 = 156.60; Total = 1026.60
     if (d10.items_count !== 3) throw new Error(`Expected items_count 3, got ${d10.items_count}`);
     if (d10.subtotal !== 870.0) throw new Error(`Expected subtotal 870.00, got ${d10.subtotal}`);
-    if (d10.tax_amount !== 156.6) throw new Error(`Expected tax_amount 156.60, got ${d10.tax_amount}`);
-    if (d10.total_amount !== 1026.6) throw new Error(`Expected total_amount 1026.60, got ${d10.total_amount}`);
+    if (d10.tax_amount !== 0) throw new Error('Expected checkout without added charges');
+    if (d10.total_amount !== d10.subtotal) throw new Error('Expected checkout without added charges');
     console.log('✅ Test 10 PASSED: Item removed via quantity: 0 and remaining cart totals recomputed.');
 
     // TEST 11: Convenience DELETE route (DELETE /api/v1/sessions/:id/items/:barcode)

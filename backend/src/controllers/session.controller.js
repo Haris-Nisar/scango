@@ -226,6 +226,7 @@ class SessionController {
 
       try {
         const result = await sessionService.addItemToCart({
+          resumeShopping: req.body?.resume_shopping === true,
           sessionId: id,
           customerUid,
           role,
@@ -284,6 +285,7 @@ class SessionController {
 
       try {
         const result = await sessionService.updateItemQuantity({
+          resumeShopping: req.body?.resume_shopping === true,
           sessionId: id,
           customerUid,
           role,
@@ -345,6 +347,7 @@ class SessionController {
 
       try {
         const result = await sessionService.clearCart({
+          resumeShopping: req.body?.resume_shopping === true,
           sessionId: id,
           customerUid,
           role,

@@ -126,7 +126,7 @@ class ReceiptService {
         customer_name: session.customer_name || 'Customer',
         total_amount: paidAmount,
         subtotal: session.subtotal || 0,
-        tax: session.tax || session.tax_amount || 0,
+        tax: session.tax_amount ?? session.tax ?? 0,
         items: session.items || [],
         payment_method: session.payment_method || 'UNKNOWN',
         paid_at: session.paid_at || nowIso,

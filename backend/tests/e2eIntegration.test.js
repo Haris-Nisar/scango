@@ -280,16 +280,15 @@ async function runE2ETests() {
     );
     assert(add3.status === 200, 'Product 3 (Tapal Danedar Tea x 1) scanned and added to cart');
 
-    // 2.3 Verify Financial Totals & 18% GST (PRD Section 14)
+    // 2.3 Verify item-only cart totals
     // Subtotal = (2 * 280) + (1 * 130) + (1 * 650) = 560 + 130 + 650 = 1340 PKR
-    // Tax (18% GST) = 1340 * 0.18 = 241.20 -> Rounding Rule: round(241.20) = 241.2 PKR
-    // Total = 1340 + 241.2 = 1581.2 PKR
+    // Total = 1340 + 0 = 1340 PKR
     const cartData = add3.body.data;
     assert(cartData.items_count === 4, `Total items count is 4 (2+1+1), got ${cartData.items_count}`);
     assert(cartData.items.length === 3, 'Cart contains exactly 3 distinct items');
     assert(cartData.subtotal === 1340, `Subtotal is correct: PKR ${cartData.subtotal}`);
-    assert(cartData.tax_amount === 241.2, `18% GST tax calculated accurately: PKR ${cartData.tax_amount}`);
-    assert(cartData.total_amount === 1581.2, `Total amount matches: PKR ${cartData.total_amount}`);
+    assert(cartData.tax_amount === 0, `No tax added: PKR ${cartData.tax_amount}`);
+    assert(cartData.total_amount === 1340, `Total amount matches: PKR ${cartData.total_amount}`);
 
     // 2.4 Checkout Freeze & Validation
     const valDigital = await makeRequest(
@@ -409,10 +408,10 @@ async function runE2ETests() {
       { barcode: '8964000601010', quantity: 1 },
       authHeaders(CUSTOMER_CASH)
     );
-    // Subtotal: 640 + 380 = 1020 PKR. Tax: 1020 * 0.18 = 183.6. Total: 1020 + 183.6 = 1203.6 PKR.
+    // Subtotal: 640 + 380 = 1020 PKR. Total: 1020 PKR.
     assert(addCash2.body.data.subtotal === 1020, 'Cash cart subtotal is PKR 1020');
-    assert(addCash2.body.data.tax_amount === 183.6, 'Cash cart tax is PKR 183.6');
-    assert(addCash2.body.data.total_amount === 1203.6, 'Cash cart grand total is PKR 1203.6');
+    assert(addCash2.body.data.tax_amount === 0, 'Cash cart tax is PKR 0');
+    assert(addCash2.body.data.total_amount === 1020, 'Cash cart grand total is PKR 1020');
 
     // 3.3 Validate Checkout & Freeze
     const valCash = await makeRequest(
@@ -435,7 +434,7 @@ async function runE2ETests() {
     const otpCode = otpRes.body.data.otp_code;
     assert(otpCode && otpCode.length === 4, `4-digit OTP code received: ${otpCode}`);
 
-    // 3.5 Cashier Workstation Settlement (Tendered PKR 1500 -> Change PKR 296.4)
+    // 3.5 Cashier Workstation Settlement (Tendered PKR 1500 -> Change PKR 480)
     const cashierVerify = await makeRequest(
       'POST',
       '/cashier/verify-payment',
@@ -448,7 +447,7 @@ async function runE2ETests() {
     );
     assert(cashierVerify.status === 200, 'Cashier verified OTP and settled cash payment (200)');
     assert(cashierVerify.body.data.status === SESSION_STATUS.PAID, 'Cash session transitioned to PAID');
-    assert(cashierVerify.body.data.change_returned === 296.4, `Change accurately computed: PKR ${cashierVerify.body.data.change_returned}`);
+    assert(cashierVerify.body.data.change_returned === 480, `Change accurately computed: PKR ${cashierVerify.body.data.change_returned}`);
 
     // 3.6 Cash Session Gate Clearance
     const receiptCashRes = await makeRequest(
@@ -495,7 +494,7 @@ async function runE2ETests() {
     );
     assert(metricsRes.status === 200, 'Store manager floor metrics retrieved successfully (200)');
     const metrics = metricsRes.body.data;
-    assert(metrics.kpis.total_revenue_today >= (1581.2 + 1203.6), `Total revenue correctly tracked: PKR ${metrics.kpis.total_revenue_today}`);
+    assert(metrics.kpis.total_revenue_today >= (1340 + 1020), `Total revenue correctly tracked: PKR ${metrics.kpis.total_revenue_today}`);
     assert(metrics.kpis.completed_today >= 2, `Completed sessions tracked in floor metrics: ${metrics.kpis.completed_today}`);
 
     // 4.2 Centralized Audit Logs Query
