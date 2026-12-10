@@ -159,7 +159,7 @@ class CashierService {
         throw err;
       }
 
-      const session = sessionSnap.data();
+      const session = this._stripTax(sessionSnap.data());
 
       // 3. Enforce session state transitions
       if (session.status === SESSION_STATUS.PAID || session.payment_status === 'PAID') {
@@ -256,6 +256,8 @@ class CashierService {
         payment_status: 'PAID',
         payment_method: paymentMethod || 'CASH',
         paid_at: nowIso,
+        tax_amount: 0,
+        total_amount: payableTotal,
         amount_settled: payableTotal,
         cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
         change_returned: changeReturned,
