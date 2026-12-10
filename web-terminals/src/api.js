@@ -88,7 +88,8 @@ export const AuthApi = {
 };
 
 export async function apiRequest(endpoint, method = 'GET', body = null) {
-  const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+  const defaultBase = import.meta.env.PROD ? 'https://scango-api-gateway.onrender.com/api/v1' : '/api/v1';
+  const base = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultBase).replace(/\/$/, '');
   const response = await fetch(base + endpoint, {
     method,
     headers: StaffAuth.getHeaders(),

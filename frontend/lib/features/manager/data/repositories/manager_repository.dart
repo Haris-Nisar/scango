@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
+import '../../../../core/checkout_api.dart';
 import '../models/manager_metrics_model.dart';
 
 /// Store Manager Operations Repository Contract
@@ -17,7 +18,7 @@ class DefaultManagerRepository implements ManagerRepository {
 
   DefaultManagerRepository({
     this.dio,
-    this.baseUrl = 'http://10.0.2.2:5000/api/v1',
+    this.baseUrl = CheckoutApi.configuredUrl,
     this.authToken,
   });
 
