@@ -102,7 +102,7 @@ async function runSessionStartTests() {
     createdSessionId = session.session_id;
 
     // Verify Session ID format SE-XXXXXX-AU
-    const sessionIdRegex = /^[A-Z]{6}$/;
+    const sessionIdRegex = /^SE-\d{6}-AU$/;
     if (!sessionIdRegex.test(session.session_id)) {
       throw new Error(`Invalid Session ID format: "${session.session_id}". Expected six uppercase letters.`);
     }

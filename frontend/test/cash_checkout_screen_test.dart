@@ -28,4 +28,22 @@ void main() {
       expect(cancelled, isTrue);
     });
   }
+
+  testWidgets('extracts 6-digit cashier code from SE-XXXXXX-AU session ID', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: CashCheckoutScreen(
+        session: SessionModel(
+          sessionId: 'SE-927789-AU',
+          customerUid: 'user',
+          customerName: 'Hayat',
+          subtotal: 1200,
+          totalAmount: 1200,
+        ),
+      ),
+    ));
+
+    expect(find.text('927789'), findsOneWidget);
+    expect(find.text('Session ID: SE-927789-AU'), findsOneWidget);
+    expect(find.text('PKR 1200.00'), findsOneWidget);
+  });
 }

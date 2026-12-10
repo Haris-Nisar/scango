@@ -49,8 +49,7 @@ async function saveCartEdit(session, resumeShopping, changes) {
 
 class SessionService {
   _generateSessionId() {
-    return Array.from({ length: 6 }, () =>
-      String.fromCharCode(65 + randomInt(26))).join('');
+    return `SE-${randomInt(100000, 1000000)}-AU`;
   }
 
   /**

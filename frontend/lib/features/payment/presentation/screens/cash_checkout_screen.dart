@@ -28,12 +28,18 @@ class CashCheckoutScreen extends StatelessWidget {
     return session.totalAmount;
   }
 
+  String get _cashierCode {
+    final match = RegExp(r'^SE-(\d{6})-AU$').firstMatch(session.sessionId);
+    return match?.group(1) ?? session.sessionId;
+  }
+
   @override
   Widget build(BuildContext context) {
     final method = tender ?? 'Cash or physical card';
     final now = session.updatedAt ?? session.createdAt ?? DateTime.now();
     final dateStr = DateFormat('MMM dd, yyyy • hh:mm a').format(now);
     final total = _effectiveTotal;
+    final cashierCode = _cashierCode;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -97,7 +103,7 @@ class CashCheckoutScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
 
-                    // Prominent Session ID Box for Cashier Lookup
+                    // Prominent Cashier Code & Session ID Box for Cashier Lookup
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                       decoration: BoxDecoration(
@@ -108,7 +114,7 @@ class CashCheckoutScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           const Text(
-                            'SHOW THIS SESSION ID TO CASHIER',
+                            'TELL THIS CODE TO CASHIER',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -118,15 +124,26 @@ class CashCheckoutScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
-                            session.sessionId,
+                            cashierCode,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 28,
+                              fontSize: 30,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 3,
+                              letterSpacing: 4,
                               color: brandNavy,
                             ),
                           ),
+                          if (cashierCode != session.sessionId) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Session ID: ${session.sessionId}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

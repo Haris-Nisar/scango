@@ -27,10 +27,10 @@ router.get('/metrics', managerController.getMetrics);
  * DELETE /api/v1/manager/staff/:id
  */
 router.get('/staff', managerController.getStaffList);
-router.post('/staff', requireRole(['ADMIN']), managerController.createStaff);
-router.patch('/staff/:id/access', requireRole(['ADMIN']), managerController.updateStaffAccess);
-router.patch('/staff/:id/toggle', requireRole(['ADMIN']), managerController.toggleStaffStatus);
-router.delete('/staff/:id', requireRole(['ADMIN']), managerController.deleteStaff);
+router.post('/staff', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.createStaff);
+router.patch('/staff/:id/access', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.updateStaffAccess);
+router.patch('/staff/:id/toggle', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.toggleStaffStatus);
+router.delete('/staff/:id', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.deleteStaff);
 
 /**
  * Gate Screens & Station Turnstile Control
