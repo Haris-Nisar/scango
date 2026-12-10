@@ -152,5 +152,53 @@ void main() {
 
       expect(logoutTriggered, true);
     });
+
+    testWidgets('Editing profile info validates and updates displayed user details',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const testUser = UserModel(
+        uid: 'usr_bilal_55',
+        fullName: 'Bilal Khan',
+        email: 'bilal.khan@scango.pk',
+        phone: '03001112233',
+        role: 'CUSTOMER',
+      );
+      Map<String, dynamic>? saved;
+
+      await tester.pumpWidget(
+        authenticatedApp(
+          home: ProfileScreen(
+            user: testUser,
+            onSaveProfile: (fields) async {
+              saved = fields;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('edit_profile_button')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('edit_full_name_field')), 'Bilal Ahmed');
+      await tester.enterText(find.byKey(const Key('edit_phone_field')), '03009998877');
+      await tester.enterText(find.byKey(const Key('edit_home_store_field')), 'Happy Mart - F-7');
+      await tester.tap(find.byKey(const Key('save_profile_button')));
+      await tester.pumpAndSettle();
+
+      expect(saved, isNotNull);
+      expect(saved!['full_name'], 'Bilal Ahmed');
+      expect(saved!['phone'], '03009998877');
+      expect(saved!['home_store'], 'Happy Mart - F-7');
+      expect(find.text('Bilal Ahmed'), findsOneWidget);
+      expect(find.text('03009998877'), findsOneWidget);
+      expect(find.text('Happy Mart - F-7'), findsOneWidget);
+    });
   });
 }

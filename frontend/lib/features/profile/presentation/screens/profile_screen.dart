@@ -23,12 +23,14 @@ class ProfileScreen extends StatefulWidget {
   final UserModel? user;
   final List<ReceiptModel>? customReceipts;
   final VoidCallback? onLogout;
+  final Future<void> Function(Map<String, dynamic> fields)? onSaveProfile;
 
   const ProfileScreen({
     super.key,
     this.user,
     this.customReceipts,
     this.onLogout,
+    this.onSaveProfile,
   });
 
   @override
@@ -41,6 +43,12 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   DocumentReference<Map<String, dynamic>>? _profile;
   Stream<DocumentSnapshot<Map<String, dynamic>>>? _profileUpdates;
   Stream<QuerySnapshot<Map<String, dynamic>>>? _history;
+
+  String? _overrideName;
+  String? _overridePhone;
+  String? _overrideHomeStore;
+  String? _overridePhoto;
+  bool _photoRemoved = false;
 
   @override
   void initState() {
@@ -185,9 +193,22 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 stream: _profileUpdates,
                 builder: (context, snap) {
                   final data = snap.data?.data();
-                  return _buildProfileTab(context, user.copyWith(
-                    fullName: data?['full_name'] as String?, phone: data?['phone'] as String?),
-                    photo: data?['profile_photo'] as String?);
+                  final resolvedUser = user.copyWith(
+                    fullName: _overrideName ?? (data?['full_name'] as String?),
+                    phone: _overridePhone ?? (data?['phone'] as String?),
+                  );
+                  final resolvedPhoto = _photoRemoved
+                      ? null
+                      : (_overridePhoto ?? (data?['profile_photo'] as String?));
+                  final resolvedStore = _overrideHomeStore ??
+                      (data?['home_store'] as String?) ??
+                      'Happy Mart - Mian Channu, Pakistan';
+                  return _buildProfileTab(
+                    context,
+                    resolvedUser,
+                    photo: resolvedPhoto,
+                    homeStore: resolvedStore,
+                  );
                 }),
               if (widget.customReceipts != null) _buildReceiptsTab(context, widget.customReceipts!)
               else StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -198,8 +219,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   final receipts = (snap.data?.docs ?? []).map((doc) {
                     final data = doc.data();
                     final session = SessionModel.fromJson(data);
+                    final displayTotal = session.subtotal > 0 ? session.subtotal : session.totalAmount;
                     return ReceiptModel(sessionId: doc.id, storeName: 'Happy Mart', itemsCount: session.itemCount,
-                      subtotal: session.subtotal, gst: session.taxAmount, totalAmount: session.totalAmount,
+                      subtotal: session.subtotal, gst: 0, totalAmount: displayTotal,
                       paymentMethod: (data['payment_method'] ?? 'Awaiting payment').toString(),
                       paymentStatus: session.status, timestamp: session.startTime ?? session.createdAt ?? DateTime(1970),
                       items: session.items.map((i) => ReceiptLineItem(name: i.name, quantity: i.quantity,
@@ -214,7 +236,26 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildProfileTab(BuildContext context, UserModel user, {String? photo}) {
+  MemoryImage? _decodePhoto(String? photo) {
+    if (photo == null || photo.isEmpty) return null;
+    try {
+      return MemoryImage(base64Decode(photo));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _buildProfileTab(
+    BuildContext context,
+    UserModel user, {
+    String? photo,
+    String homeStore = 'Happy Mart - Mian Channu, Pakistan',
+  }) {
+    final avatarImage = _decodePhoto(photo);
+    final phoneDisplay = (user.phone != null && user.phone!.trim().isNotEmpty)
+        ? user.phone!.trim()
+        : 'Not added yet';
+
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.paddingMedium),
       children: [
@@ -232,16 +273,16 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 Row(
                   children: [
                     GestureDetector(
-                      onTap: () => _changePhoto(user),
+                      onTap: () => _showPhotoOptions(user, hasPhoto: avatarImage != null),
                       child: Stack(
                         children: [
                           CircleAvatar(
                             radius: 34,
                             backgroundColor: AppColors.primaryNavy,
-                            backgroundImage: photo == null ? null : MemoryImage(base64Decode(photo)),
-                            child: photo != null ? null : Text(
+                            backgroundImage: avatarImage,
+                            child: avatarImage != null ? null : Text(
                               user.fullName.isNotEmpty
-                                  ? user.fullName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
+                                  ? user.fullName.split(' ').where((e) => e.isNotEmpty).map((e) => e[0]).take(2).join().toUpperCase()
                                   : 'HM',
                               style: const TextStyle(
                                 color: AppColors.textWhite,
@@ -286,7 +327,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                               IconButton(
                                 icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryNavy),
                                 tooltip: 'Edit Profile',
-                                onPressed: () => _showEditProfileDialog(context, user),
+                                onPressed: () => _showEditProfileDialog(context, user, homeStore: homeStore),
                               ),
                             ],
                           ),
@@ -313,9 +354,26 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   ],
                 ),
                 const Divider(height: 24, thickness: 1, color: AppColors.borderLight),
-                _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', user.phone ?? ''),
+                _buildInfoRow(Icons.phone_rounded, 'Mobile Phone', phoneDisplay),
                 const SizedBox(height: 8),
-                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', 'Happy Mart - Mian Channu, Pakistan'),
+                _buildInfoRow(Icons.store_mall_directory_rounded, 'Home Store', homeStore),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('edit_profile_button'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primaryNavy,
+                      side: const BorderSide(color: AppColors.primaryNavy),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () => _showEditProfileDialog(context, user, homeStore: homeStore),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit Profile Info', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ),
               ],
             ),
           ),
@@ -345,19 +403,38 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               ListTile(
                 leading: const Icon(Icons.person_outline_rounded, color: AppColors.primaryNavy),
                 title: const Text('Edit Account Info', style: TextStyle(fontSize: 14.0)),
+                subtitle: const Text('Update name, phone number & home store', style: TextStyle(fontSize: 12.0)),
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () => _showEditProfileDialog(context, user),
+                onTap: () => _showEditProfileDialog(context, user, homeStore: homeStore),
               ),
               const Divider(height: 1, color: AppColors.borderLight),
-              ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Change profile picture'),
-                onTap: () => _changePhoto(user)),
-              ListTile(leading: const Icon(Icons.lock_outline), title: const Text('Send password reset email'),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppColors.primaryNavy),
+                title: const Text('Change profile picture', style: TextStyle(fontSize: 14.0)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                onTap: () => _showPhotoOptions(user, hasPhoto: avatarImage != null),
+              ),
+              const Divider(height: 1, color: AppColors.borderLight),
+              ListTile(
+                leading: const Icon(Icons.history_rounded, color: AppColors.primaryNavy),
+                title: const Text('View past shopping sessions', style: TextStyle(fontSize: 14.0)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                onTap: () => _tabController.animateTo(1),
+              ),
+              const Divider(height: 1, color: AppColors.borderLight),
+              ListTile(
+                leading: const Icon(Icons.lock_outline, color: AppColors.primaryNavy),
+                title: const Text('Send password reset email', style: TextStyle(fontSize: 14.0)),
+                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
                 onTap: () async {
                   try {
                     await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email);
                     _message('Check your email for a password reset link.');
-                  } catch (_) { _message('Could not send the reset email.'); }
-                }),
+                  } catch (_) {
+                    _message('Could not send the reset email.');
+                  }
+                },
+              ),
             ],
           ),
         ),
@@ -381,6 +458,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   Future<void> _saveFields(UserModel user, Map<String, dynamic> fields) async {
+    if (widget.onSaveProfile != null) {
+      await widget.onSaveProfile!(fields);
+      return;
+    }
     final ref = _profile;
     if (ref == null || ref.id != user.uid) throw StateError('Sign in to edit your profile.');
     await FirebaseFirestore.instance.runTransaction((tx) async {
@@ -393,73 +474,115 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     });
   }
 
-  Future<void> _changePhoto(UserModel user) async {
-    try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery,
-          maxWidth: 320, maxHeight: 320, imageQuality: 75);
-      if (image == null) return;
-      final bytes = await image.readAsBytes();
-      if (bytes.length > 300000) { _message('Choose a smaller picture.'); return; }
-      await _saveFields(user, {'profile_photo': base64Encode(bytes)});
-      _message('Profile picture updated.');
-    } catch (_) { _message('Could not save the profile picture. Please try again.'); }
-  }
-
-  void _showEditProfileDialog(BuildContext context, UserModel user) {
-    final nameCtrl = TextEditingController(text: user.fullName);
-    final phoneCtrl = TextEditingController(text: user.phone ?? '');
-
-    showDialog(
+  void _showPhotoOptions(UserModel user, {required bool hasPhoto}) {
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Edit Profile Info', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
+      builder: (ctx) => SafeArea(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Full Name',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person_rounded),
-              ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: AppColors.primaryNavy),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _changePhoto(user, ImageSource.gallery);
+              },
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: phoneCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Mobile Phone',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.phone_rounded),
-              ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primaryNavy),
+              title: const Text('Take a Photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _changePhoto(user, ImageSource.camera);
+              },
             ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppColors.alertRed),
+                title: const Text('Remove Photo', style: TextStyle(color: AppColors.alertRed)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await _saveFields(user, {'profile_photo': null});
+                    if (mounted) {
+                      setState(() {
+                        _overridePhoto = null;
+                        _photoRemoved = true;
+                      });
+                    }
+                    _message('Profile picture removed.');
+                  } catch (_) {
+                    _message('Could not remove the profile picture.');
+                  }
+                },
+              ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryNavy,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final newName = nameCtrl.text.trim();
-              if (newName.isEmpty) { _message('Enter your name.'); return; }
-              try {
-                await _saveFields(user, {'full_name': newName, 'phone': phoneCtrl.text.trim()});
-                await FirebaseAuth.instance.currentUser?.updateDisplayName(newName);
-                await FirebaseAuth.instance.currentUser?.getIdToken(true);
-                if (ctx.mounted) Navigator.pop(ctx);
-                _message('Profile updated.');
-              } catch (_) { _message('Could not finish saving your profile. Please try again.'); }
-            },
-            child: const Text('Save Changes'),
-          ),
-        ],
+      ),
+    );
+  }
+
+  Future<void> _changePhoto(UserModel user, ImageSource source) async {
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 320,
+        maxHeight: 320,
+        imageQuality: 75,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 300000) {
+        _message('Choose a smaller picture.');
+        return;
+      }
+      final encoded = base64Encode(bytes);
+      await _saveFields(user, {'profile_photo': encoded});
+      if (mounted) {
+        setState(() {
+          _overridePhoto = encoded;
+          _photoRemoved = false;
+        });
+      }
+      _message('Profile picture updated.');
+    } catch (_) {
+      _message('Could not save the profile picture. Please try again.');
+    }
+  }
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    UserModel user, {
+    required String homeStore,
+  }) {
+    return showDialog(
+      context: context,
+      builder: (_) => _EditProfileDialog(
+        user: user,
+        homeStore: homeStore,
+        onSave: (newName, newPhone, newStore) async {
+          await _saveFields(user, {
+            'full_name': newName,
+            'phone': newPhone,
+            'home_store': newStore,
+          });
+          if (Firebase.apps.isNotEmpty) {
+            final fbUser = FirebaseAuth.instance.currentUser;
+            if (fbUser != null) {
+              await fbUser.updateDisplayName(newName);
+              await fbUser.getIdToken(true);
+            }
+          }
+          if (mounted) {
+            setState(() {
+              _overrideName = newName;
+              _overridePhone = newPhone;
+              _overrideHomeStore = newStore;
+            });
+          }
+          _message('Profile updated.');
+        },
       ),
     );
   }
@@ -597,5 +720,146 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       },
     );
   }
+}
 
+class _EditProfileDialog extends StatefulWidget {
+  final UserModel user;
+  final String homeStore;
+  final Future<void> Function(String name, String phone, String store) onSave;
+
+  const _EditProfileDialog({
+    required this.user,
+    required this.homeStore,
+    required this.onSave,
+  });
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _storeCtrl;
+  String? _inlineError;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.user.fullName);
+    _phoneCtrl = TextEditingController(text: widget.user.phone ?? '');
+    _storeCtrl = TextEditingController(text: widget.homeStore);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _storeCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final newName = _nameCtrl.text.trim();
+    final newPhone = _phoneCtrl.text.trim();
+    final newStore = _storeCtrl.text.trim().isEmpty
+        ? 'Happy Mart - Mian Channu, Pakistan'
+        : _storeCtrl.text.trim();
+    if (newName.isEmpty) {
+      setState(() => _inlineError = 'Full name is required.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _inlineError = null;
+    });
+    try {
+      await widget.onSave(newName, newPhone, newStore);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _inlineError = 'Could not save profile: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Text('Edit Profile Info', style: TextStyle(fontWeight: FontWeight.bold)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('edit_full_name_field'),
+              controller: _nameCtrl,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Full Name',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.person_rounded),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('edit_phone_field'),
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Mobile Phone',
+                hintText: 'e.g. 03001234567',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.phone_rounded),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('edit_home_store_field'),
+              controller: _storeCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Home Store',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.store_mall_directory_rounded),
+              ),
+            ),
+            if (_inlineError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _inlineError!,
+                style: const TextStyle(color: AppColors.alertRed, fontSize: 12.5),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          key: const Key('save_profile_button'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primaryNavy,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Text('Save Changes'),
+        ),
+      ],
+    );
+  }
 }
