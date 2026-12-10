@@ -6,6 +6,7 @@ import 'package:scango/features/session/data/models/session_model.dart';
 import 'package:scango/features/session/presentation/bloc/session_bloc.dart';
 import 'package:scango/features/session/presentation/bloc/session_event.dart';
 import 'package:scango/features/session/presentation/bloc/session_state.dart';
+import 'package:scango/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:scango/features/session/presentation/screens/cart_review_screen.dart';
 import 'package:scango/features/session/presentation/screens/pre_payment_receipt_screen.dart';
 
@@ -122,7 +123,7 @@ void main() {
       expect(find.text('Pay at the counter'), findsOneWidget);
     });
 
-    testWidgets('CartReviewScreen navigates to PrePaymentReceiptScreen on checkout tap', (tester) async {
+    testWidgets('CartReviewScreen navigates to PaymentMethodScreen on Online Payment tap', (tester) async {
       final repository = sessionGateway(initialSession: testSession);
       final sessionBloc = SessionBloc(sessionRepository: repository);
 
@@ -141,21 +142,19 @@ void main() {
 
       await tester.tap(checkoutBtn);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Online Payment'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PrePaymentReceiptScreen), findsOneWidget);
-      expect(find.text('HAPPY MART'), findsOneWidget);
-      expect(find.text('Total Amount:'), findsOneWidget);
-      expect(find.text('Rs.2950.00'), findsWidgets);
+      expect(find.byType(PaymentMethodScreen), findsOneWidget);
+      expect(find.text('Select Payment Method'), findsOneWidget);
 
       // Verify back navigation works
-      final backBtn = find.byKey(const Key('pre_payment_back_button'));
+      final backBtn = find.byKey(const Key('payment_method_back_button'));
       expect(backBtn, findsOneWidget);
       await tester.tap(backBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(PrePaymentReceiptScreen), findsNothing);
+      expect(find.byType(PaymentMethodScreen), findsNothing);
       expect(find.byType(CartReviewScreen), findsOneWidget);
     });
   });

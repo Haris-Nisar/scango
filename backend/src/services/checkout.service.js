@@ -70,15 +70,17 @@ class CheckoutService {
     if (session.status === SESSION_STATUS.PENDING_PAYMENT && session.is_locked === true) {
       logger.info(`Session [${cleanSessionId}] already frozen in PENDING_PAYMENT. Returning existing checkout contract.`);
       const currentItems = Array.isArray(session.items) ? session.items : [];
+      const { subtotal } = cartTotals(currentItems);
+      const effectiveSubtotal = session.subtotal || subtotal;
       return {
         session_id: cleanSessionId,
         status: SESSION_STATUS.PENDING_PAYMENT,
         is_locked: true,
         frozen_at: session.frozen_at || session.updated_at,
         items_count: currentItems.reduce((acc, it) => acc + (it.quantity || 1), 0),
-        subtotal: session.subtotal || 0.0,
-        tax_amount: session.tax_amount || 0.0,
-        total_amount: session.total_amount || 0.0,
+        subtotal: effectiveSubtotal,
+        tax_amount: 0,
+        total_amount: effectiveSubtotal,
         items: currentItems,
         payment_pathways: ['ONLINE_GATEWAY', 'CASH_COUNTER'],
       };

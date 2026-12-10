@@ -7,6 +7,8 @@ import 'package:scango/features/session/data/repositories/session_repository.dar
 import 'package:scango/features/session/presentation/bloc/session_bloc.dart';
 import 'package:scango/features/session/presentation/bloc/session_event.dart';
 import 'package:scango/features/session/presentation/bloc/session_state.dart';
+import 'package:scango/features/payment/presentation/screens/cash_checkout_screen.dart';
+import 'package:scango/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:scango/features/session/presentation/screens/cart_review_screen.dart';
 
 import 'package:scango/features/session/presentation/screens/session_screen.dart';
@@ -256,10 +258,89 @@ void main() {
       // Tap sticky checkout button
       await tester.tap(find.text('Checkout'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
+      expect(find.text('Online Payment'), findsOneWidget);
+      expect(find.text('Payment at Cashier Counter'), findsOneWidget);
+      await tester.tap(find.text('Online Payment'));
       await tester.pumpAndSettle();
 
       expect(checkoutTriggered, isTrue);
+    });
+
+    testWidgets('displays subtotal without adding tax charges to total',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final taxedSession = sessionWithItems.copyWith(
+        subtotal: 1200.0,
+        taxAmount: 216.0,
+        totalAmount: 1416.0,
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          CartReviewScreen(initialSession: taxedSession),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rs.1200'), findsNWidgets(2));
+      expect(find.text('(Rs.1200)'), findsOneWidget);
+      expect(find.text('Rs.1416'), findsNothing);
+      expect(find.text('(Rs.1416)'), findsNothing);
+    });
+
+    testWidgets('tapping Payment at Cashier Counter navigates to CashCheckoutScreen',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        createTestWidget(
+          CartReviewScreen(initialSession: sessionWithItems),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Payment at Cashier Counter'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CashCheckoutScreen), findsOneWidget);
+      expect(find.text('Pay at the counter'), findsOneWidget);
+    });
+
+    testWidgets('tapping Online Payment navigates to PaymentMethodScreen',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        createTestWidget(
+          CartReviewScreen(initialSession: sessionWithItems),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Online Payment'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaymentMethodScreen), findsOneWidget);
     });
 
     testWidgets('renders empty cart state when session items list is empty',

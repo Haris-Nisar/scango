@@ -167,7 +167,7 @@ class ProductService {
         category: String(productData.category).trim(),
         unit_price: price,
         price: price,
-        tax_rate: productData.tax_rate !== undefined ? parseFloat(productData.tax_rate) : 0.18,
+        tax_rate: productData.tax_rate !== undefined ? parseFloat(productData.tax_rate) : 0,
         stock_quantity: parseInt(productData.stock_quantity, 10) || 100,
         unit: productData.unit ? String(productData.unit).trim() : 'pack',
         image_url: productData.image_url ? String(productData.image_url).trim() : 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',

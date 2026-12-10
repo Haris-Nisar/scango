@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/circular_back_button.dart';
+import '../../../payment/presentation/screens/cash_checkout_screen.dart';
+import '../../../payment/presentation/screens/payment_method_screen.dart';
 import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
-import 'pre_payment_receipt_screen.dart';
 
 /// Screen: Shopping Cart & Checkout Review (Matching Image 1: Checkout & Scan counter)
 class CartReviewScreen extends StatelessWidget {
@@ -486,12 +487,14 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
+  double _cartSubtotal(SessionModel session) => session.subtotal > 0
+      ? session.subtotal
+      : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+
   /// Order Summary Card (Solid Navy #1A3D63)
   Widget _buildOrderSummaryCard(SessionModel session) {
-    final subtotal = session.subtotal > 0
-        ? session.subtotal
-        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
-    final total = session.totalAmount > 0 ? session.totalAmount : subtotal;
+    final subtotal = _cartSubtotal(session);
+    final total = subtotal;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -560,9 +563,7 @@ class CartReviewScreen extends StatelessWidget {
 
   /// Sticky Bottom Checkout Bar (Solid Navy #1A3D63)
   Widget _buildStickyCheckoutBar(BuildContext context, SessionModel session) {
-    final total = session.totalAmount > 0
-        ? session.totalAmount
-        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+    final total = _cartSubtotal(session);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -612,11 +613,9 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Checkout Confirmation Modal Card (Matching Image 1 Right Panel: Scan counter)
+  /// Checkout Payment Choice Modal (Online Payment vs Payment at Cashier Counter)
   void _showCheckoutConfirmation(BuildContext context, SessionModel session) {
-    final total = session.totalAmount > 0
-        ? session.totalAmount
-        : session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
+    final total = _cartSubtotal(session);
 
     showModalBottomSheet(
       context: context,
@@ -640,7 +639,7 @@ class CartReviewScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Checkout',
+              'Choose Payment Method',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -658,55 +657,62 @@ class CartReviewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Ready for Receipt Generation and Payment Method.',
+              'Select how you would like to complete your payment.',
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.black87,
+                color: Colors.black54,
                 height: 1.3,
               ),
             ),
-            const SizedBox(height: 22),
-            GestureDetector(
-              onTap: () async {
-                Navigator.pop(ctx);
-                late final SessionModel frozen;
-                try {
-                  frozen = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
-                } catch (error) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $error')));
-                  return;
-                }
-                if (!context.mounted) return;
-                if (onCheckout != null) {
-                  onCheckout!();
-                } else {
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => PrePaymentReceiptScreen(session: frozen),
-                  ));
-                }
-              },
-              child: Container(
-                height: 48,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: brandNavy,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: brandNavy.withValues(alpha: 0.3),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                key: const Key('online_payment_option'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: brandNavy,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
+                ),
+                onPressed: () => _proceedToCheckout(
+                  context,
+                  ctx,
+                  session,
+                  onlinePayment: true,
+                ),
+                icon: const Icon(Icons.payment, size: 20),
+                label: const Text(
+                  'Online Payment',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const Key('cashier_counter_payment_option'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: brandNavy,
+                  side: const BorderSide(color: brandNavy, width: 1.4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => _proceedToCheckout(
+                  context,
+                  ctx,
+                  session,
+                  onlinePayment: false,
+                ),
+                icon: const Icon(Icons.storefront_outlined, size: 20),
+                label: const Text(
+                  'Payment at Cashier Counter',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -715,6 +721,36 @@ class CartReviewScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _proceedToCheckout(
+    BuildContext context,
+    BuildContext sheetContext,
+    SessionModel session, {
+    required bool onlinePayment,
+  }) async {
+    Navigator.pop(sheetContext);
+    late final SessionModel frozen;
+    try {
+      frozen = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Checkout failed: $error')),
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    if (onCheckout != null) {
+      onCheckout!();
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => onlinePayment
+          ? PaymentMethodScreen(session: frozen)
+          : CashCheckoutScreen(session: frozen),
+    ));
   }
 
   /// Dialog confirming single item removal

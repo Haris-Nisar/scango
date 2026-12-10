@@ -21,7 +21,7 @@ class ProductModel extends Equatable {
     required this.category,
     required this.price,
     double? unitPrice,
-    this.taxRate = 0.18,
+    this.taxRate = 0.0,
     this.stockQuantity = 100,
     this.unit = 'piece',
     this.imageUrl = '',
@@ -41,8 +41,8 @@ class ProductModel extends Equatable {
     final rawUnitPrice = json['unit_price'] ?? json['price'] ?? 0;
     final parsedUnitPrice = rawUnitPrice is num ? rawUnitPrice.toDouble() : double.tryParse(rawUnitPrice.toString()) ?? parsedPrice;
 
-    final rawTax = json['tax_rate'] ?? 0.18;
-    final parsedTax = rawTax is num ? rawTax.toDouble() : double.tryParse(rawTax.toString()) ?? 0.18;
+    final rawTax = json['tax_rate'] ?? 0.0;
+    final parsedTax = rawTax is num ? rawTax.toDouble() : double.tryParse(rawTax.toString()) ?? 0.0;
 
     final rawStock = json['stock_quantity'] ?? 100;
     final parsedStock = rawStock is int ? rawStock : int.tryParse(rawStock.toString()) ?? 100;

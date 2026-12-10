@@ -22,7 +22,7 @@ class SessionItemModel extends Equatable {
     this.imageUrl,
     this.category,
     this.notes,
-    this.taxRate = 0.18,
+    this.taxRate = 0.0,
     this.unit = 'piece',
   });
 
@@ -44,7 +44,7 @@ class SessionItemModel extends Equatable {
       imageUrl: json['image_url'] as String?,
       category: json['category'] as String?,
       notes: json['notes'] as String?,
-      taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 0.18,
+      taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 0.0,
       unit: json['unit'] as String? ?? 'piece',
     );
   }
