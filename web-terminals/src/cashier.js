@@ -65,7 +65,7 @@ lookup.addEventListener('submit', async event => {
       return line;
     });
     byId('items').replaceChildren(...lines);
-    byId('totals').textContent = 'Subtotal ' + money(record.subtotal ?? 0) + ' / Tax ' + money(record.tax_amount ?? 0);
+    byId('totals').textContent = 'Subtotal ' + money(record.subtotal ?? 0) + (record.tax_amount > 0 ? ' / Tax ' + money(record.tax_amount) : '');
     review.querySelector('details').open = false;
     const settled = ['PAID', 'EXIT_CLEARED'].includes(record.status) || record.payment_status === 'PAID';
     byId('paid').disabled = settled || record.status !== 'PENDING_PAYMENT' || !record.is_locked;

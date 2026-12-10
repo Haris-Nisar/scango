@@ -100,7 +100,7 @@ void main() {
       expect(find.descendant(of: find.byType(ReceiptDetailDialog), matching: find.textContaining('SE-998877-AU')), findsOneWidget);
       expect(find.text('Shan Biryani Masala 50g'), findsOneWidget);
       expect(find.text('MilkPak 1L'), findsOneWidget);
-      expect(find.text('GST Tax (18% FBR Rate)'), findsOneWidget);
+      expect(find.text('Tax'), findsOneWidget);
       expect(find.text('Grand Total'), findsOneWidget);
       expect(
         find.descendant(

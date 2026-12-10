@@ -323,7 +323,6 @@ function renderTable() {
       <!-- Price -->
       <td class="py-3 px-4 font-mono">
         <span class="font-bold text-slate-900 block text-xs">${formatPkr(item.price || item.unit_price)}</span>
-        <span class="text-slate-400 text-[10px] block">Incl. 18% GST</span>
       </td>
 
       <!-- Stock -->
@@ -554,7 +553,7 @@ productForm.addEventListener('submit', async (e) => {
       unit,
       image_url: finalImageUrl,
       description,
-      tax_rate: 0.18,
+      tax_rate: 0,
       is_active: true
     };
 

@@ -78,18 +78,18 @@ class DefaultSessionRepository implements SessionRepository {
   @override
   Future<SessionModel> addItemToCart(String sessionId, {required String barcode, int quantity = 1, String? notes}) async =>
       _session(await _api.request('POST', '/sessions/$sessionId/items', data: {
-        'barcode': barcode, 'quantity': quantity, 'notes': ?notes,
+        'resume_shopping': true, 'barcode': barcode, 'quantity': quantity, 'notes': ?notes,
       }));
 
   @override
   Future<SessionModel> updateItemQuantity(String sessionId, {required String barcode, int? quantity, int? delta, String? notes}) async =>
-      _session(await _api.request('PATCH', '/sessions/$sessionId/items/$barcode', data: {
-        'quantity': ?quantity, 'delta': ?delta, 'notes': ?notes,
+      _session(await _api.request('PATCH', '/sessions/$sessionId/items/${Uri.encodeComponent(barcode)}', data: {
+        'resume_shopping': true, 'quantity': ?quantity, 'delta': ?delta, 'notes': ?notes,
       }));
 
   @override
   Future<SessionModel> clearCart(String sessionId) async =>
-      _session(await _api.request('DELETE', '/sessions/$sessionId/items'));
+      _session(await _api.request('DELETE', '/sessions/$sessionId/items', data: {'resume_shopping': true}));
 
   @override
   Future<SessionModel> validateAndFreezeCart(String sessionId) async =>

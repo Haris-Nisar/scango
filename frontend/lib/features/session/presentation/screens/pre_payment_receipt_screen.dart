@@ -266,7 +266,7 @@ class PrePaymentReceiptScreen extends StatelessWidget {
           const SizedBox(height: 14),
 
           Text('Subtotal: Rs.${session.subtotal.toStringAsFixed(2)}'),
-          Text('Tax: Rs.${session.taxAmount.toStringAsFixed(2)}'),
+          if (session.taxAmount > 0) Text('Tax: Rs.${session.taxAmount.toStringAsFixed(2)}'),
           // Total Amount
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

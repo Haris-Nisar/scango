@@ -15,7 +15,10 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionCancelRequested>(_onCancelRequested);
     on<SessionUpdated>(_onSessionUpdated);
     on<SessionAddItemRequested>(_onAddItemRequested);
-    on<SessionUpdateItemQuantityRequested>(_onUpdateItemQuantityRequested);
+    on<SessionUpdateItemQuantityRequested>(
+      _onUpdateItemQuantityRequested,
+      transformer: (events, handle) => events.asyncExpand(handle),
+    );
     on<SessionClearCartRequested>(_onClearCartRequested);
     on<SessionCheckoutValidateRequested>(_onCheckoutValidateRequested);
   }

@@ -2,14 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/circular_back_button.dart';
-import '../../../payment/presentation/screens/cash_checkout_screen.dart';
 import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
 import '../bloc/session_event.dart';
 import '../bloc/session_state.dart';
 import 'cart_review_screen.dart';
-import 'pre_payment_receipt_screen.dart';
 
 /// Screen CUST-07: Active Shopping Session (Matching Panel 1: Session Start)
 class SessionScreen extends StatelessWidget {
@@ -59,6 +57,15 @@ class SessionScreen extends StatelessWidget {
           );
         }
         final hasItems = session.items.isNotEmpty;
+        final openCart = onViewCartTap ?? () {
+          final bloc = context.read<SessionBloc>();
+          Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => BlocProvider.value(
+              value: bloc,
+              child: CartReviewScreen(initialSession: session),
+            ),
+          ));
+        };
 
         return Scaffold(
           backgroundColor: Colors.white,
@@ -213,19 +220,7 @@ class SessionScreen extends StatelessWidget {
                   // 3. Cart Status Card
                   Expanded(
                     child: GestureDetector(
-                      onTap: hasItems
-                          ? onViewCartTap ?? () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: context.read<SessionBloc>(),
-                                    child: CartReviewScreen(initialSession: session),
-                                  ),
-                                ),
-                              );
-                            }
-                          : null,
+                      onTap: hasItems ? openCart : null,
                       child: Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
@@ -281,7 +276,7 @@ class SessionScreen extends StatelessWidget {
 
                   // 4. Proceed to Checkout Button
                   GestureDetector(
-                    onTap: () => _showCheckoutModeSheet(context, session),
+                    onTap: openCart,
                     child: Container(
                       height: 48,
                       decoration: BoxDecoration(
@@ -381,137 +376,6 @@ class SessionScreen extends StatelessWidget {
             child: const Text('End Session', style: TextStyle(color: Colors.white)),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _showCheckoutModeSheet(BuildContext context, SessionModel session) async {
-    if (session.items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your cart is empty. Scan an item before checking out.'),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
-
-    try {
-      session = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
-    } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $error')));
-      return;
-    }
-    if (!context.mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Choose Checkout & Payment Mode',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: brandNavy,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Total Payable: PKR ${session.totalAmount.toStringAsFixed(0)}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-
-              // Option 1: Pay with a mobile wallet
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: brandNavy, width: 1.5),
-                ),
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: brandNavy.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.credit_card_rounded, color: brandNavy),
-                ),
-                title: const Text('Pay with a mobile wallet', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('JazzCash or EasyPaisa'),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: brandNavy),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PrePaymentReceiptScreen(session: session),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 12),
-
-              // Option 2: Pay cash at the counter at Counter
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                ),
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.point_of_sale_rounded, color: Colors.green),
-                ),
-                title: const Text('Cash or physical card', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Show your session ID to the cashier.'),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CashCheckoutScreen(session: session),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        ),
       ),
     );
   }

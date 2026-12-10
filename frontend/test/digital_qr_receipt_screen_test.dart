@@ -198,7 +198,7 @@ void main() {
       // Now items and tax should be visible
       expect(find.text('2x Shan Biryani Masala 50g'), findsOneWidget);
       expect(find.text('1x Dalda Cooking Oil 1 Litre Pouch'), findsOneWidget);
-      expect(find.text('FBR Sales Tax (18% GST)'), findsOneWidget);
+      expect(find.text('Tax'), findsOneWidget);
       expect(find.text('Subtotal'), findsOneWidget);
     });
 

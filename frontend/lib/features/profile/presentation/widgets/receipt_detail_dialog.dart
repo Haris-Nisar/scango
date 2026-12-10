@@ -261,7 +261,7 @@ class ReceiptDetailDialog extends StatelessWidget {
               // Math Totals
               _buildMathRow('Subtotal', receipt.formattedSubtotal),
               const SizedBox(height: 4),
-              _buildMathRow('GST Tax (18% FBR Rate)', receipt.formattedGst),
+              if (receipt.gst > 0) _buildMathRow('Tax', receipt.formattedGst),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

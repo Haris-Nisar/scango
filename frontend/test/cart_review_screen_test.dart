@@ -9,6 +9,8 @@ import 'package:scango/features/session/presentation/bloc/session_event.dart';
 import 'package:scango/features/session/presentation/bloc/session_state.dart';
 import 'package:scango/features/session/presentation/screens/cart_review_screen.dart';
 
+import 'package:scango/features/session/presentation/screens/session_screen.dart';
+
 void main() {
   group('CartReviewScreen (Screen CUST-13: UI/Mobile/Checkout.png) Widget Tests', () {
     late SessionRepository mockRepository;
@@ -25,8 +27,8 @@ void main() {
         status: 'ACTIVE',
         startTime: DateTime.now().subtract(const Duration(minutes: 20)),
         subtotal: 1000.0,
-        taxAmount: 180.0,
-        totalAmount: 1180.0,
+        taxAmount: 0,
+        totalAmount: 1000.0,
         items: const [
           SessionItemModel(
             barcode: '8961014111223',
@@ -77,7 +79,7 @@ void main() {
       );
     }
 
-    testWidgets('renders all CUST-13 items, cards, steppers, summary, and sticky checkout bar',
+    testWidgets('Proceed to checkout opens the editable Shopping Cart with the session totals',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -88,15 +90,38 @@ void main() {
 
       await tester.pumpWidget(
         createTestWidget(
-          CartReviewScreen(initialSession: sessionWithItems),
+          SessionScreen(initialSession: sessionWithItems),
         ),
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Proceed to checkout'));
+      await tester.pumpAndSettle();
+
       for (final label in ['Shopping Cart', 'SHAN BIRYANI MASALA 50G', 'TAPAL DANEDAR BLACK TEA 400G',
-        'Rs.150', 'Rs.700', 'Subtotal', 'Rs.1000', 'Total', 'Rs.1180', 'Clear Cart', 'End Session', 'Checkout']) {
+        'Rs.150', 'Rs.700', 'Subtotal', 'Total', 'Clear Cart', 'End Session', 'Checkout']) {
         expect(find.text(label), findsOneWidget);
       }
+    });
+
+    testWidgets('editing quantity updates the cart and checkout total', (tester) async {
+      await tester.pumpWidget(createTestWidget(CartReviewScreen(initialSession: sessionWithItems)));
+      await tester.tap(find.byTooltip('Edit quantity').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '4');
+      await tester.tap(find.text('Update'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        if (sessionBloc.state is! SessionActive) {
+          await sessionBloc.stream.first.timeout(const Duration(seconds: 5));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('Rs.1300'), findsNWidgets(2));
+      expect(find.text('(Rs.1300)'), findsOneWidget);
+      expect((sessionBloc.state as SessionActive).session.items.first.quantity, 4);
+      expect(find.byTooltip('Scan another product'), findsOneWidget);
     });
 
     testWidgets('tapping delete (X) on item opens confirmation dialog and can be cancelled',

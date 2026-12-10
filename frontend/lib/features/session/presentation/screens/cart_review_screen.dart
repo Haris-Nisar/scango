@@ -73,6 +73,14 @@ class CartReviewScreen extends StatelessWidget {
               ),
             ),
             centerTitle: true,
+            actions: [
+              if (hasItems && !session.isLocked)
+                IconButton(
+                  tooltip: 'Scan another product',
+                  icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+                  onPressed: () => _scanProduct(context, session),
+                ),
+            ],
           ),
           body: hasItems
               ? _buildCartContent(context, session)
@@ -82,6 +90,58 @@ class CartReviewScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  void _scanProduct(BuildContext context, SessionModel session) {
+    if (onScanProduct != null) {
+      onScanProduct!();
+      return;
+    }
+    final bloc = context.read<SessionBloc>();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ScanScreen(
+        onAddToCart: (product, qty, notes) =>
+            bloc.addScannedItem(session.sessionId, product.barcode, qty, notes),
+      ),
+    ));
+  }
+
+  Future<void> _editQuantity(BuildContext context, SessionModel session, SessionItemModel item) async {
+    final form = GlobalKey<FormState>();
+    int? quantity;
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Update quantity'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            initialValue: item.quantity.toString(),
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: 'Quantity', helperText: item.name),
+            validator: (value) {
+              quantity = int.tryParse(value?.trim() ?? '');
+              return quantity == null || quantity! < 1 ? 'Enter a whole number of 1 or more.' : null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialog, quantity);
+            },
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    if (context.mounted && result != null && result != item.quantity) {
+      context.read<SessionBloc>().add(SessionUpdateItemQuantityRequested(
+        sessionId: session.sessionId, barcode: item.barcode, quantity: result,
+      ));
+    }
   }
 
   /// Empty Cart State View
@@ -118,21 +178,7 @@ class CartReviewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             GestureDetector(
-              onTap: () {
-                if (onScanProduct != null) {
-                  onScanProduct!();
-                } else {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (scanCtx) => ScanScreen(
-                        onAddToCart: (product, qty, notes) => context.read<SessionBloc>().addScannedItem(
-                            session.sessionId, product.barcode, qty, notes,
-                          ),
-                      ),
-                    ),
-                  );
-                }
-              },
+              onTap: () => _scanProduct(context, session),
               child: Container(
                 height: 46,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -364,21 +410,27 @@ class CartReviewScreen extends StatelessWidget {
                         const SizedBox(width: 8),
 
                         // Quantity
-                        Container(
-                          width: 32,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.black26, width: 1),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            '${item.quantity}',
-                            style: const TextStyle(
-                              fontSize: 13.0,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                        InkWell(
+                          onTap: () => _editQuantity(context, session, item),
+                          child: Tooltip(
+                            message: 'Edit quantity',
+                            child: Container(
+                              width: 32,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: Colors.black26, width: 1),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${item.quantity}',
+                                style: const TextStyle(
+                                  fontSize: 13.0,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
                             ),
                           ),
                         ),

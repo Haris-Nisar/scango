@@ -101,8 +101,8 @@ void main() {
         status: 'ACTIVE',
         startTime: DateTime.now().subtract(const Duration(minutes: 15)),
         subtotal: 1000.0,
-        taxAmount: 180.0,
-        totalAmount: 1180.0,
+        taxAmount: 0,
+        totalAmount: 1000.0,
         items: const [
           SessionItemModel(
             barcode: '8961014111223',
@@ -168,7 +168,7 @@ void main() {
       // Verify Session ID Header is rendered
       expect(find.text('987654'), findsOneWidget);
       expect(find.text('Your Cart is Empty now!'), findsNothing);
-      expect(find.textContaining('Total: PKR 1180.00'), findsOneWidget);
+      expect(find.textContaining('Total: PKR 1000.00'), findsOneWidget);
       final viewCartButton = find.text('Cart (3 items)');
       expect(viewCartButton, findsOneWidget);
 

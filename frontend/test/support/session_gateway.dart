@@ -33,8 +33,8 @@ DefaultSessionRepository sessionGateway({SessionModel? initialSession}) {
         }
       }
       final subtotal = items.fold(0.0, (sum, item) => sum + item.totalPrice);
-      session = session.copyWith(items: items, subtotal: subtotal, taxAmount: subtotal * 0.18,
-        totalAmount: subtotal * 1.18);
+      session = session.copyWith(items: items, subtotal: subtotal, taxAmount: 0,
+        totalAmount: subtotal);
       data = session.toJson();
     } else if (!(path.endsWith('/active') || path.endsWith('/start') || path.endsWith(session.sessionId))) {
       handler.reject(DioException(requestOptions: req, error: 'Unexpected test request: $path'));

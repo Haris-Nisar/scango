@@ -647,15 +647,15 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    if (receipt.taxAmount > 0) Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
-                          'FBR Sales Tax (18% GST)',
+                          'Tax',
                           style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                         Text(
-                          'PKR ${_formatCurrency(receipt.taxAmount > 0 ? receipt.taxAmount : (receipt.totalAmount > receipt.subtotal ? receipt.totalAmount - receipt.subtotal : (receipt.subtotal * 0.18)))}',
+                          'PKR ${_formatCurrency(receipt.taxAmount)}',
                           style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                       ],
