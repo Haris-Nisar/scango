@@ -114,7 +114,7 @@ class CashCheckoutScreen extends StatelessWidget {
                       child: Column(
                         children: [
                           const Text(
-                            'TELL THIS CODE TO CASHIER',
+                            'SESSION ID',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -124,23 +124,23 @@ class CashCheckoutScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
-                            cashierCode,
+                            session.sessionId,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 30,
+                              fontSize: 28,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 4,
+                              letterSpacing: 3,
                               color: brandNavy,
                             ),
                           ),
                           if (cashierCode != session.sessionId) ...[
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
-                              'Session ID: ${session.sessionId}',
+                              'Tell cashier code: $cashierCode',
                               style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black54,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: brandNavy,
                               ),
                             ),
                           ],

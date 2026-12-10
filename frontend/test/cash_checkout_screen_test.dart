@@ -42,8 +42,8 @@ void main() {
       ),
     ));
 
-    expect(find.text('927789'), findsOneWidget);
-    expect(find.text('Session ID: SE-927789-AU'), findsOneWidget);
+    expect(find.text('SE-927789-AU'), findsOneWidget);
+    expect(find.text('Tell cashier code: 927789'), findsOneWidget);
     expect(find.text('PKR 1200.00'), findsOneWidget);
   });
 }

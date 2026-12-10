@@ -223,6 +223,9 @@ async function loadStaff() {
           <td class="py-3.5 px-5 font-mono text-slate-700 text-xs font-semibold">
             ${s.email}
           </td>
+          <td class="py-3.5 px-5 font-mono text-slate-500 text-xs">
+            ••••••••
+          </td>
 
           <td class="py-3.5 px-5">
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
@@ -231,6 +234,14 @@ async function loadStaff() {
             </span>
           </td>
           <td class="py-3.5 px-5 text-right space-x-2">
+            <button 
+              type="button" 
+              data-password-id="${s.id}" 
+              data-password-email="${s.email}" 
+              class="reset-password-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition"
+            >
+              Set Password
+            </button>
             <button 
               type="button" 
               data-toggle-id="${s.id}" 
@@ -249,6 +260,26 @@ async function loadStaff() {
         </tr>
       `;
     }).join('');
+
+    // Attach Set Password Handlers
+    document.querySelectorAll('.reset-password-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const staffId = e.currentTarget.getAttribute('data-password-id');
+        const staffEmail = e.currentTarget.getAttribute('data-password-email');
+        const newPassword = window.prompt(`Enter new password for ${staffEmail} (min 6 characters):`);
+        if (!newPassword) return;
+        if (newPassword.length < 6) {
+          alert('Password must be at least 6 characters.');
+          return;
+        }
+        try {
+          await ManagerApi.updateStaffAccess(staffId, { password: newPassword });
+          alert(`Password updated for ${staffEmail}.`);
+        } catch (err) {
+          alert(`Error updating password: ${err.message}`);
+        }
+      });
+    });
 
     // Attach Toggle Handlers
     document.querySelectorAll('.toggle-staff-btn').forEach(btn => {
