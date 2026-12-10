@@ -25,6 +25,9 @@ class CartReviewScreen extends StatelessWidget {
     this.onScanProduct,
   });
 
+  String _price(double amount) =>
+      amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2);
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<SessionBloc, SessionState>(
@@ -379,7 +382,7 @@ class CartReviewScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Rs.${item.unitPrice.toStringAsFixed(0)}',
+                      'Rs.${_price(item.unitPrice)}',
                       style: const TextStyle(
                         fontSize: 14.0,
                         fontWeight: FontWeight.bold,
@@ -558,7 +561,7 @@ class CartReviewScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Rs.${subtotal.toStringAsFixed(0)}',
+                'Rs.${_price(subtotal)}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
@@ -582,7 +585,7 @@ class CartReviewScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Rs.${total.toStringAsFixed(0)}',
+                'Rs.${_price(total)}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,
@@ -633,7 +636,7 @@ class CartReviewScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '(Rs.${total.toStringAsFixed(0)})',
+                  '(Rs.${_price(total)})',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -683,7 +686,7 @@ class CartReviewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Total : Rs.${total.toStringAsFixed(0)}',
+              'Total : Rs.${_price(total)}',
               style: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.bold,

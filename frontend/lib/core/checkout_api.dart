@@ -22,7 +22,8 @@ class CheckoutApi {
             Dio(
               BaseOptions(
                 connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
+                receiveTimeout: Duration(seconds: Uri.tryParse(baseUrl.isEmpty ? defaultBaseUrl : baseUrl)?.host ==
+                    'scango-api-gateway.onrender.com' ? 90 : 15),
                 sendTimeout: const Duration(seconds: 10),
               ),
             );

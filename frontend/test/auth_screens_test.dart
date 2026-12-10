@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'support/fake_auth_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,9 +84,50 @@ void main() {
 
       expect(find.text('Forgot Password?'), findsOneWidget);
       expect(find.text('Email:'), findsOneWidget);
-      await tester.tap(find.text('Submit'));
+      await tester.tap(find.text('Send reset link'));
       await tester.pump();
       expect(find.text('Please enter a valid email address'), findsOneWidget);
     });
+
+    testWidgets('Recovery waits for Firebase, permits retry and resends to the submitted email', (tester) async {
+      final repo = _RecoveryRepository();
+      await tester.pumpWidget(createTestWidget(const LoginScreen(), repository: repo));
+      await tester.tap(find.text('Forgot Password?'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), 'customer@example.com');
+      await tester.tap(find.text('Send reset link'));
+      await tester.pump();
+      expect(find.text('Check Your Email'), findsNothing);
+      repo.pending.completeError(Exception('Check your connection'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check your connection'), findsOneWidget);
+      expect(find.text('Check Your Email'), findsNothing);
+
+      await tester.tap(find.text('Send reset link'));
+      await tester.pump();
+      repo.pending.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Check Your Email'), findsOneWidget);
+      await tester.tap(find.text('Resend reset link'));
+      await tester.pump();
+      repo.pending.complete();
+      await tester.pumpAndSettle();
+      expect(repo.requests, List.filled(3, 'customer@example.com'));
+      await tester.tap(find.text('Back to Sign In'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login'), findsOneWidget);
+    });
   });
+}
+
+class _RecoveryRepository extends FakeAuthRepository {
+  final requests = <String>[];
+  late Completer<void> pending;
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) {
+    requests.add(email);
+    pending = Completer<void>();
+    return pending.future;
+  }
 }

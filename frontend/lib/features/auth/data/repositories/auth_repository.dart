@@ -169,8 +169,15 @@ class DefaultAuthRepository implements AuthRepository {
     final normalizedEmail = email.trim().toLowerCase();
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: normalizedEmail);
-    } catch (e) {
-      throw Exception('Failed to send reset email: $e');
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'user-not-found') return;
+      final message = switch (error.code) {
+        'invalid-email' => 'Please enter a valid email address.',
+        'too-many-requests' => 'Too many requests. Please try again later.',
+        'network-request-failed' => 'Check your connection and try again.',
+        _ => 'Could not request a reset link. Please try again.',
+      };
+      throw Exception(message);
     }
   }
 
