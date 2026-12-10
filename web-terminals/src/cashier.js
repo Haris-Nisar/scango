@@ -51,10 +51,14 @@ lookup.addEventListener('submit', async event => {
     if (record.total_amount == null || !Number.isFinite(Number(record.total_amount))) {
       throw new Error('This session has no payment amount.');
     }
-    session = record;
-    byId('session-id').value = record.session_id;
-    byId('shopper').value = record.customer_name || 'Customer';
-    byId('amount').value = money(record.total_amount);
+    session = {
+      ...record,
+      tax_amount: 0,
+      total_amount: Number(record.subtotal) > 0 ? Number(record.subtotal) : Number(record.total_amount),
+    };
+    byId('session-id').value = session.session_id;
+    byId('shopper').value = session.customer_name || 'Customer';
+    byId('amount').value = money(session.total_amount);
     const end = record.end_time && new Date(record.end_time);
     byId('end-time').value = end && Number.isFinite(end.getTime())
       ? end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -65,7 +69,7 @@ lookup.addEventListener('submit', async event => {
       return line;
     });
     byId('items').replaceChildren(...lines);
-    byId('totals').textContent = 'Subtotal ' + money(record.subtotal ?? 0) + (record.tax_amount > 0 ? ' / Tax ' + money(record.tax_amount) : '');
+    byId('totals').textContent = 'Subtotal ' + money(session.subtotal ?? session.total_amount);
     review.querySelector('details').open = false;
     const settled = ['PAID', 'EXIT_CLEARED'].includes(record.status) || record.payment_status === 'PAID';
     byId('paid').disabled = settled || record.status !== 'PENDING_PAYMENT' || !record.is_locked;

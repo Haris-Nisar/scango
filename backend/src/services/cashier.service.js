@@ -40,7 +40,7 @@ class CashierService {
     // 1. Direct match on shopping_sessions doc ID
     let doc = await db.collection('shopping_sessions').doc(cleanQuery).get();
     if (doc.exists) {
-      return doc.data();
+      return this._stripTax(doc.data());
     }
 
     // 2. Format normalizations
@@ -50,7 +50,7 @@ class CashierService {
       const normalizedId = `SE-${prefix}-AU`;
       doc = await db.collection('shopping_sessions').doc(normalizedId).get();
       if (doc.exists) {
-        return doc.data();
+        return this._stripTax(doc.data());
       }
     }
 
@@ -59,7 +59,7 @@ class CashierService {
       const normalizedId = `SE-${cleanQuery}-AU`;
       doc = await db.collection('shopping_sessions').doc(normalizedId).get();
       if (doc.exists) {
-        return doc.data();
+        return this._stripTax(doc.data());
       }
     }
 
@@ -69,7 +69,7 @@ class CashierService {
       .limit(1)
       .get();
     if (!receiptQuery.empty) {
-      return receiptQuery.docs[0].data();
+      return this._stripTax(receiptQuery.docs[0].data());
     }
 
     // 4. Exact field search by session_id
@@ -78,13 +78,20 @@ class CashierService {
       .limit(1)
       .get();
     if (!snapshot.empty) {
-      return snapshot.docs[0].data();
+      return this._stripTax(snapshot.docs[0].data());
     }
 
     const err = new Error(`No shopping session found matching "${cleanQuery}"`);
     err.code = 'SESSION_NOT_FOUND';
     err.statusCode = 404;
     throw err;
+  }
+
+  _stripTax(session) {
+    if (session && session.tax_amount > 0 && Number.isFinite(session.subtotal) && session.subtotal > 0) {
+      return { ...session, tax_amount: 0, total_amount: session.subtotal };
+    }
+    return session;
   }
 
   /**

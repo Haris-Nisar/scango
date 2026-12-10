@@ -13,7 +13,7 @@ const productService = require('./product.service');
 const anomalyService = require('./anomaly.service');
 
 function currentSession(session) {
-  if (session.status === SESSION_STATUS.ACTIVE && !session.is_locked && session.tax_amount > 0 && Number.isFinite(session.subtotal)) {
+  if (session.tax_amount > 0 && Number.isFinite(session.subtotal) && session.subtotal > 0) {
     return { ...session, tax_amount: 0, total_amount: session.subtotal };
   }
   return session;
