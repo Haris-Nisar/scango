@@ -10,6 +10,7 @@ abstract class AuthRepository {
   Future<UserModel> loginWithEmailPassword({
     required String email,
     required String password,
+    bool rememberMe = true,
   });
 
   Future<UserModel> registerWithEmailPassword({
@@ -46,6 +47,7 @@ class DefaultAuthRepository implements AuthRepository {
   Future<UserModel> loginWithEmailPassword({
     required String email,
     required String password,
+    bool rememberMe = true,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
 
@@ -87,7 +89,15 @@ class DefaultAuthRepository implements AuthRepository {
       }
 
       _currentUser = userModel;
-      await _persistUserLocally(userModel);
+      if (rememberMe) {
+        await _persistUserLocally(userModel);
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('scango_user_uid');
+        await prefs.remove('scango_user_email');
+        await prefs.remove('scango_user_name');
+        await prefs.remove('scango_user_role');
+      }
       return userModel;
     } catch (e) {
       if (e is FirebaseAuthException) {

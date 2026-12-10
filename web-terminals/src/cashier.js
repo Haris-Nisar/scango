@@ -59,9 +59,9 @@ lookup.addEventListener('submit', async event => {
     byId('session-id').value = session.session_id;
     byId('shopper').value = session.customer_name || 'Customer';
     byId('amount').value = money(session.total_amount);
-    const end = record.end_time && new Date(record.end_time);
-    byId('end-time').value = end && Number.isFinite(end.getTime())
-      ? end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    const created = (record.start_time || record.created_at || record.end_time) && new Date(record.start_time || record.created_at || record.end_time);
+    byId('end-time').value = created && Number.isFinite(created.getTime())
+      ? created.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
       : 'Not recorded';
     const lines = (record.items || []).map(item => {
       const line = document.createElement('li');

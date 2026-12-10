@@ -37,8 +37,8 @@ const verifyAuth = async (req, res, next) => {
 
     const token = parts[1].trim();
 
-    // 3. Verify token with Firebase Admin Auth
-    const decodedToken = await auth.verifyIdToken(token, true);
+    // 3. Verify token with Firebase Admin Auth (local JWT check for low latency)
+    const decodedToken = await auth.verifyIdToken(token);
 
     // 4. Attach authenticated user details to request
     req.user = {

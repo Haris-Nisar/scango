@@ -21,6 +21,7 @@ class HomeScreen extends StatelessWidget {
   final Function(ProductModel)? onProductSelected;
   final VoidCallback? onNotificationTap;
   final VoidCallback? onStartScanTap;
+  final String? activeSessionId;
 
   const HomeScreen({
     super.key,
@@ -28,6 +29,7 @@ class HomeScreen extends StatelessWidget {
     this.onProductSelected,
     this.onNotificationTap,
     this.onStartScanTap,
+    this.activeSessionId,
   });
 
   @override
@@ -40,6 +42,7 @@ class HomeScreen extends StatelessWidget {
         onProductSelected: onProductSelected,
         onNotificationTap: onNotificationTap,
         onStartScanTap: onStartScanTap,
+        activeSessionId: activeSessionId,
       ),
     );
   }
@@ -49,12 +52,14 @@ class HomeScreenView extends StatefulWidget {
   final Function(ProductModel)? onProductSelected;
   final VoidCallback? onNotificationTap;
   final VoidCallback? onStartScanTap;
+  final String? activeSessionId;
 
   const HomeScreenView({
     super.key,
     this.onProductSelected,
     this.onNotificationTap,
     this.onStartScanTap,
+    this.activeSessionId,
   });
 
   @override
@@ -233,10 +238,10 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Happy Mart',
                         style: TextStyle(
                           color: Colors.white,
@@ -245,12 +250,19 @@ class _HomeScreenViewState extends State<HomeScreenView> {
                           letterSpacing: 0.2,
                         ),
                       ),
-                      SizedBox(height: 1),
+                      const SizedBox(height: 1),
                       Text(
-                        'Mian Channu, Pakistan',
+                        widget.activeSessionId != null
+                            ? 'Session: ${widget.activeSessionId}'
+                            : 'Mian Channu, Pakistan',
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: widget.activeSessionId != null
+                              ? Colors.lightGreenAccent
+                              : Colors.white70,
                           fontSize: 11,
+                          fontWeight: widget.activeSessionId != null
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
                       ),
                     ],

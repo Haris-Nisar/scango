@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Security Terminal | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-DbPtvD51.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-CsxT699e.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-CevmU0Lu.css">
+  <script type="module" crossorigin src="/assets/guard-DmzURIiC.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-CGAA0shw.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-C0XlmiZ0.css">
   <link rel="stylesheet" crossorigin href="/assets/guard-BBL0IRyP.css">
 </head>
 <body class="panel-page gate-page bg-slate-50 text-slate-800 min-h-screen">
@@ -127,7 +127,7 @@
           </div>
 
           <!-- Metadata Grid -->
-          <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="grid grid-cols-3 gap-3 text-xs">
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <span class="text-slate-500 font-medium block">Session Reference</span>
               <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-session-id">--</span>
@@ -135,6 +135,10 @@
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
               <span class="text-slate-500 font-medium block">Receipt Nonce / Number</span>
               <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-receipt-no">--</span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+              <span class="text-slate-500 font-medium block">Transaction Time</span>
+              <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-transaction-time">--</span>
             </div>
           </div>
 
@@ -151,6 +155,13 @@
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span>Approve Exit & Unlock Turnstile</span>
+          </button>
+          <button
+            type="button"
+            id="print-verified-receipt-btn"
+            class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-sm transition border border-slate-200"
+          >
+            Print receipt
           </button>
         </div>
 

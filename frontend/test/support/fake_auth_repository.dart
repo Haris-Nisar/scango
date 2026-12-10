@@ -8,7 +8,11 @@ class FakeAuthRepository implements AuthRepository {
   Future<UserModel?> getCurrentUser() async => user;
 
   @override
-  Future<UserModel> loginWithEmailPassword({required String email, required String password}) async {
+  Future<UserModel> loginWithEmailPassword({
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) async {
     if (password != 'password123') throw Exception('Incorrect password');
     return user = UserModel(uid: 'customer', fullName: 'Customer', email: email);
   }

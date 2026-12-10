@@ -176,7 +176,7 @@ class DefaultProductRepository implements ProductRepository {
       if (category != null && category.trim().isNotEmpty && category != 'All') {
         collectionRef = collectionRef.where('category', isEqualTo: category.trim());
       }
-      final snapshot = await collectionRef.limit(limit).get();
+      final snapshot = await collectionRef.limit(limit).get().timeout(const Duration(seconds: 3));
       if (snapshot.docs.isNotEmpty) {
         final products = snapshot.docs.map((doc) {
           final data = Map<String, dynamic>.from(doc.data() as Map);
@@ -262,7 +262,7 @@ class DefaultProductRepository implements ProductRepository {
 
     // 1. Try querying Cloud Firestore directly (/products/{barcode})
     try {
-      final doc = await _firestore.collection('products').doc(cleanBarcode).get();
+      final doc = await _firestore.collection('products').doc(cleanBarcode).get().timeout(const Duration(seconds: 3));
       if (doc.exists && doc.data() != null) {
         final data = Map<String, dynamic>.from(doc.data()!);
         data['barcode'] = cleanBarcode;

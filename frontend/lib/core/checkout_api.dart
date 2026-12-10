@@ -18,7 +18,14 @@ class CheckoutApi {
 
   CheckoutApi({Dio? dio, String baseUrl = configuredUrl, this.authToken})
       : baseUrl = baseUrl.isEmpty ? defaultBaseUrl : baseUrl,
-        _dio = dio ?? Dio();
+        _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 10),
+                receiveTimeout: const Duration(seconds: 15),
+                sendTimeout: const Duration(seconds: 10),
+              ),
+            );
 
   Future<Map<String, dynamic>> request(String method, String path,
       {Map<String, dynamic>? data}) async {

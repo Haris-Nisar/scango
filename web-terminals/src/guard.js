@@ -41,8 +41,10 @@ const paidCustomerMeta = document.getElementById('paid-customer-meta');
 const paidAmountMeta = document.getElementById('paid-amount-meta');
 const slipSessionId = document.getElementById('slip-session-id');
 const slipReceiptNo = document.getElementById('slip-receipt-no');
+const slipTransactionTime = document.getElementById('slip-transaction-time');
 const slipItemsList = document.getElementById('slip-items-list');
 const approveExitBtn = document.getElementById('approve-exit-btn');
+const printVerifiedReceiptBtn = document.getElementById('print-verified-receipt-btn');
 const alertTitle = document.getElementById('alert-title');
 const alertMeta = document.getElementById('alert-meta');
 const clearedMeta = document.getElementById('cleared-meta');
@@ -184,6 +186,11 @@ async function handleQrPayload(payload) {
     paidAmountMeta.textContent = formatPkr(session.total_amount);
     slipSessionId.textContent = session.session_id;
     slipReceiptNo.textContent = session.receipt?.receipt_no || `${session.session_id.replace('SE-', '')}-SE`;
+    const txTime = session.paid_at || session.receipt?.paid_at || session.receipt?.issued_at || session.start_time;
+    const txDate = txTime ? new Date(txTime) : null;
+    slipTransactionTime.textContent = txDate && Number.isFinite(txDate.getTime())
+      ? txDate.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : '--';
 
     if (session.items && session.items.length > 0) {
       slipItemsList.replaceChildren(...session.items.map(item => {
@@ -210,6 +217,10 @@ async function handleQrPayload(payload) {
   }
 }
 
+if (printVerifiedReceiptBtn) {
+  printVerifiedReceiptBtn.addEventListener('click', () => window.print());
+}
+
 // Approve Exit & Invalidate QR Nonce
 approveExitBtn.addEventListener('click', async () => {
   if (!activeSession) return;
@@ -226,7 +237,7 @@ approveExitBtn.addEventListener('click', async () => {
     turnstileStatusBadge.textContent = 'TURNSTILE UNLOCKED';
     turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-md shadow-emerald-600/30';
 
-    clearedMeta.textContent = `Session [${activeSession.session_id}] &bull; Cleared at Exit Gate #01 &bull; Officer ${StaffAuth.currentUid}`;
+    clearedMeta.textContent = `Session [${activeSession.session_id}] • Cleared at Exit Gate #01 • Officer ${StaffAuth.currentUid}`;
 
     activeSession = null;
     manualQrInput.value = '';

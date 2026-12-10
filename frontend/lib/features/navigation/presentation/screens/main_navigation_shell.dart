@@ -11,6 +11,7 @@ import '../../../session/data/repositories/session_repository.dart';
 import '../../../session/presentation/bloc/session_bloc.dart';
 import '../../../session/presentation/bloc/session_event.dart';
 import '../../../session/presentation/bloc/session_state.dart';
+import '../../../session/presentation/screens/cart_review_screen.dart';
 import '../../../session/presentation/screens/session_screen.dart';
 
 /// Customer Main Navigation Shell (Matching Happy Mart design)
@@ -103,9 +104,38 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
           _sessionBloc.add(const SessionStartRequested());
 
+          if (context.mounted) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => const PopScope(
+                canPop: false,
+                child: Center(
+                  child: Card(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(width: 16),
+                          Text('Starting session...'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
           final nextState = await _sessionBloc.stream.firstWhere(
             (s) => s is SessionActive || s is SessionError,
           );
+
+          if (context.mounted) {
+            Navigator.of(context, rootNavigator: true).pop();
+          }
 
           if (nextState is SessionActive && context.mounted) {
             _navigateToSessionScreen(context, nextState.session);
@@ -124,32 +154,49 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(
-        productRepository: widget.productRepository,
-        onStartScanTap: _handleCenterAction,
-      ),
-      const MessagesTabScreen(),
-      const SizedBox.shrink(),
-      CartTabScreen(
-        onStartSessionTap: _handleCenterAction,
-      ),
-      const ProfileScreen(),
-    ];
+    return BlocBuilder<SessionBloc, SessionState>(
+      bloc: _sessionBloc,
+      builder: (context, sessionState) {
+        final activeSession =
+            sessionState is SessionActive ? sessionState.session : null;
+        final pages = [
+          HomeScreen(
+            productRepository: widget.productRepository,
+            onStartScanTap: _handleCenterAction,
+            activeSessionId: activeSession?.sessionId,
+          ),
+          const MessagesTabScreen(),
+          const SizedBox.shrink(),
+          activeSession != null
+              ? BlocProvider<SessionBloc>.value(
+                  value: _sessionBloc,
+                  child: const CartReviewScreen(),
+                )
+              : CartTabScreen(
+                  onStartSessionTap: _handleCenterAction,
+                ),
+          const ProfileScreen(),
+        ];
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: CustomBottomNavBar(
-        currentIndex: _currentIndex,
-        onTabSelected: _onTabSelected,
-        onCenterActionTap: _handleCenterAction,
-        cartBadgeCount: widget.cartBadgeCount,
-        unreadMessagesCount: widget.unreadMessagesCount,
-      ),
+        final effectiveCartBadge = activeSession != null
+            ? activeSession.itemCount
+            : widget.cartBadgeCount;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: pages,
+          ),
+          bottomNavigationBar: CustomBottomNavBar(
+            currentIndex: _currentIndex,
+            onTabSelected: _onTabSelected,
+            onCenterActionTap: _handleCenterAction,
+            cartBadgeCount: effectiveCartBadge,
+            unreadMessagesCount: widget.unreadMessagesCount,
+          ),
+        );
+      },
     );
   }
 }

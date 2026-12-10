@@ -1,6 +1,7 @@
 require('dotenv').config();
 const app = require('./src/app');
 const logger = require('./src/config/logger');
+const sessionService = require('./src/services/session.service');
 
 const PORT = process.env.PORT || 5000;
 
@@ -10,6 +11,9 @@ const server = app.listen(PORT, process.env.HOST, () => {
   logger.info(`  Environment: ${process.env.NODE_ENV || 'development'}`);
   logger.info(`  Health check: http://localhost:${PORT}${process.env.API_PREFIX || '/api/v1'}/health`);
   logger.info(`==================================================`);
+  if (process.env.NODE_ENV !== 'test') {
+    sessionService.startSweeper();
+  }
 });
 
 // Handle graceful shutdown

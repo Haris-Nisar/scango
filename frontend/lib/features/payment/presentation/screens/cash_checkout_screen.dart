@@ -21,7 +21,8 @@ class CashCheckoutScreen extends StatelessWidget {
   });
 
   double get _effectiveTotal {
-    if (session.subtotal > 0) return session.subtotal;
+    if (session.totalAmount > 0) return session.totalAmount;
+    if (session.subtotal > 0) return session.subtotal + session.taxAmount;
     if (session.items.isNotEmpty) {
       return session.items.fold(0.0, (acc, it) => acc + it.totalPrice);
     }

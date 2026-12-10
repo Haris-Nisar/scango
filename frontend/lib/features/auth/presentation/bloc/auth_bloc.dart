@@ -44,6 +44,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await authRepository.loginWithEmailPassword(
         email: event.email,
         password: event.password,
+        rememberMe: event.rememberMe,
       );
       emit(AuthAuthenticated(user));
     } catch (e) {
