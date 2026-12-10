@@ -260,30 +260,33 @@ class DefaultProductRepository implements ProductRepository {
   Future<ProductModel?> getProductByBarcode(String barcode) async {
     final cleanBarcode = barcode.trim();
 
-    // 1. Try querying Cloud Firestore directly (/products/{barcode})
-    try {
-      final doc = await _firestore.collection('products').doc(cleanBarcode).get().timeout(const Duration(seconds: 3));
-      if (doc.exists && doc.data() != null) {
-        final data = Map<String, dynamic>.from(doc.data()!);
-        data['barcode'] = cleanBarcode;
-        return ProductModel.fromJson(data);
-      }
-    } catch (_) {
-      // Continue to API Gateway
+    if (!RegExp(r'^[0-9]{8,14}$').hasMatch(cleanBarcode)) {
+      throw const CheckoutException('Use a product barcode with 8 to 14 digits.');
     }
-
-    // 2. Try querying Backend API Gateway
     try {
       final response = await _dio.get('/products/$cleanBarcode');
-      if (response.statusCode == 200 && response.data['success'] == true) {
-        return ProductModel.fromJson(response.data['data']['product']);
+      final body = response.data;
+      final data = body is Map && body['success'] == true ? body['data'] : null;
+      final record = data is Map ? data['product'] : null;
+      if (record is! Map<String, dynamic> || record['barcode'] != cleanBarcode ||
+          record['name'] is! String || (record['name'] as String).trim().isEmpty) {
+        throw const CheckoutException('The store returned incomplete product details. Please scan again.');
       }
-    } catch (_) {
-      // Fallback
+      final product = ProductModel.fromJson(record);
+      if (!product.isActive) return null;
+      if (!product.price.isFinite || product.price <= 0) {
+        throw const CheckoutException('This product has no valid catalogue price.');
+      }
+      return product;
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final detail = body is Map ? body['error'] : null;
+      final code = detail is Map ? detail['code'] : null;
+      if (error.response?.statusCode == 404 &&
+          (code == 'PRODUCT_NOT_FOUND' || code == 'PRODUCT_INACTIVE')) return null;
+      throw CheckoutException(error.response == null
+          ? 'Could not reach the store catalogue. Check your connection and scan again.'
+          : 'The store catalogue is unavailable. Please scan again in a moment.');
     }
-
-    // 3. Fallback to offline catalog
-    final match = fallbackProducts.where((p) => p.barcode == cleanBarcode && p.isActive);
-    return match.isNotEmpty ? match.first : null;
   }
 }

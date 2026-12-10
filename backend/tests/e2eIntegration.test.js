@@ -275,10 +275,13 @@ async function runE2ETests() {
     assert(add1.status === 200, 'Product 1 (Olpers Milk x 2) scanned and added to cart');
 
     // Product 2: Shan Biryani Masala 50g (8964000101114, PKR 130)
+    const scan = await makeRequest('GET', '/products/8964000101114');
+    assert(scan.status === 200, 'Scanner resolved the live catalogue record');
+    const scannedProduct = scan.body.data.product;
     const add2 = await makeRequest(
       'POST',
       `/sessions/${digitalSessionId}/items`,
-      { barcode: '8964000101114', quantity: 1 },
+      { barcode: scannedProduct.barcode, quantity: 1, expected_unit_price: scannedProduct.price },
       authHeaders(CUSTOMER_DIGITAL)
     );
     assert(add2.status === 200, 'Product 2 (Shan Biryani Masala x 1) scanned and added to cart');
@@ -310,6 +313,9 @@ async function runE2ETests() {
       authHeaders(CUSTOMER_DIGITAL)
     );
     assert(valDigital.status === 200, 'Checkout validation successful and cart frozen (PENDING_PAYMENT)');
+    const scannedLine = valDigital.body.data.items.find(item => item.barcode === scannedProduct.barcode);
+    assert(scannedLine?.unit_price === scannedProduct.price && scannedLine.name === scannedProduct.name,
+      'Frozen checkout contains the scanned product at its displayed catalogue price');
     assert(valDigital.body.data.status === SESSION_STATUS.PENDING_PAYMENT, 'Session transitioned to PENDING_PAYMENT');
     assert(valDigital.body.data.is_locked === true, 'Session cart is locked');
 

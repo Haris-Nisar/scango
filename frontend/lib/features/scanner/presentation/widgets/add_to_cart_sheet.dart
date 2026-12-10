@@ -76,6 +76,8 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
     }
   }
 
+  String _price(double amount) => amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2);
+
   double get _totalPrice => widget.product.price * _quantity;
 
   bool _saving = false;
@@ -245,7 +247,7 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Rs.${widget.product.price.toStringAsFixed(0)}',
+                        'Rs.${_price(widget.product.price)}',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -404,7 +406,7 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                   ),
                   const Spacer(),
                   Text(
-                    'Rs.${_totalPrice.toStringAsFixed(0)}',
+                    'Rs.${_price(_totalPrice)}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,

@@ -43,7 +43,7 @@ class MockStreamSessionRepository implements SessionRepository {
   Future<SessionModel> cancelSession(String sessionId, {String? reason}) async => throw UnimplementedError();
 
   @override
-  Future<SessionModel> addItemToCart(String sessionId, {required String barcode, int quantity = 1, String? notes}) async => throw UnimplementedError();
+  Future<SessionModel> addItemToCart(String sessionId, {required String barcode, double? expectedUnitPrice, int quantity = 1, String? notes}) async => throw UnimplementedError();
 
   @override
   Future<SessionModel> updateItemQuantity(String sessionId, {required String barcode, int? quantity, int? delta, String? notes}) async => throw UnimplementedError();

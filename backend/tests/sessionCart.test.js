@@ -257,19 +257,38 @@ async function runTests() {
     console.log('✅ Test 9 PASSED: 400 INSUFFICIENT_STOCK when quantity exceeds inventory.');
 
     // TEST 10: Successful first item addition
+    const catalogPath = '/api/v1/products/8964000101114';
+    const productRef = db.collection('products').doc('8964000101114');
+    await productRef.update({ price: 129.75 });
+    const firstScan = await httpRequest({ port, method: 'GET', path: catalogPath });
+    const scanned = firstScan.body.data.product;
+    if (scanned.price !== 129.75) throw new Error('Scan must preserve fractional prices');
+    await productRef.update({ price: 130 });
+    const stale = await httpRequest({
+      port, method: 'POST', path: `/api/v1/sessions/${sessionId}/items`,
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: { barcode: scanned.barcode, expected_unit_price: scanned.price },
+    });
+    if (stale.status !== 409 || stale.body.error?.code !== 'PRODUCT_PRICE_CHANGED') {
+      throw new Error('An outdated scanned price must be rejected');
+    }
+    const rescan = await httpRequest({ port, method: 'GET', path: catalogPath });
+    const reviewed = rescan.body.data.product;
     console.log('[TEST] Test 10: Add Shan Biryani Masala (130 PKR, 18% GST, Qty: 1)');
     const res10 = await httpRequest({
       port,
       method: 'POST',
       path: `/api/v1/sessions/${sessionId}/items`,
       headers: { Authorization: `Bearer ${customerToken}` },
-      body: { barcode: '8964000101114', quantity: 1, notes: 'Fragile packet' },
+      body: { barcode: reviewed.barcode, expected_unit_price: reviewed.price, quantity: 1, notes: 'Fragile packet' },
     });
     if (res10.status !== 200 || res10.body.success !== true) {
       throw new Error(`Expected 200 OK, got: ${JSON.stringify(res10.body)}`);
     }
 
     const d10 = res10.body.data;
+    if (d10.added_item.unit_price !== reviewed.price || d10.added_item.name !== reviewed.name ||
+        d10.added_item.barcode !== reviewed.barcode) throw new Error('Cart item differs from the reviewed product');
     if (d10.items_count !== 1) throw new Error(`Expected items_count 1, got ${d10.items_count}`);
     if (d10.subtotal !== 110.17 || d10.tax_amount !== 19.83 || d10.total_amount !== 130) {
       throw new Error('Expected net 110.17, included tax 19.83, gross 130');

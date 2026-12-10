@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scango/features/catalog/data/models/product_model.dart';
 import 'package:scango/features/catalog/data/repositories/product_repository.dart';
@@ -52,6 +53,54 @@ class MockTestProductRepository implements ProductRepository {
 }
 
 void main() {
+  const sample = '8964000101114';
+  DefaultProductRepository catalog(void Function(RequestOptions, RequestInterceptorHandler) callback) {
+    final dio = Dio(BaseOptions(baseUrl: 'https://store.test/api/v1'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: callback));
+    return DefaultProductRepository(dio: dio);
+  }
+
+  test('A missing or inactive bundled barcode stays unavailable', () async {
+    for (final code in ['PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE']) {
+      final repo = catalog((request, handler) {
+        handler.reject(DioException(requestOptions: request,
+            response: Response(requestOptions: request, statusCode: 404,
+                data: {'error': {'code': code}})));
+      });
+      expect(await repo.getProductByBarcode(sample), isNull);
+    }
+  });
+
+  testWidgets('Connection failure shows a lookup error without offering the bundled item', (tester) async {
+    final repo = catalog((request, handler) {
+      handler.reject(DioException(requestOptions: request, type: DioExceptionType.connectionError));
+    });
+    await tester.pumpWidget(MaterialApp(home: ScanScreen(
+      enableSimulation: true, animateLaser: false, productRepository: repo,
+    )));
+    await tester.tap(find.text('Simulate Shan Biryani Scan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check your connection'), findsOneWidget);
+    expect(find.text('Product Not Found'), findsNothing);
+    expect(find.byType(AddToCartSheet), findsNothing);
+  });
+
+  testWidgets('Scanned product sheet displays the live fractional unit price', (tester) async {
+    final repo = catalog((request, handler) {
+      expect(request.uri.path, '/api/v1/products/$sample');
+      handler.resolve(Response(requestOptions: request, statusCode: 200, data: {
+        'success': true, 'data': {'product': {'barcode': sample, 'name': 'Live product', 'price': 129.75}},
+      }));
+    });
+    await tester.pumpWidget(MaterialApp(home: ScanScreen(
+      enableSimulation: true, animateLaser: false, productRepository: repo,
+    )));
+    await tester.tap(find.text('Simulate Shan Biryani Scan'));
+    await tester.pumpAndSettle();
+    expect(find.text('LIVE PRODUCT'), findsOneWidget);
+    expect(find.text('Rs.129.75'), findsNWidgets(2));
+  });
+
   const testProduct = ProductModel(
     barcode: '8964000101114',
     name: 'Shan Biryani Masala 50g',

@@ -32,7 +32,9 @@ class ProductService {
         return null;
       }
 
-      const product = doc.data();
+      const record = doc.data();
+      const price = Math.round(Number(record.price ?? record.unit_price) * 100) / 100;
+      const product = { ...record, barcode: cleanBarcode, price, unit_price: price };
 
       // Check if product is active
       if (product.is_active === false) {

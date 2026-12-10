@@ -25,7 +25,7 @@ function editState(session, resumeShopping) {
     { code: 'CART_IMMUTABLE', status: 400 });
 }
 
-async function saveCartEdit(session, resumeShopping, changes) {
+async function saveCartEdit(session, resumeShopping, changes, scannedItem) {
   const ref = db.collection('shopping_sessions').doc(session.session_id);
   return db.runTransaction(async tx => {
     const latest = (await tx.get(ref)).data();
@@ -35,6 +35,21 @@ async function saveCartEdit(session, resumeShopping, changes) {
         { code: 'CART_CHANGED', statusCode: 409 });
     }
     const state = editState(latest, resumeShopping);
+    if (scannedItem) {
+      // Keep the catalogue version checked here in the Firestore transaction's read set.
+      const product = (await tx.get(db.collection('products').doc(scannedItem.barcode))).data();
+      if (!product || product.is_active === false) {
+        throw Object.assign(new Error('This product is no longer available.'), { code: 'PRODUCT_NOT_FOUND' });
+      }
+      const unitPrice = Math.round(Number(product.price ?? product.unit_price) * 100) / 100;
+      if (unitPrice !== scannedItem.unit_price || product.name !== scannedItem.name) {
+        throw Object.assign(new Error('The product has changed. Scan it again to review its details.'),
+          { code: 'PRODUCT_PRICE_CHANGED', statusCode: 409 });
+      }
+      if (scannedItem.quantity > (product.stock_quantity ?? 999)) {
+        throw Object.assign(new Error('There is insufficient stock for this quantity.'), { code: 'INSUFFICIENT_STOCK' });
+      }
+    }
     tx.update(ref, { ...changes, ...state });
     return state;
   });
@@ -416,7 +431,7 @@ class SessionService {
    * @param {string} [params.notes=''] - Optional shopper notes
    * @returns {Promise<Object>} Updated session cart summary
    */
-  async addItemToCart({ sessionId, customerUid, role, barcode, quantity = 1, notes = '', resumeShopping = false }) {
+  async addItemToCart({ sessionId, customerUid, role, barcode, quantity = 1, notes = '', resumeShopping = false, expectedUnitPrice }) {
     if (!sessionId) {
       const err = new Error('Session ID is required.');
       err.code = 'VALIDATION_FAILED';
@@ -494,6 +509,15 @@ class SessionService {
 
     // 6. Update Items Array
     const unitPrice = Math.round(Number(product.price ?? product.unit_price ?? 0) * 100) / 100;
+    if (expectedUnitPrice !== undefined) {
+      if (!Number.isFinite(expectedUnitPrice) || expectedUnitPrice <= 0) {
+        throw Object.assign(new Error('Invalid scanned unit price.'), { code: 'VALIDATION_FAILED', statusCode: 400 });
+      }
+      if (unitPrice !== expectedUnitPrice) {
+        throw Object.assign(new Error('The price has changed. Close this product and scan again to review the new price.'),
+          { code: 'PRODUCT_PRICE_CHANGED', statusCode: 409 });
+      }
+    }
     const cleanNotes = typeof notes === 'string' ? notes.trim() : '';
 
     let addedItem;
@@ -503,6 +527,8 @@ class SessionService {
       items[existingIndex] = {
         ...items[existingIndex],
         quantity: newTotalQty,
+        name: product.name,
+        image_url: product.image_url || '',
         unit_price: unitPrice,
         tax_rate: product.tax_rate ?? 0,
         line_total: Math.round(newTotalQty * unitPrice * 100) / 100,
@@ -537,7 +563,7 @@ class SessionService {
       items,
       ...totals,
       updated_at: now,
-    });
+    }, expectedUnitPrice === undefined ? null : addedItem);
 
     logger.info(
       `Added item [${cleanBarcode}] x${numQty} to session [${sessionId}] (Total: PKR ${totals.total_amount})`

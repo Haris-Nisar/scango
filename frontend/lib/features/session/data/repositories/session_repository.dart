@@ -12,6 +12,7 @@ abstract class SessionRepository {
   Future<SessionModel> addItemToCart(
     String sessionId, {
     required String barcode,
+    double? expectedUnitPrice,
     int quantity = 1,
     String? notes,
   });
@@ -76,8 +77,9 @@ class DefaultSessionRepository implements SessionRepository {
       _session(await _api.request('POST', '/sessions/$sessionId/cancel', data: {'reason': reason ?? 'USER_CANCELLED'}));
 
   @override
-  Future<SessionModel> addItemToCart(String sessionId, {required String barcode, int quantity = 1, String? notes}) async =>
+  Future<SessionModel> addItemToCart(String sessionId, {required String barcode, double? expectedUnitPrice, int quantity = 1, String? notes}) async =>
       _session(await _api.request('POST', '/sessions/$sessionId/items', data: {
+        'expected_unit_price': ?expectedUnitPrice,
         'resume_shopping': true, 'barcode': barcode, 'quantity': quantity, 'notes': ?notes,
       }));
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
+import '../../../../core/checkout_api.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -136,9 +137,18 @@ class _ScanScreenState extends State<ScanScreen> {
       } else {
         await _showProductNotFoundDialog(barcode);
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      await _showProductNotFoundDialog(barcode);
+      setState(() => _isLookingUp = false);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Could not look up product'),
+          content: Text(error is CheckoutException ? error.message
+              : 'The catalogue lookup could not be completed. Please scan again.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+        ),
+      );
     } finally {
       _handlingScan = false;
       if (mounted) setState(() => _isLookingUp = false);

@@ -226,6 +226,7 @@ class SessionController {
 
       try {
         const result = await sessionService.addItemToCart({
+          expectedUnitPrice: req.body.expected_unit_price,
           resumeShopping: req.body?.resume_shopping === true,
           sessionId: id,
           customerUid,

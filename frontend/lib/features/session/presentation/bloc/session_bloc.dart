@@ -82,9 +82,9 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     }
   }
 
-  Future<void> addScannedItem(String sessionId, String barcode, int quantity, String notes) async {
+  Future<void> addScannedItem(String sessionId, String barcode, int quantity, String notes, {required double expectedUnitPrice}) async {
     final updated = await sessionRepository.addItemToCart(
-      sessionId, barcode: barcode, quantity: quantity, notes: notes,
+      sessionId, barcode: barcode, quantity: quantity, notes: notes, expectedUnitPrice: expectedUnitPrice,
     );
     if (!isClosed) add(SessionUpdated(updated));
   }
