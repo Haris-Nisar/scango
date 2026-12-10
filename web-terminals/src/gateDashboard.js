@@ -29,15 +29,16 @@ export function initGateDashboard(stopCamera) {
     const body = el('slip-body');
     const table = document.createElement('table');
     const heading = table.createTHead().insertRow();
-    for (const title of ['Product','Qty','Amount']) heading.append(element('th',title));
+    for (const title of ['Product','Qty','Amount','Tax rate']) heading.append(element('th',title));
     const rows = table.createTBody();
     for (const item of s.items || []) {
       const row = rows.insertRow();
-      for (const value of [item.name,item.quantity,money(item.total_price)]) row.insertCell().textContent = value;
+      for (const value of [item.name,item.quantity,money(item.total_price),Number(((item.tax_rate ?? 0)*100).toFixed(2))+'%']) row.insertCell().textContent = value;
     }
     body.replaceChildren(element('h3',s.session_id),table,
       element('p','Status: ' + s.status.replaceAll('_',' ')),
       element('p','Amount: ' + money(s.total_amount)),
+      element('p','Included tax: ' + money(s.tax_amount)),
       element('p','Time: ' + time(s.paid_at || s.start_time)));
     body.classList.toggle('pending-slip', !paid(s));
     show('slip');

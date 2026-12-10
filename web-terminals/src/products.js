@@ -1,5 +1,6 @@
 import { ProductsApi, StaffAuth, StaffRoles } from './api.js';
 import QRCode from 'qrcode';
+import { initTaxEditor, productTaxFields, selectProductTax } from './productTaxes.js';
 
 // Authenticate context as Manager / Admin
 const currentAdminUser = StaffAuth.getUser();
@@ -323,6 +324,7 @@ function renderTable() {
       <!-- Price -->
       <td class="py-3 px-4 font-mono">
         <span class="font-bold text-slate-900 block text-xs">${formatPkr(item.price || item.unit_price)}</span>
+        <span class="text-xs text-slate-600">Includes ${Number(((Number(item.tax_rate) || 0) * 100).toFixed(2))}% tax</span>
       </td>
 
       <!-- Stock -->
@@ -425,6 +427,7 @@ function attachTableActions() {
 // 4. Modal Open & Close Handlers
 function openUploadModal() {
   productForm.reset();
+  selectProductTax();
   formIsEdit.value = 'false';
   formBarcode.disabled = false;
   currentImageBase64 = null;
@@ -444,6 +447,7 @@ function openUploadModal() {
 }
 
 function openEditModal(product) {
+  selectProductTax(product);
   formIsEdit.value = 'true';
   formBarcode.value = product.barcode;
   formBarcode.disabled = true; // Barcode cannot change during edit
@@ -553,7 +557,7 @@ productForm.addEventListener('submit', async (e) => {
       unit,
       image_url: finalImageUrl,
       description,
-      tax_rate: 0,
+      ...productTaxFields(),
       is_active: true
     };
 
@@ -668,4 +672,5 @@ categoryFilter.addEventListener('change', renderTable);
 refreshBtn.addEventListener('click', loadInventory);
 
 // Initial Load
+initTaxEditor(loadInventory);
 loadInventory();

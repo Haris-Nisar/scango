@@ -510,7 +510,7 @@ class CartReviewScreen extends StatelessWidget {
   /// Order Summary Card (Solid Navy #1A3D63)
   Widget _buildOrderSummaryCard(SessionModel session) {
     final subtotal = _cartSubtotal(session);
-    final total = subtotal;
+    final total = session.totalAmount > 0 ? session.totalAmount : subtotal + session.taxAmount;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -571,6 +571,9 @@ class CartReviewScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (session.taxAmount > 0)
+            Text('Included tax: Rs.${_price(session.taxAmount)}',
+                style: const TextStyle(color: Colors.white)),
           const Divider(color: Colors.white38, height: 1),
           const SizedBox(height: 12),
           Row(
@@ -601,7 +604,7 @@ class CartReviewScreen extends StatelessWidget {
 
   /// Sticky Bottom Checkout Bar (Solid Navy #1A3D63)
   Widget _buildStickyCheckoutBar(BuildContext context, SessionModel session) {
-    final total = _cartSubtotal(session);
+    final total = session.totalAmount > 0 ? session.totalAmount : _cartSubtotal(session) + session.taxAmount;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -653,7 +656,7 @@ class CartReviewScreen extends StatelessWidget {
 
   /// Checkout Payment Choice Modal (Online Payment vs Payment at Cashier Counter)
   void _showCheckoutConfirmation(BuildContext context, SessionModel session) {
-    final total = _cartSubtotal(session);
+    final total = session.totalAmount > 0 ? session.totalAmount : _cartSubtotal(session) + session.taxAmount;
 
     showModalBottomSheet(
       context: context,

@@ -215,6 +215,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                         ),
                       ],
                     ),
+                    if (widget.session.taxAmount > 0)
+                      Text('Included tax: Rs.${widget.session.taxAmount.toStringAsFixed(2)}'),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,

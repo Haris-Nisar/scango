@@ -624,7 +624,7 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
                                       ),
                                     ),
                                     Text(
-                                      'Unit price: PKR ${_formatCurrency(item.unitPrice)}',
+                                      'Unit price: PKR ${_formatCurrency(item.unitPrice)} | Tax ${_formatCurrency(item.taxRate * 100)}%',
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: AppColors.textSecondary,

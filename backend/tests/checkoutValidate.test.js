@@ -330,9 +330,9 @@ async function runTests() {
     if (d10.is_locked !== true) throw new Error('Expected is_locked true');
     if (!d10.frozen_at) throw new Error('Expected frozen_at timestamp');
     if (d10.items_count !== 3) throw new Error(`Expected items_count 3, got ${d10.items_count}`);
-    if (d10.subtotal !== 550.0) throw new Error(`Expected subtotal 550.0, got ${d10.subtotal}`);
-    if (d10.tax_amount !== 0) throw new Error('Expected checkout without added charges');
-    if (d10.total_amount !== d10.subtotal) throw new Error('Expected checkout without added charges');
+    if (d10.subtotal !== 466.1 || d10.tax_amount !== 83.9 || d10.total_amount !== 550) {
+      throw new Error('Expected net 466.1, included tax 83.9, gross 550');
+    }
     if (!Array.isArray(d10.payment_pathways) || !d10.payment_pathways.includes('ONLINE_GATEWAY')) {
       throw new Error('Expected payment_pathways to include ONLINE_GATEWAY and CASH_COUNTER');
     }

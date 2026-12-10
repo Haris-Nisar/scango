@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product Catalog & Inventory Management | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/products-Yxlaaf27.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-CGAA0shw.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-C0XlmiZ0.css">
+  <script type="module" crossorigin src="/assets/products-C33xdUKI.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-CDqC822F.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-DNRdNBqD.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Navigation Header -->
@@ -54,6 +54,18 @@
     </div>
 
     <!-- Inventory Filter & Action Bar -->
+    <details class="premium-card p-5">
+      <summary class="cursor-pointer font-bold">Manage tax rates</summary>
+      <p class="text-sm my-3">Shelf prices include tax. Rate changes apply to assigned products at checkout. Disabling a rate makes its products zero-rated.</p>
+      <form id="tax-editor" class="flex flex-wrap items-end gap-3">
+        <label>Tax rate<select id="tax-edit-id" class="block border rounded p-2"><option value="">New rate</option></select></label>
+        <label>Name<input id="tax-name" maxlength="80" required class="block border rounded p-2"></label>
+        <label>Percentage<input id="tax-percent" type="number" min="0" max="100" step="0.01" required class="block border rounded p-2"></label>
+        <label><input id="tax-enabled" type="checkbox" checked> Enabled</label>
+        <button class="primary-action" type="submit">Save tax rate</button>
+      </form>
+      <p id="tax-status" role="status" class="text-sm mt-2"></p>
+    </details>
     <div class="premium-card p-5 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
       <div class="flex flex-1 items-center gap-3 w-full md:w-auto">
         <!-- Search Box -->
@@ -183,7 +195,7 @@
         <!-- Pricing & Stock -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label for="form-price" class="block text-xs font-bold text-slate-700 mb-1">Unit Price (PKR) *</label>
+            <label for="form-price" class="block text-xs font-bold text-slate-700 mb-1">Unit price including tax (PKR) *</label>
             <input 
               type="number" 
               id="form-price" 
@@ -223,6 +235,9 @@
         </div>
 
         <!-- Image Upload Zone & Preview -->
+        <label class="block text-sm font-semibold">Product tax
+          <select id="product-tax" class="block w-full border rounded p-2"></select>
+        </label>
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-xs font-bold text-slate-700">Product Image *</label>

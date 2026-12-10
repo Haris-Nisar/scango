@@ -70,17 +70,16 @@ class CheckoutService {
     if (session.status === SESSION_STATUS.PENDING_PAYMENT && session.is_locked === true) {
       logger.info(`Session [${cleanSessionId}] already frozen in PENDING_PAYMENT. Returning existing checkout contract.`);
       const currentItems = Array.isArray(session.items) ? session.items : [];
-      const { subtotal } = cartTotals(currentItems);
-      const effectiveSubtotal = session.subtotal || subtotal;
+      const fallback = cartTotals(currentItems);
       return {
         session_id: cleanSessionId,
         status: SESSION_STATUS.PENDING_PAYMENT,
         is_locked: true,
         frozen_at: session.frozen_at || session.updated_at,
         items_count: currentItems.reduce((acc, it) => acc + (it.quantity || 1), 0),
-        subtotal: effectiveSubtotal,
-        tax_amount: 0,
-        total_amount: effectiveSubtotal,
+        subtotal: session.subtotal ?? fallback.subtotal,
+        tax_amount: session.tax_amount ?? session.tax ?? fallback.tax_amount,
+        total_amount: session.total_amount ?? fallback.total_amount,
         items: currentItems,
         payment_pathways: ['ONLINE_GATEWAY', 'CASH_COUNTER'],
       };
@@ -104,9 +103,10 @@ class CheckoutService {
 
     // 5. Stock Re-verification & Authoritative Price Refresh (BR-02 / FR-PAYMENT-001)
     const refreshedItems = [];
+    const rates = new Map();
     for (const item of items) {
       const cleanBarcode = String(item.barcode).trim();
-      const product = await productService.getProductByBarcode(cleanBarcode);
+      const product = await productService.getProductByBarcode(cleanBarcode, rates);
 
       if (!product) {
         const err = new Error(`Product with barcode "${cleanBarcode}" (${item.name}) no longer exists in store catalog.`);
@@ -146,7 +146,7 @@ class CheckoutService {
         unit_price: authoritativeUnitPrice,
         line_total: lineTotal,
         total_price: lineTotal,
-        tax_rate: 0,
+        tax_rate: product.tax_rate ?? 0,
         category: product.category || item.category || 'General',
         unit: product.unit || item.unit || 'piece',
       });

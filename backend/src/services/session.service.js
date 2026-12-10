@@ -12,13 +12,6 @@ const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus'
 const productService = require('./product.service');
 const anomalyService = require('./anomaly.service');
 
-function currentSession(session) {
-  if (session.tax_amount > 0 && Number.isFinite(session.subtotal) && session.subtotal > 0) {
-    return { ...session, tax_amount: 0, total_amount: session.subtotal };
-  }
-  return session;
-}
-
 // A shopper can revise a checkout quote until a payment has started.
 function editState(session, resumeShopping) {
   if (session.status === SESSION_STATUS.ACTIVE && !session.is_locked) return {};
@@ -73,7 +66,7 @@ class SessionService {
       for (const doc of snapshot.docs) {
         const session = doc.data();
         if (ACTIVE_STATUSES.includes(session.status)) {
-          return currentSession(session);
+          return session;
         }
       }
 
@@ -179,7 +172,7 @@ class SessionService {
       const cleanId = String(sessionId).trim();
       const doc = await db.collection('shopping_sessions').doc(cleanId).get();
       if (!doc || !doc.exists) return null;
-      return currentSession(doc.data());
+      return doc.data();
     } catch (error) {
       logger.error(`Error getting session ${sessionId}: ${error.message}`);
       throw error;
@@ -511,7 +504,7 @@ class SessionService {
         ...items[existingIndex],
         quantity: newTotalQty,
         unit_price: unitPrice,
-        tax_rate: 0,
+        tax_rate: product.tax_rate ?? 0,
         line_total: Math.round(newTotalQty * unitPrice * 100) / 100,
         notes: cleanNotes || items[existingIndex].notes || '',
         updated_at: now,
@@ -527,7 +520,7 @@ class SessionService {
         quantity: numQty,
         unit: product.unit || 'piece',
         image_url: product.image_url || '',
-        tax_rate: 0,
+        tax_rate: product.tax_rate ?? 0,
         notes: cleanNotes,
         line_total: lineTotal,
         added_at: now,
@@ -676,7 +669,7 @@ class SessionService {
       items[itemIndex] = {
         ...existingItem,
         quantity: newQuantity,
-        tax_rate: 0,
+        tax_rate: product?.tax_rate ?? existingItem.tax_rate ?? 0,
         line_total: lineTotal,
         notes: notes !== undefined ? String(notes).trim() : existingItem.notes,
         updated_at: now,

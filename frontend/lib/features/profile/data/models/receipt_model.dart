@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+String _money(double value) => 'Rs. ${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 2)}';
+
 class ReceiptLineItem extends Equatable {
   final String name;
   final int quantity;
@@ -13,8 +15,8 @@ class ReceiptLineItem extends Equatable {
     required this.totalPrice,
   });
 
-  String get formattedUnitPrice => 'Rs. ${unitPrice.toStringAsFixed(0)}';
-  String get formattedTotalPrice => 'Rs. ${totalPrice.toStringAsFixed(0)}';
+  String get formattedUnitPrice => _money(unitPrice);
+  String get formattedTotalPrice => _money(totalPrice);
 
   @override
   List<Object?> get props => [name, quantity, unitPrice, totalPrice];
@@ -45,9 +47,9 @@ class ReceiptModel extends Equatable {
     required this.items,
   });
 
-  String get formattedSubtotal => 'Rs. ${subtotal.toStringAsFixed(0)}';
-  String get formattedGst => 'Rs. ${gst.toStringAsFixed(0)}';
-  String get formattedTotal => 'Rs. ${totalAmount.toStringAsFixed(0)}';
+  String get formattedSubtotal => _money(subtotal);
+  String get formattedGst => _money(gst);
+  String get formattedTotal => _money(totalAmount);
 
   String get formattedDate {
     final months = [

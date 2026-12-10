@@ -183,7 +183,8 @@ async function handleQrPayload(payload) {
     turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-green';
 
     paidCustomerMeta.textContent = `Customer ${session.customer_name || session.customer_uid} | ${session.payment_method || 'Payment verified'}`;
-    paidAmountMeta.textContent = formatPkr(session.total_amount);
+    paidAmountMeta.textContent = formatPkr(session.total_amount) +
+      ' (included tax ' + formatPkr(session.tax_amount ?? session.tax ?? 0) + ')';
     slipSessionId.textContent = session.session_id;
     slipReceiptNo.textContent = session.receipt?.receipt_no || `${session.session_id.replace('SE-', '')}-SE`;
     const txTime = session.paid_at || session.receipt?.paid_at || session.receipt?.issued_at || session.start_time;
@@ -195,7 +196,8 @@ async function handleQrPayload(payload) {
     if (session.items && session.items.length > 0) {
       slipItemsList.replaceChildren(...session.items.map(item => {
         const line = document.createElement('p');
-        line.textContent = item.quantity + ' x ' + item.name + ' - ' + formatPkr(item.total_price);
+        line.textContent = item.quantity + ' x ' + item.name + ' - ' + formatPkr(item.line_total ?? item.total_price) +
+          ' (' + Number(((item.tax_rate ?? 0) * 100).toFixed(2)) + '% tax)';
         return line;
       }));
     } else {

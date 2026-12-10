@@ -55,7 +55,7 @@ async function runE2ETests() {
     category: 'Dairy & Eggs',
     price: 280.0,
     unit_price: 280.0,
-    tax_rate: 0.18,
+    tax_rate: 0,
     stock_quantity: 100,
     unit: 'tetra pack',
     is_active: true,
@@ -91,7 +91,7 @@ async function runE2ETests() {
     category: 'Breakfast & Spreads',
     price: 380.0,
     unit_price: 380.0,
-    tax_rate: 0.18,
+    tax_rate: 0,
     stock_quantity: 100,
     unit: 'jar',
     is_active: true,
@@ -210,6 +210,18 @@ async function runE2ETests() {
     await auth.setCustomUserClaims(GUARD.uid, { role: 'GATE_GUARD' });
     await auth.setCustomUserClaims(MANAGER.uid, { role: 'STORE_MANAGER' });
 
+    const rate = { name: 'Standard', rate: 0.1, enabled: true };
+    const denied = await makeRequest('POST', '/tax-rates', rate, authHeaders(CASHIER));
+    assert(denied.status === 403, 'Cashiers cannot create rates');
+    const created = await makeRequest('POST', '/tax-rates', rate, authHeaders(MANAGER));
+    assert(created.status === 201, 'Manager created a tax rate');
+    const rateId = created.body.data.rate.id;
+    const ratePath = '/tax-rates/' + rateId;
+    const assigned = await makeRequest('PUT', '/products/8964000201012', { tax_rate_id: rateId }, authHeaders(MANAGER));
+    assert(assigned.status === 200, 'Manager assigned rate to ketchup');
+    const changed = await makeRequest('PUT', ratePath, { ...rate, rate: 0.18 }, authHeaders(MANAGER));
+    assert(changed.status === 200, 'Manager changed assigned rate to 18%');
+
     const regDigital = await makeRequest(
       'POST',
       '/auth/register-profile',
@@ -286,8 +298,8 @@ async function runE2ETests() {
     const cartData = add3.body.data;
     assert(cartData.items_count === 4, `Total items count is 4 (2+1+1), got ${cartData.items_count}`);
     assert(cartData.items.length === 3, 'Cart contains exactly 3 distinct items');
-    assert(cartData.subtotal === 1340, `Subtotal is correct: PKR ${cartData.subtotal}`);
-    assert(cartData.tax_amount === 0, `No tax added: PKR ${cartData.tax_amount}`);
+    assert(cartData.subtotal === 1221.02, `Subtotal is correct: PKR ${cartData.subtotal}`);
+    assert(cartData.tax_amount === 118.98, `Included tax: PKR ${cartData.tax_amount}`);
     assert(cartData.total_amount === 1340, `Total amount matches: PKR ${cartData.total_amount}`);
 
     // 2.4 Checkout Freeze & Validation
@@ -409,8 +421,8 @@ async function runE2ETests() {
       authHeaders(CUSTOMER_CASH)
     );
     // Subtotal: 640 + 380 = 1020 PKR. Total: 1020 PKR.
-    assert(addCash2.body.data.subtotal === 1020, 'Cash cart subtotal is PKR 1020');
-    assert(addCash2.body.data.tax_amount === 0, 'Cash cart tax is PKR 0');
+    assert(addCash2.body.data.subtotal === 922.37, 'Cash cart net subtotal is PKR 922.37');
+    assert(addCash2.body.data.tax_amount === 97.63, 'Cash cart included tax is PKR 97.63');
     assert(addCash2.body.data.total_amount === 1020, 'Cash cart grand total is PKR 1020');
 
     // 3.3 Validate Checkout & Freeze
@@ -422,6 +434,15 @@ async function runE2ETests() {
     );
     assert(valCash.status === 200, 'Cash cart successfully frozen in PENDING_PAYMENT');
     assert(valCash.body.data.status === SESSION_STATUS.PENDING_PAYMENT, 'Session state transitioned to PENDING_PAYMENT');
+
+    assert(valCash.body.data.tax_amount === 97.63 && valCash.body.data.total_amount === 1020,
+      'Checkout preserved mixed basket totals');
+    await makeRequest('PUT', ratePath, { ...rate, enabled: false }, authHeaders(MANAGER));
+    const lookup = await makeRequest('GET', '/cashier/lookup/' + cashSessionId, null, authHeaders(CASHIER));
+    const bill = lookup.body.data?.session ?? lookup.body.data;
+    assert(bill.tax_amount === 97.63 && bill.total_amount === 1020, 'Cashier displays frozen total after rate disabled');
+    const product = await makeRequest('GET', '/products/8964000201012');
+    assert(product.body.data.product.tax_rate === 0, 'Disabled rate applies zero to future purchases');
 
     // 3.4 Request Cash OTP from Customer Device
     const otpRes = await makeRequest(
@@ -458,6 +479,11 @@ async function runE2ETests() {
     );
     assert(receiptCashRes.status === 200, 'Cash shopper receipt generated');
 
+    const paidReceipt = receiptCashRes.body.data;
+    assert(paidReceipt.tax === 97.63 && paidReceipt.subtotal === 922.37 && paidReceipt.total_amount === 1020,
+      'Receipt retains frozen mixed-basket tax and amount charged');
+    assert(paidReceipt.items.some(item => item.tax_rate === 0.18) && paidReceipt.items.some(item => item.tax_rate === 0),
+      'Receipt retains both line rates');
     const guardVerifyCash = await makeRequest(
       'POST',
       '/gate/verify-receipt',

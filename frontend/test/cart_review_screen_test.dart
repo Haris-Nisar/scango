@@ -266,7 +266,7 @@ void main() {
       expect(checkoutTriggered, isTrue);
     });
 
-    testWidgets('displays subtotal without adding tax charges to total',
+    testWidgets('shows net subtotal, included tax and the authoritative payable total',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -288,10 +288,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Rs.1200'), findsNWidgets(2));
-      expect(find.text('(Rs.1200)'), findsOneWidget);
-      expect(find.text('Rs.1416'), findsNothing);
-      expect(find.text('(Rs.1416)'), findsNothing);
+      expect(find.text('Rs.1200'), findsOneWidget);
+      expect(find.text('Included tax: Rs.216'), findsOneWidget);
+      expect(find.text('Rs.1416'), findsOneWidget);
+      expect(find.text('(Rs.1416)'), findsOneWidget);
     });
 
     testWidgets('tapping Payment at Cashier Counter navigates to CashCheckoutScreen',

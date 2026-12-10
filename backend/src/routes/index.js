@@ -15,6 +15,7 @@ const managerRoutes = require('./manager.routes');
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/products', productRoutes);
+router.use('/tax-rates', require('./tax.routes'));
 router.use('/sessions', sessionRoutes);
 router.use('/checkout', checkoutRoutes);
 router.use('/payments', paymentRoutes);

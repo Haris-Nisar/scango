@@ -16,8 +16,12 @@ class GateService {
       return {
         session_id: s.session_id || doc.id, status: s.status,
         payment_method: s.payment_method || '', total_amount: s.total_amount,
+        tax_amount: s.tax_amount ?? s.tax ?? 0,
         start_time: s.start_time, paid_at: s.paid_at || null, cleared_at: s.cleared_at || null,
-        items: (s.items || []).map(({ name, quantity, total_price }) => ({ name, quantity, total_price })),
+        items: (s.items || []).map(item => ({
+          name: item.name, quantity: item.quantity, total_price: item.line_total ?? item.total_price,
+          tax_rate: item.tax_rate ?? 0,
+        })),
       };
     });
   }

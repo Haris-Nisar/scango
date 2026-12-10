@@ -5,6 +5,15 @@
 
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
+const taxes = require('./tax.service');
+
+async function applyAssignedRate(product, rates) {
+  const id = product.tax_rate_id;
+  if (!id) return product;
+  if (!rates.has(id)) rates.set(id, taxes.getRate(id));
+  const tax = await rates.get(id);
+  return { ...product, tax_rate: tax.enabled ? tax.rate : 0 };
+}
 
 class ProductService {
   /**
@@ -12,7 +21,7 @@ class ProductService {
    * @param {string} barcode - Product EAN/UPC barcode
    * @returns {Promise<Object|null>} Product record or null if not found/inactive
    */
-  async getProductByBarcode(barcode) {
+  async getProductByBarcode(barcode, rates = new Map()) {
     try {
       const cleanBarcode = String(barcode).trim();
       const docRef = db.collection('products').doc(cleanBarcode);
@@ -32,7 +41,7 @@ class ProductService {
       }
 
       logger.debug(`Product found for barcode ${cleanBarcode}: ${product.name}`);
-      return product;
+      return await applyAssignedRate(product, rates);
     } catch (error) {
       logger.error(`Error in getProductByBarcode (${barcode}): ${error.message}`);
       throw error;
@@ -101,13 +110,14 @@ class ProductService {
 
       const total = filtered.length;
       const paginated = filtered.slice(numOffset, numOffset + numLimit);
+      const rates = new Map();
 
       logger.debug(
         `Product search (query="${cleanQuery}", category="${cleanCategory}", offset=${numOffset}, limit=${numLimit}) returned ${paginated.length}/${total} products`
       );
 
       return {
-        products: paginated,
+        products: await Promise.all(paginated.map(product => applyAssignedRate(product, rates))),
         total,
         limit: numLimit,
         offset: numOffset,
@@ -167,7 +177,8 @@ class ProductService {
         category: String(productData.category).trim(),
         unit_price: price,
         price: price,
-        tax_rate: productData.tax_rate !== undefined ? parseFloat(productData.tax_rate) : 0,
+        tax_rate: taxes.validateRate(productData.tax_rate ?? 0),
+        tax_rate_id: productData.tax_rate_id ?? null,
         stock_quantity: parseInt(productData.stock_quantity, 10) || 100,
         unit: productData.unit ? String(productData.unit).trim() : 'pack',
         image_url: productData.image_url ? String(productData.image_url).trim() : 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
@@ -176,6 +187,7 @@ class ProductService {
         updated_at: new Date().toISOString(),
       };
 
+      if (payload.tax_rate_id !== null) await taxes.getRate(payload.tax_rate_id);
       await docRef.set(payload, { merge: true });
       logger.info(`Product successfully uploaded: [${barcode}] ${payload.name}`);
       return payload;
@@ -202,6 +214,10 @@ class ProductService {
       }
 
       const updates = { ...updateData, updated_at: new Date().toISOString() };
+      if (updates.tax_rate !== undefined) taxes.validateRate(updates.tax_rate);
+      if (updates.tax_rate_id !== undefined && updates.tax_rate_id !== null) {
+        await taxes.getRate(updates.tax_rate_id);
+      }
       if (updates.price !== undefined && updates.unit_price === undefined) {
         updates.unit_price = updates.price;
       }

@@ -219,9 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   final receipts = (snap.data?.docs ?? []).map((doc) {
                     final data = doc.data();
                     final session = SessionModel.fromJson(data);
-                    final displayTotal = session.subtotal > 0 ? session.subtotal : session.totalAmount;
                     return ReceiptModel(sessionId: doc.id, storeName: 'Happy Mart', itemsCount: session.itemCount,
-                      subtotal: session.subtotal, gst: 0, totalAmount: displayTotal,
+                      subtotal: session.subtotal, gst: session.taxAmount, totalAmount: session.totalAmount,
                       paymentMethod: (data['payment_method'] ?? 'Awaiting payment').toString(),
                       paymentStatus: session.status, timestamp: session.startTime ?? session.createdAt ?? DateTime(1970),
                       items: session.items.map((i) => ReceiptLineItem(name: i.name, quantity: i.quantity,
