@@ -223,8 +223,13 @@ async function loadStaff() {
           <td class="py-3.5 px-5 font-mono text-slate-700 text-xs font-semibold">
             ${s.email}
           </td>
-          <td class="py-3.5 px-5 font-mono text-slate-500 text-xs">
-            ••••••••
+          <td class="py-3.5 px-5 font-mono text-slate-600 text-xs">
+            ${s.password ? `
+              <div class="inline-flex items-center space-x-2">
+                <span class="staff-pw-value" data-pw="${String(s.password).replace(/"/g, '&quot;')}">••••••••</span>
+                <button type="button" class="toggle-pw-btn text-[11px] font-sans font-semibold text-blue-600 hover:underline">Show</button>
+              </div>
+            ` : `<span class="text-slate-400 font-sans italic">Set via Reset</span>`}
           </td>
 
           <td class="py-3.5 px-5">
@@ -261,6 +266,17 @@ async function loadStaff() {
       `;
     }).join('');
 
+    // Attach Show/Hide Password Handlers
+    document.querySelectorAll('.toggle-pw-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const container = e.currentTarget.closest('div');
+        const span = container.querySelector('.staff-pw-value');
+        const isHidden = span.textContent === '••••••••';
+        span.textContent = isHidden ? span.getAttribute('data-pw') : '••••••••';
+        e.currentTarget.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    });
+
     // Attach Set Password Handlers
     document.querySelectorAll('.reset-password-btn').forEach(btn => {
       btn.addEventListener('click', async (e) => {
@@ -275,6 +291,7 @@ async function loadStaff() {
         try {
           await ManagerApi.updateStaffAccess(staffId, { password: newPassword });
           alert(`Password updated for ${staffEmail}.`);
+          loadStaff();
         } catch (err) {
           alert(`Error updating password: ${err.message}`);
         }

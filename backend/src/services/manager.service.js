@@ -228,19 +228,25 @@ class ManagerService {
   /**
    * List all staff members (Admin/Manager)
    */
-  _staffProfile(user) {
+  _staffProfile(user, password = null) {
     return { id: user.uid, name: user.displayName || '', email: user.email, username: staffUsername(user.email),
-      role: user.customClaims?.role, status: user.disabled ? 'DISABLED' : 'ACTIVE' };
+      role: user.customClaims?.role, status: user.disabled ? 'DISABLED' : 'ACTIVE', password };
   }
 
   async getStaffList() {
+    const pwSnap = await db.collection('users').get();
+    const pwMap = new Map();
+    pwSnap.forEach((doc) => {
+      const data = doc.data();
+      if (data?.staff_password) pwMap.set(doc.id, data.staff_password);
+    });
     const staff = [];
     let pageToken;
     do {
       const page = await auth.listUsers(1000, pageToken);
       for (const user of page.users) {
         if (['ADMIN', 'STORE_MANAGER', 'CASHIER', 'GATE_GUARD'].includes(user.customClaims?.role)) {
-          staff.push(this._staffProfile(user));
+          staff.push(this._staffProfile(user, pwMap.get(user.uid) ?? null));
         }
       }
       pageToken = page.pageToken;
@@ -256,7 +262,14 @@ class ManagerService {
     try {
       await auth.setCustomUserClaims(user.uid, { role });
       await auth.updateUser(user.uid, { disabled: false });
-      return this._staffProfile(await auth.getUser(user.uid));
+      await db.collection('users').doc(user.uid).set({
+        uid: user.uid,
+        email: user.email,
+        full_name: name.trim(),
+        role,
+        staff_password: password,
+      }, { merge: true });
+      return this._staffProfile(await auth.getUser(user.uid), password);
     } catch (err) {
       await auth.deleteUser(user.uid);
       throw err;
@@ -278,10 +291,13 @@ class ManagerService {
       await auth.revokeRefreshTokens(staffId);
     } else if (role === undefined && typeof password === 'string' && password.length >= 6) {
       await auth.updateUser(staffId, { password });
+      await db.collection('users').doc(staffId).set({ staff_password: password }, { merge: true });
     } else {
       throw Object.assign(new Error('Select a staff role or provide a password of at least six characters.'), { statusCode: 400 });
     }
-    return this._staffProfile(await auth.getUser(staffId));
+    const updated = await auth.getUser(staffId);
+    const doc = await db.collection('users').doc(staffId).get();
+    return this._staffProfile(updated, doc.data()?.staff_password ?? null);
   }
 
   async toggleStaffStatus(staffId) {
