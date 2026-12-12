@@ -26,6 +26,7 @@ const suites = [
   'cashierVerify.test.js',
   'cashSupersedesWallet.test.js',
   'stockDecrement.test.js',
+  'counterTransactions.test.js',
   'receiptSigning.test.js',
   'gateVerify.test.js',
   'gateStats.test.js',

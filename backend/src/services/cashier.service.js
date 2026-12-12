@@ -3,7 +3,7 @@ const { readStockDecrements, applyStockDecrements } = require('../utils/stock');
 const logger = require('../config/logger');
 const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
-const { verifyCashOtp } = require('../utils/cryptoHelper');
+const { verifyCashOtp, generateTxnRef } = require('../utils/cryptoHelper');
 const receiptService = require('./receipt.service');
 const anomalyService = require('./anomaly.service');
 
@@ -259,6 +259,26 @@ class CashierService {
       };
 
       applyStockDecrements(tx, stockPlan, nowIso);
+      // Record the counter payment in /transactions, like wallet payments.
+      const counterMethod = paymentMethod === 'PHYSICAL_CARD' ? 'CARD' : 'CASH';
+      const counterTxnId = generateTxnRef(counterMethod === 'CARD' ? 'CD' : 'CS');
+      tx.set(db.collection('transactions').doc(counterTxnId), {
+        transaction_id: counterTxnId,
+        session_id: sessionId,
+        customer_uid: session.customer_uid || null,
+        cashier_uid: cashierUid,
+        gateway: counterMethod,
+        payment_method: counterMethod,
+        amount: payableTotal,
+        currency: session.currency || 'PKR',
+        cash_received: counterMethod === 'CARD' ? null : actualCashReceived,
+        change_returned: changeReturned,
+        status: 'COMPLETED',
+        created_at: nowIso,
+        updated_at: nowIso,
+        completed_at: nowIso,
+      });
+
       tx.update(sessionRef, {
         status: SESSION_STATUS.PAID,
         payment_status: 'PAID',
@@ -270,6 +290,8 @@ class CashierService {
         change_returned: changeReturned,
         cashier_uid: cashierUid,
         verified_by: cashierUid,
+        transaction_id: counterTxnId,
+        ...(supersededTxnRef ? { superseded_transaction_id: supersededTxnRef.id } : {}),
         ...(session.cash_otp ? { cash_otp: updatedCashOtp } : {}),
         updated_at: nowIso,
       });
@@ -311,13 +333,13 @@ class CashierService {
         timestamp: nowIso,
       });
 
-      return { payableTotal, actualCashReceived, changeReturned, nowIso };
+      return { payableTotal, actualCashReceived, changeReturned, nowIso, counterTxnId };
     });
     if (result.error) {
       if (result.locked) await anomalyService.recordOtpBruteForce({ sessionId, cashierUid, attemptsCount: result.attempts });
       throw result.error;
     }
-    const { payableTotal, actualCashReceived, changeReturned, nowIso } = result;
+    const { payableTotal, actualCashReceived, changeReturned, nowIso, counterTxnId } = result;
 
     logger.info(`[CashierService] Cash payment verified and settled for session [${sessionId}] by cashier [${cashierUid}]. Status: PAID.`);
 
@@ -337,6 +359,7 @@ class CashierService {
       change_returned: changeReturned,
       verified_by: cashierUid,
       paid_at: nowIso,
+      transaction_id: counterTxnId,
       receipt: receiptData,
     };
   }
