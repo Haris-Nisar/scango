@@ -149,15 +149,19 @@ async function handleQrPayload(payload) {
     }
 
     const verification = await GuardApi.verifyReceipt(cleanPayload);
-    session = verification.data?.session;
-    if (!verification.data?.isValid || !session?.session_id) {
-      throw new Error(verification.data?.reason || 'Receipt could not be verified.');
+    const result = verification.data || {};
+    session = result.session;
+    // The backend answers isValid=false with status ALREADY_REDEEMED or UNPAID
+    // (and the session) for genuine receipts that must not exit. Those go to
+    // the REPLAY / UNPAID alerts below; anything else invalid is a failed check.
+    const isReplay = result.status === 'ALREADY_REDEEMED';
+    const isUnpaid = result.status === 'UNPAID';
+    if (!session?.session_id || (!result.isValid && !isReplay && !isUnpaid)) {
+      throw new Error(result.reason || 'Receipt could not be verified.');
     }
 
-
-
     // Evaluate Payment & Clearance Status
-    if (session.status === 'EXIT_CLEARED' || session.receipt?.is_redeemed === true) {
+    if (isReplay || session.status === 'EXIT_CLEARED' || session.receipt?.is_redeemed === true) {
       // REPLAY ATTACK DETECTED
       turnstileStatusBadge.textContent = 'REPLAY DETECTED';
       turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-red';
@@ -167,7 +171,7 @@ async function handleQrPayload(payload) {
       return;
     }
 
-    if (session.status !== 'PAID') {
+    if (isUnpaid || !result.isValid || session.status !== 'PAID') {
       // UNPAID CUSTOMER
       turnstileStatusBadge.textContent = 'PAYMENT PENDING';
       turnstileStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-red';
