@@ -185,8 +185,19 @@ class CashierService {
       }
 
       sessionId = sessionRef.id;
-      if (session.payment_status === 'INITIATED') {
-        throw Object.assign(new Error('A wallet payment is in progress.'), { code: 'PAYMENT_IN_PROGRESS', statusCode: 409 });
+      // A wallet payment the customer started but never finished must not block
+      // cash / card settlement at the counter. Read the pending wallet transaction
+      // here (all reads before writes); it is marked CANCELLED on settlement below,
+      // so a late gateway callback for it is rejected as PAYMENT_STATE_CONFLICT.
+      let supersededTxnRef = null;
+      if (session.payment_status === 'INITIATED' && session.transaction_id) {
+        const txnRef = db.collection('transactions').doc(session.transaction_id);
+        const txnSnap = await tx.get(txnRef);
+        const txnStatus = txnSnap.exists ? txnSnap.data().status : null;
+        if (txnStatus === 'COMPLETED') {
+          throw Object.assign(new Error('The wallet payment for this session has already completed.'), { code: 'PAYMENT_IN_PROGRESS', statusCode: 409 });
+        }
+        if (txnStatus === 'INITIATED') supersededTxnRef = txnRef;
       }
       if (legacyOtp) {
         const otp = session.cash_otp;
@@ -258,6 +269,26 @@ class CashierService {
         ...(session.cash_otp ? { cash_otp: updatedCashOtp } : {}),
         updated_at: nowIso,
       });
+
+      if (supersededTxnRef) {
+        tx.update(supersededTxnRef, {
+          status: 'CANCELLED',
+          cancel_reason: 'SUPERSEDED_BY_COUNTER_PAYMENT',
+          superseded_by: paymentMethod || 'CASH',
+          cancelled_by: cashierUid,
+          cancelled_at: nowIso,
+          updated_at: nowIso,
+        });
+        tx.set(db.collection('audit_logs').doc(), {
+          session_id: sessionId,
+          action: 'WALLET_PAYMENT_SUPERSEDED',
+          event_type: 'WALLET_PAYMENT_SUPERSEDED',
+          performed_by: cashierUid,
+          user_role: cashierRole,
+          details: { transaction_id: supersededTxnRef.id, superseded_by: paymentMethod || 'CASH' },
+          timestamp: nowIso,
+        });
+      }
 
       // Record audit log
       tx.set(db.collection('audit_logs').doc(), {

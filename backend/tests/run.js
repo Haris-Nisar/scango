@@ -23,6 +23,7 @@ const suites = [
   'sandboxPayment.test.js',
   'cashOtp.test.js',
   'cashierVerify.test.js',
+  'cashSupersedesWallet.test.js',
   'receiptSigning.test.js',
   'gateVerify.test.js',
   'managerMetrics.test.js',
