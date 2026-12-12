@@ -333,7 +333,10 @@ class SessionService {
       const cutoffMs = nowMs - thresholdMinutes * 60 * 1000;
       const nowIso = new Date(nowMs).toISOString();
 
-      const snapshot = await db.collection('shopping_sessions').get();
+      // Only open sessions can be abandoned; single-field index on status.
+      const snapshot = await db.collection('shopping_sessions')
+        .where('status', 'in', [...ACTIVE_STATUSES])
+        .get();
       const abandonedList = [];
 
       for (const doc of snapshot.docs) {

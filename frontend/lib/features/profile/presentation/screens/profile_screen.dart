@@ -59,7 +59,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       _profile = FirebaseFirestore.instance.collection('users').doc(account.uid);
       _profileUpdates = _profile!.snapshots();
       _history = FirebaseFirestore.instance.collection('shopping_sessions')
-          .where('customer_uid', isEqualTo: account.uid).snapshots();
+          .where('customer_uid', isEqualTo: account.uid)
+          .orderBy('start_time', descending: true).snapshots();
     }
   }
 
