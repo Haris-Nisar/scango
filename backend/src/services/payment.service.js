@@ -1,4 +1,5 @@
 const { db } = require('../config/firebase');
+const { readStockDecrements, applyStockDecrements } = require('../utils/stock');
 const logger = require('../config/logger');
 const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
@@ -244,6 +245,7 @@ class PaymentService {
         if (session.status !== SESSION_STATUS.PENDING_PAYMENT || !session.is_locked) {
           throw Object.assign(new Error('Checkout cannot be settled'), { code: 'INVALID_SESSION_STATE', statusCode: 409 });
         }
+        applyStockDecrements(tx, await readStockDecrements(tx, session.items), now);
         tx.update(sessionRef, { status, payment_status: status, payment_method: gateway, paid_at: now,
           transaction_id: transactionId, gateway_ref: gatewayRef, updated_at: now });
       } else if (session.status === SESSION_STATUS.PENDING_PAYMENT && session.transaction_id === transactionId) {

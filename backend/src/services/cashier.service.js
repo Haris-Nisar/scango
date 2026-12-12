@@ -1,4 +1,5 @@
 const { db } = require('../config/firebase');
+const { readStockDecrements, applyStockDecrements } = require('../utils/stock');
 const logger = require('../config/logger');
 const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
@@ -199,6 +200,8 @@ class CashierService {
         }
         if (txnStatus === 'INITIATED') supersededTxnRef = txnRef;
       }
+      // Read product stock now (reads must precede writes); decremented on settlement.
+      const stockPlan = await readStockDecrements(tx, session.items);
       if (legacyOtp) {
         const otp = session.cash_otp;
         if (!otp?.otp_hash || otp.is_redeemed) {
@@ -255,6 +258,7 @@ class CashierService {
         verified_by: cashierUid,
       };
 
+      applyStockDecrements(tx, stockPlan, nowIso);
       tx.update(sessionRef, {
         status: SESSION_STATUS.PAID,
         payment_status: 'PAID',
