@@ -19,8 +19,9 @@ services:
         value: 5000
       - key: API_PREFIX
         value: /api/v1
-      - key: ALLOWED_ORIGINS
-        value: "*"
+      # Comma-separated browser origins allowed by CORS (e.g. the deployed web terminals URL)
+      - key: CORS_ORIGINS
+        sync: false
       - key: LOG_LEVEL
         value: info
       - key: FIREBASE_PROJECT_ID

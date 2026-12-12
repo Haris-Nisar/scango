@@ -5,6 +5,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const logger = require('./config/logger');
+const { corsOptions } = require('./config/cors');
 const apiRoutes = require('./routes');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 
@@ -24,13 +25,8 @@ app.use(helmet({
 // Serve static uploaded product images
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 
-// Enable CORS
-const allowedOrigins = process.env.ALLOWED_ORIGINS || '*';
-app.use(cors({
-  origin: allowedOrigins === '*' ? '*' : allowedOrigins.split(','),
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-mock-role', 'x-mock-uid'],
-}));
+// Enable CORS (allowlist from CORS_ORIGINS; see config/cors.js)
+app.use(cors(corsOptions));
 
 // HTTP request logger
 const morganStream = {
