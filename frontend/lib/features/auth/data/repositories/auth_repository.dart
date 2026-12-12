@@ -89,14 +89,11 @@ class DefaultAuthRepository implements AuthRepository {
       }
 
       _currentUser = userModel;
+      await _setRememberMe(rememberMe);
       if (rememberMe) {
         await _persistUserLocally(userModel);
       } else {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('scango_user_uid');
-        await prefs.remove('scango_user_email');
-        await prefs.remove('scango_user_name');
-        await prefs.remove('scango_user_role');
+        await _clearLocalUser();
       }
       return userModel;
     } catch (e) {
@@ -149,6 +146,7 @@ class DefaultAuthRepository implements AuthRepository {
       } catch (_) {}
 
       _currentUser = newUser;
+      await _setRememberMe(true);
       await _persistUserLocally(newUser);
       return newUser;
     } catch (e) {
@@ -208,6 +206,7 @@ class DefaultAuthRepository implements AuthRepository {
         );
 
         _currentUser = userModel;
+        await _setRememberMe(true);
         await _persistUserLocally(userModel);
         return userModel;
       } catch (e) {
@@ -224,47 +223,97 @@ class DefaultAuthRepository implements AuthRepository {
       await _firebaseAuth.signOut();
     } catch (_) {}
     _currentUser = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('scango_user_uid');
-    await prefs.remove('scango_user_email');
-    await prefs.remove('scango_user_name');
-    await prefs.remove('scango_user_role');
+    await _clearLocalUser();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_rememberMeKey);
+    } catch (_) {}
   }
 
+  /// Restores the signed-in user at app start.
+  ///
+  /// Firebase Auth is the source of truth: the SharedPreferences cache is only
+  /// used for the display name/role when it belongs to the same Firebase user.
+  /// If the user signed in with "Remember Me" unchecked, the session is not
+  /// restored on the next launch: Firebase is signed out and the cache cleared.
   @override
   Future<UserModel?> getCurrentUser() async {
     if (_currentUser != null) return _currentUser;
 
-    // 1. Check SharedPreferences local persistence first (instant, <1ms)
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final uid = prefs.getString('scango_user_uid');
-      if (uid != null && uid.isNotEmpty) {
-        _currentUser = UserModel(
-          uid: uid,
-          fullName: prefs.getString('scango_user_name') ?? 'Customer',
-          email: prefs.getString('scango_user_email') ?? '',
-          role: prefs.getString('scango_user_role') ?? 'CUSTOMER',
-        );
-        return _currentUser;
+    User? firebaseUser = _firebaseAuth.currentUser;
+    if (firebaseUser == null) {
+      try {
+        firebaseUser = await _firebaseAuth
+            .authStateChanges()
+            .first
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {
+        firebaseUser = null;
       }
+    }
+
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
     } catch (_) {}
 
-    // 2. Check cached Firebase Auth currentUser (synchronous in-memory)
-    final firebaseUser = _firebaseAuth.currentUser;
-    if (firebaseUser != null) {
+    if (firebaseUser == null) {
+      await _clearLocalUser();
+      return null;
+    }
+
+    final cachedUid = prefs?.getString('scango_user_uid');
+    // Older installs have no flag: a cached profile meant the user chose to be remembered.
+    final remember = prefs?.getBool(_rememberMeKey) ??
+        (cachedUid != null && cachedUid.isNotEmpty);
+    if (!remember) {
+      try {
+        await _firebaseAuth.signOut();
+      } catch (_) {}
+      await _clearLocalUser();
+      return null;
+    }
+
+    if (cachedUid == firebaseUser.uid) {
       _currentUser = UserModel(
         uid: firebaseUser.uid,
-        fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Customer',
-        email: firebaseUser.email ?? '',
+        fullName: prefs?.getString('scango_user_name') ??
+            firebaseUser.displayName ?? 'Customer',
+        email: firebaseUser.email ?? prefs?.getString('scango_user_email') ?? '',
         phone: firebaseUser.phoneNumber,
-        role: 'CUSTOMER',
+        role: prefs?.getString('scango_user_role') ?? 'CUSTOMER',
       );
-      _persistUserLocally(_currentUser!);
       return _currentUser;
     }
 
-    return null;
+    _currentUser = UserModel(
+      uid: firebaseUser.uid,
+      fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Customer',
+      email: firebaseUser.email ?? '',
+      phone: firebaseUser.phoneNumber,
+      role: 'CUSTOMER',
+    );
+    await _persistUserLocally(_currentUser!);
+    return _currentUser;
+  }
+
+  static const _rememberMeKey = 'scango_remember_me';
+
+  Future<void> _setRememberMe(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_rememberMeKey, value);
+    } catch (_) {}
+  }
+
+  Future<void> _clearLocalUser() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('scango_user_uid');
+      await prefs.remove('scango_user_email');
+      await prefs.remove('scango_user_name');
+      await prefs.remove('scango_user_role');
+    } catch (_) {}
   }
 
   Future<void> _persistUserLocally(UserModel user) async {
