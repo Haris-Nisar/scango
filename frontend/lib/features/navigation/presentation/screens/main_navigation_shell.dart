@@ -165,7 +165,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             onStartScanTap: _handleCenterAction,
             activeSessionId: activeSession?.sessionId,
           ),
-          const MessagesTabScreen(),
+          MessagesTabScreen(activeSessionId: activeSession?.sessionId),
           const SizedBox.shrink(),
           activeSession != null
               ? BlocProvider<SessionBloc>.value(
@@ -175,7 +175,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               : CartTabScreen(
                   onStartSessionTap: _handleCenterAction,
                 ),
-          const ProfileScreen(),
+          ProfileScreen(activeSessionId: activeSession?.sessionId),
         ];
 
         final effectiveCartBadge = activeSession != null

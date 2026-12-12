@@ -10,6 +10,7 @@ import '../../../catalog/data/repositories/product_repository.dart';
 import '../widgets/add_to_cart_sheet.dart';
 import '../widgets/manual_barcode_sheet.dart';
 import '../widgets/reticle_overlay.dart';
+import '../../../../core/widgets/session_title.dart';
 
 /// Screen CUST-08: Barcode Camera Scanner (UI/Mobile/Scan.png)
 /// Hardware-accelerated camera viewfinder with blue reticle overlay, torch toggle,
@@ -27,6 +28,7 @@ class ScanScreen extends StatefulWidget {
   final FutureOr<void> Function(ProductModel product, int quantity, String notes)? onAddToCart;
   final void Function(ProductModel product)? onProductResolved;
   final bool? autoLookupProduct;
+  final String? sessionId;
 
   const ScanScreen({
     super.key,
@@ -41,6 +43,7 @@ class ScanScreen extends StatefulWidget {
     this.onAddToCart,
     this.onProductResolved,
     this.autoLookupProduct,
+    this.sessionId,
   });
 
   @override
@@ -266,13 +269,12 @@ class _ScanScreenState extends State<ScanScreen> {
                   ),
 
                   // Center Title: Scan Product
-                  const Text(
-                    'Scan Product',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  SessionTitle(
+                    title: 'Scan Product',
+                    sessionId: widget.sessionId,
+                    titleColor: Colors.white,
+                    sessionColor: Colors.lightGreenAccent,
+                    alignment: CrossAxisAlignment.center,
                   ),
 
                   // Right Controls (Flashlight)

@@ -17,6 +17,7 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../data/models/receipt_model.dart';
 import '../widgets/receipt_detail_dialog.dart';
+import '../../../../core/widgets/session_title.dart';
 
 /// Customer Profile & Purchase History View (SG-017 / Profile.png)
 class ProfileScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class ProfileScreen extends StatefulWidget {
   final List<ReceiptModel>? customReceipts;
   final VoidCallback? onLogout;
   final Future<void> Function(Map<String, dynamic> fields)? onSaveProfile;
+  final String? activeSessionId;
 
   const ProfileScreen({
     super.key,
@@ -31,6 +33,7 @@ class ProfileScreen extends StatefulWidget {
     this.customReceipts,
     this.onLogout,
     this.onSaveProfile,
+    this.activeSessionId,
   });
 
   @override
@@ -156,13 +159,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             leading: Navigator.canPop(context)
                 ? CircularBackButton(onPressed: () => Navigator.maybePop(context))
                 : null,
-            title: const Text(
-              'My Account & History',
-              style: TextStyle(
-                color: AppColors.primaryNavy,
-                fontSize: 18.0,
-                fontWeight: FontWeight.bold,
-              ),
+            title: SessionTitle(
+              title: 'My Account & History',
+              sessionId: widget.activeSessionId,
+              titleColor: AppColors.primaryNavy,
+              sessionColor: AppColors.successGreen,
             ),
             backgroundColor: AppColors.cardWhite,
             elevation: 0.5,

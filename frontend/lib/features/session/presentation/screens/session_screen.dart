@@ -348,6 +348,7 @@ class SessionScreen extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => ScanScreen(
+          sessionId: session.sessionId,
           onAddToCart: (product, qty, notes) => context.read<SessionBloc>().addScannedItem(
                             session.sessionId, product.barcode, qty, notes, expectedUnitPrice: product.price,
                           ),

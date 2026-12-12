@@ -3,10 +3,13 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../catalog/data/services/online_cart_service.dart';
+import '../../../../core/widgets/session_title.dart';
 
 /// Messages and Store Alerts Destination Screen (Index 1)
 class MessagesTabScreen extends StatelessWidget {
-  const MessagesTabScreen({super.key});
+  final String? activeSessionId;
+
+  const MessagesTabScreen({super.key, this.activeSessionId});
 
   @override
   Widget build(BuildContext context) {
@@ -37,13 +40,11 @@ class MessagesTabScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Notifications & Messages',
-          style: TextStyle(
-            color: AppColors.primaryNavy,
-            fontSize: 18.0,
-            fontWeight: FontWeight.bold,
-          ),
+        title: SessionTitle(
+          title: 'Notifications & Messages',
+          sessionId: activeSessionId,
+          titleColor: AppColors.primaryNavy,
+          sessionColor: AppColors.successGreen,
         ),
         backgroundColor: AppColors.cardWhite,
         elevation: 0.5,
