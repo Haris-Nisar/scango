@@ -51,10 +51,34 @@ class CartReviewScreen extends StatelessWidget {
         } else if (initialSession != null) {
           session = initialSession!;
         } else {
-          session = const SessionModel(
-            sessionId: 'SE-233689-AU',
-            customerUid: 'cust_demo',
-            customerName: 'Valued Customer',
+          // No real session: never fabricate one (it would let checkout run
+          // against a non-existent session id).
+          return Scaffold(
+            backgroundColor: Colors.white,
+            appBar: AppBar(
+              backgroundColor: brandNavy,
+              elevation: 0,
+              leading: CircularBackButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              title: const Text(
+                'Shopping Cart',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+              centerTitle: true,
+            ),
+            body: Center(
+              child: state is SessionLoading
+                  ? const CircularProgressIndicator()
+                  : const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'No active shopping session. Start a session to see your cart.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 15, color: Colors.black54),
+                      ),
+                    ),
+            ),
           );
         }
 

@@ -196,9 +196,12 @@ class DefaultAuthRepository implements AuthRepository {
         );
         final userCredential = await _firebaseAuth.signInWithCredential(credential);
         final user = userCredential.user;
+        if (user == null) {
+          throw Exception('Google sign-in did not return a Firebase user.');
+        }
 
         final userModel = UserModel(
-          uid: user?.uid ?? 'google_${account.id}',
+          uid: user.uid,
           fullName: account.displayName ?? 'Google User',
           email: account.email,
           role: 'CUSTOMER',
@@ -212,15 +215,7 @@ class DefaultAuthRepository implements AuthRepository {
       }
     }
 
-    const fallbackUser = UserModel(
-      uid: 'google_usr_10928374',
-      fullName: 'Happy Mart User',
-      email: 'user.google@gmail.com',
-      role: 'CUSTOMER',
-    );
-    _currentUser = fallbackUser;
-    await _persistUserLocally(fallbackUser);
-    return fallbackUser;
+    throw Exception('Google sign-in is not available on this device.');
   }
 
   @override

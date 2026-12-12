@@ -20,6 +20,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -32,6 +33,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -54,7 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             AuthRegisterRequested(
               fullName: _nameController.text.trim(),
               email: _emailController.text.trim(),
-              phone: '03001234567',
+              phone: _phoneController.text.trim(),
               password: _passwordController.text,
             ),
           );
@@ -160,7 +162,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 3: Password
+                    // Field 3: Mobile Number (same rule as backend isValidPhone)
+                    _buildInputField(
+                      label: 'Mobile Number:',
+                      hintText: '03XXXXXXXXX',
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      suffixIcon: const Icon(Icons.phone, color: Colors.black87, size: 20),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Please enter your mobile number';
+                        }
+                        if (!RegExp(r'^(\+92|0)?3[0-9]{2}[-\s]?[0-9]{7}$').hasMatch(val.trim())) {
+                          return 'Enter a valid Pakistani mobile number (03XXXXXXXXX)';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Field 4: Password
                     _buildInputField(
                       label: 'Password:',
                       hintText: 'abcd1234',
@@ -190,7 +211,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 4: Confirm Password
+                    // Field 5: Confirm Password
                     _buildInputField(
                       label: 'Confirm Password:',
                       hintText: 'abcd1234',
