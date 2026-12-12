@@ -59,3 +59,9 @@ serviceAccountKey*.json
 # Symbolication & Obfuscation
 app.*.symbols
 app.*.map.json
+
+# Build artifacts & JVM crash logs
+*.apk
+*.aab
+hs_err_pid*.log
+replay_pid*.log
