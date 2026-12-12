@@ -1,3 +1,4 @@
+const { getSecret } = require('../src/config/secrets');
 const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');
@@ -73,7 +74,7 @@ async function runTests() {
   }
 
   try {
-    const salt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
+    const salt = getSecret('CASH_OTP_SALT');
 
     // 0. Setup Users for Auth and RBAC
     const customerUser = await auth.createUser({

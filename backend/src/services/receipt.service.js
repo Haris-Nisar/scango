@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
+const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const { createReceiptQrPayload, verifyReceiptQrPayload } = require('../utils/cryptoHelper');
 
@@ -10,13 +11,9 @@ const { createReceiptQrPayload, verifyReceiptQrPayload } = require('../utils/cry
  * and docs/SECURITY_AND_ACCESS.md Section 13
  */
 class ReceiptService {
-  constructor() {
-    this.qrHmacSecret = process.env.RECEIPT_HMAC_SECRET || process.env.QR_HMAC_SECRET;
-    if (!this.qrHmacSecret && process.env.NODE_ENV === 'production') {
-      throw new Error('RECEIPT_HMAC_SECRET is required in production');
-    }
-    this.qrHmacSecret ||= 'scan_and_go_qr_hmac_secret_2026';
-  }
+  // Resolved from env (RECEIPT_HMAC_SECRET, legacy alias QR_HMAC_SECRET) on each use;
+  // 503 SECRET_NOT_CONFIGURED if missing outside tests.
+  get qrHmacSecret() { return getSecret('RECEIPT_HMAC_SECRET', ['QR_HMAC_SECRET']); }
 
   /**
    * Generates a cryptographically signed exit QR receipt for a paid shopping session

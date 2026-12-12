@@ -1,3 +1,4 @@
+const { getSecret } = require('../src/config/secrets');
 const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');
@@ -177,7 +178,7 @@ async function runTests() {
       total_amount: 3890.00,
     });
     // Forged QR claiming unpaid session
-    const qrSecret = process.env.QR_HMAC_SECRET || 'scan_and_go_qr_hmac_secret_2026';
+    const qrSecret = getSecret('RECEIPT_HMAC_SECRET', ['QR_HMAC_SECRET']);
     const forgedQr = createReceiptQrPayload(
       {
         sessionId: unpaidSessionId,

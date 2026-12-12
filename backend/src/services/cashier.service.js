@@ -1,5 +1,6 @@
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
+const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const { verifyCashOtp } = require('../utils/cryptoHelper');
 const receiptService = require('./receipt.service');
@@ -11,9 +12,8 @@ const anomalyService = require('./anomaly.service');
  * and docs/SECURITY_AND_ACCESS.md Section 12
  */
 class CashierService {
-  constructor() {
-    this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
-  }
+  // Resolved from env on each use; 503 SECRET_NOT_CONFIGURED if missing outside tests.
+  get cashOtpSalt() { return getSecret('CASH_OTP_SALT'); }
 
   /**
    * Looks up a shopping session for cashier verification (SG-038)

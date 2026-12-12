@@ -1,3 +1,4 @@
+const { getSecret } = require('../src/config/secrets');
 const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');
@@ -287,7 +288,7 @@ async function runTests() {
     );
 
     // Verify hash matches salt + plaintext code
-    const salt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
+    const salt = getSecret('CASH_OTP_SALT');
     const expectedHash = hashCashOtp(data6.otp_code, salt);
     assert(
       sessionData.cash_otp.otp_hash === expectedHash,

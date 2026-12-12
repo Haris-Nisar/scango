@@ -1,3 +1,4 @@
+const { getSecret } = require('../src/config/secrets');
 const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');
@@ -318,7 +319,7 @@ async function runTests() {
     // ----------------------------------------------------
     console.log('[TEST] Test 10: Valid Signed Webhook transitions session to PAID');
     const validSignPayload = JSON.stringify([jcData.transaction_id, pendingSessionId, 2950, 'JAZZCASH', 'SUCCESS', 'GW-JAZZCASH-REF-88771']);
-    const validSignature = createHmacSha256(validSignPayload, process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182');
+    const validSignature = createHmacSha256(validSignPayload, getSecret('JAZZCASH_INTEGRITY_SALT'));
 
     const res10 = await makeRequest('POST', '/payments/online/webhook', {
       transaction_id: jcData.transaction_id,
@@ -367,7 +368,7 @@ async function runTests() {
     // ----------------------------------------------------
     console.log('[TEST] Test 12: Failed Webhook callback handling');
     const epSignPayload = JSON.stringify([epTxnId, pendingSessionId, 2950, 'EASYPAISA', 'FAILED', epTxnId]);
-    const epSignature = createHmacSha256(epSignPayload, process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026');
+    const epSignature = createHmacSha256(epSignPayload, getSecret('EASYPAISA_HASH_KEY'));
 
     const res12 = await makeRequest('POST', '/payments/online/webhook', {
       transaction_id: epTxnId,

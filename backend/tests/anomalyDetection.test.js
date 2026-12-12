@@ -1,3 +1,4 @@
+const { getSecret } = require('../src/config/secrets');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const anomalyService = require('../src/services/anomaly.service');
@@ -154,7 +155,7 @@ test('EPIC-17 / SG-050: Security Anomaly Detection & Incident Alerting Engine', 
   });
 
   await t.test('8. CashierService integration fires OTP_BRUTE_FORCE lockout anomaly', async () => {
-    const salt = 'scan_and_go_cash_otp_salt_2026';
+    const salt = getSecret('CASH_OTP_SALT');
     const realOtp = '4321';
     const otpHash = hashCashOtp(realOtp, salt);
 

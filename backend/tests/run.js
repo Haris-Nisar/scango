@@ -3,6 +3,7 @@ const path = require('node:path');
 
 const suites = [
   'health.test.js',
+  'secrets.test.js',
   'firebase.test.js',
   'auth.test.js',
   'seedStaff.test.js',

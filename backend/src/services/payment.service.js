@@ -1,5 +1,6 @@
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
+const { getSecret } = require('../config/secrets');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const receiptService = require('./receipt.service');
 const {
@@ -15,14 +16,11 @@ const {
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 11, 14 & 22
  */
 class PaymentService {
-  constructor() {
-    if (process.env.NODE_ENV === 'production' && !process.env.CASH_OTP_SALT) {
-      throw new Error('CASH_OTP_SALT is required in production');
-    }
-    this.jazzcashSalt = process.env.JAZZCASH_INTEGRITY_SALT || 'jazzcash_salt_key_99182';
-    this.easypaisaHashKey = process.env.EASYPAISA_HASH_KEY || 'easypaisa_secret_hash_2026';
-    this.cashOtpSalt = process.env.CASH_OTP_SALT || 'scan_and_go_cash_otp_salt_2026';
-  }
+  // Secrets are resolved from env on each use (see config/secrets.js);
+  // a missing secret outside NODE_ENV=test yields a 503 SECRET_NOT_CONFIGURED.
+  get jazzcashSalt() { return getSecret('JAZZCASH_INTEGRITY_SALT'); }
+  get easypaisaHashKey() { return getSecret('EASYPAISA_HASH_KEY'); }
+  get cashOtpSalt() { return getSecret('CASH_OTP_SALT'); }
 
   /**
    * Resolves gateway-specific integrity secret
@@ -31,10 +29,6 @@ class PaymentService {
    */
   _getGatewaySecret(gateway) {
     const gw = (gateway || '').toUpperCase();
-    const configured = gw === 'EASYPAISA' ? process.env.EASYPAISA_HASH_KEY : process.env.JAZZCASH_INTEGRITY_SALT;
-    if (!configured && process.env.NODE_ENV === 'production') {
-      throw Object.assign(new Error('Gateway credentials required'), { code: 'GATEWAY_UNAVAILABLE', statusCode: 503 });
-    }
     return gw === 'EASYPAISA' ? this.easypaisaHashKey : this.jazzcashSalt;
   }
 
