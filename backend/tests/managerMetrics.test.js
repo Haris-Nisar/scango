@@ -2,6 +2,7 @@ const http = require('http');
 const app = require('../src/app');
 const { db, auth } = require('../src/config/firebase');
 const { SESSION_STATUS } = require('../src/constants/sessionStatus');
+const managerService = require('../src/services/manager.service');
 
 /**
  * Automated Integration Test Suite for SG-045:
@@ -74,6 +75,11 @@ async function runTests() {
   try {
     const timestamp = Date.now();
 
+    console.log('\n--- SECTION 0: Staff roster has no placeholder staff ---');
+    const emptyMetrics = await managerService.getMetrics({ storeId: 'STORE-EMPTY' });
+    assert(Array.isArray(emptyMetrics.staff_roster) && emptyMetrics.staff_roster.length === 0,
+      'Empty users collection returns an empty staff roster (no fake staff)');
+
     // 1. Create Staff & Customer Accounts
     const managerUser = await auth.createUser({ email: `mgr_${timestamp}@scango.pk` });
     await auth.setCustomUserClaims(managerUser.uid, { role: 'STORE_MANAGER' });
@@ -103,7 +109,7 @@ async function runTests() {
 
     await db.collection('users').doc(cashierUser.uid).set({
       uid: cashierUser.uid,
-      name: 'Ali Raza (Cashier)',
+      full_name: 'Ali Raza (Cashier)',
       email: cashierUser.email,
       role: 'CASHIER',
       is_active: true,
@@ -258,6 +264,11 @@ async function runTests() {
     // Test 10: Verify Staff Roster & Recent Alerts
     assert(Array.isArray(data.staff_roster), 'Returns staff roster array');
     assert(data.staff_roster.length >= 2, 'Staff roster contains active store staff');
+    const cashierStaff = data.staff_roster.find((s) => s.uid === cashierUser.uid);
+    assert(cashierStaff && cashierStaff.name === 'Ali Raza (Cashier)', 'Staff roster reads full_name when name is absent');
+    const managerStaff = data.staff_roster.find((s) => s.uid === managerUser.uid);
+    assert(managerStaff && managerStaff.name === 'Zahid Khan (Store Manager)', 'Staff roster falls back to name');
+    assert(!data.staff_roster.some((s) => ['mgr_01', 'csh_01', 'grd_01'].includes(s.uid)), 'No placeholder staff in roster');
     assert(Array.isArray(data.recent_security_alerts), 'Returns recent security alerts list');
     assert(data.recent_security_alerts.length >= 1, 'Contains logged security alerts');
 

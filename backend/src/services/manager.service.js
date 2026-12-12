@@ -153,8 +153,8 @@ class ManagerService {
           const user = doc.data();
           if (['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(user.role)) {
             staffRoster.push({
-              uid: user.uid,
-              name: user.name || 'Store Staff',
+              uid: user.uid || doc.id,
+              name: user.full_name || user.name || 'Store Staff',
               email: user.email,
               role: user.role,
               status: user.is_active !== false ? 'ON_DUTY' : 'OFFLINE',
@@ -164,15 +164,6 @@ class ManagerService {
       }
     } catch (e) {
       logger.warn(`[ManagerService] Error reading users: ${e.message}`);
-    }
-
-    // Default seeded staff if empty in test mode
-    if (staffRoster.length === 0) {
-      staffRoster = [
-        { uid: 'mgr_01', name: 'Zahid Khan (Manager)', email: 'manager@scango.pk', role: 'STORE_MANAGER', status: 'ON_DUTY' },
-        { uid: 'csh_01', name: 'Ali Raza (Cashier 1)', email: 'cashier@scango.pk', role: 'CASHIER', status: 'ON_DUTY' },
-        { uid: 'grd_01', name: 'Tariq Mehmood (Exit Guard)', email: 'guard@scango.pk', role: 'GATE_GUARD', status: 'ON_DUTY' },
-      ];
     }
 
     // Cashier performance calculation
