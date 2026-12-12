@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/primary_button.dart';
 import 'numeric_keypad.dart';
+import '../../../../core/utils/barcode_validator.dart';
 
 /// Screen CUST-09: Manual Barcode Entry Bottom Sheet (UI/Mobile/Scan manually.png)
 /// Fallback entry modal with custom numeric keypad for damaged/scratched retail barcodes.
@@ -22,7 +23,7 @@ class ManualBarcodeSheet extends StatefulWidget {
 
 class _ManualBarcodeSheetState extends State<ManualBarcodeSheet> {
   late String _barcode;
-  static const int _maxBarcodeLength = 14;
+  static const int _maxBarcodeLength = 13;
 
   @override
   void initState() {
@@ -56,13 +57,13 @@ class _ManualBarcodeSheetState extends State<ManualBarcodeSheet> {
 
   void _handleSubmit() {
     final clean = _barcode.trim();
-    if (clean.length >= 8) {
+    if (BarcodeValidator.isLookupBarcode(clean)) {
       widget.onBarcodeSubmitted(clean);
     }
   }
 
-  bool get _isValidLength => _barcode.length == 12 || _barcode.length == 13;
-  bool get _canSubmit => _barcode.length >= 8;
+  bool get _isValidLength => BarcodeValidator.isValidEan13(_barcode);
+  bool get _canSubmit => BarcodeValidator.isLookupBarcode(_barcode);
 
   @override
   Widget build(BuildContext context) {
@@ -215,13 +216,13 @@ class _ManualBarcodeSheetState extends State<ManualBarcodeSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _barcode.length == 13
-                        ? '✅ Valid Pakistani EAN-13 Barcode'
-                        : _barcode.length == 12
-                            ? '✅ Valid UPC-A Barcode'
+                    _isValidLength
+                        ? '✅ Valid EAN-13 Barcode'
+                        : _barcode.length == 13
+                            ? '13-digit store code'
                             : _barcode.isEmpty
-                                ? 'Retail barcodes are typically 12–13 digits'
-                                : '${_barcode.length} digits entered (12–13 expected)',
+                                ? 'Product barcodes are 13-digit EAN-13 codes'
+                                : '${_barcode.length} digits entered (13 expected)',
                     style: TextStyle(
                       fontSize: 12.0,
                       fontWeight: _isValidLength ? FontWeight.bold : FontWeight.normal,

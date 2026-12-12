@@ -14,6 +14,7 @@ const suites = [
   'seedProducts.test.js',
   'product.test.js',
   'productSearch.test.js',
+  'barcode.test.js',
   'sessionStart.test.js',
   'sessionLifecycle.test.js',
   'sessionCart.test.js',

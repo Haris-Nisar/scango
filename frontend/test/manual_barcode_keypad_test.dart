@@ -103,7 +103,7 @@ void main() {
       // Display should reflect full barcode
       expect(find.text('8964000101114'), findsOneWidget);
       expect(find.text('13/13'), findsOneWidget);
-      expect(find.text('✅ Valid Pakistani EAN-13 Barcode'), findsOneWidget);
+      expect(find.text('13-digit store code'), findsOneWidget);
 
       // Submit barcode
       await tester.tap(find.text('Submit Barcode'));

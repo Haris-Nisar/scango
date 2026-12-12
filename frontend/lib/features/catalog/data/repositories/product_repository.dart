@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/checkout_api.dart';
 import '../models/product_model.dart';
+import '../../../../core/utils/barcode_validator.dart';
 
 /// Abstract Product Catalog Repository
 abstract class ProductRepository {
@@ -260,8 +261,8 @@ class DefaultProductRepository implements ProductRepository {
   Future<ProductModel?> getProductByBarcode(String barcode) async {
     final cleanBarcode = barcode.trim();
 
-    if (!RegExp(r'^[0-9]{8,14}$').hasMatch(cleanBarcode)) {
-      throw const CheckoutException('Use a product barcode with 8 to 14 digits.');
+    if (!BarcodeValidator.isLookupBarcode(cleanBarcode)) {
+      throw const CheckoutException('Use a 13-digit EAN-13 product barcode.');
     }
     try {
       final response = await _dio.get('/products/$cleanBarcode');

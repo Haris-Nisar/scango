@@ -8,6 +8,7 @@ const fs = require('fs');
 const productService = require('../services/product.service');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
+const { isValidEan13, isLookupBarcode } = require('../utils/barcode');
 
 class ProductController {
   /**
@@ -89,11 +90,11 @@ class ProductController {
     try {
       const { barcode } = req.params;
 
-      // 1. Validate barcode parameter format (8 to 14 numeric digits)
-      if (!barcode || !/^\d{8,14}$/.test(barcode.trim())) {
+      // 1. Validate barcode parameter format (13-digit EAN-13; legacy seeded codes share the length)
+      if (!barcode || !isLookupBarcode(barcode)) {
         return errorResponse(
           res,
-          'Invalid barcode format. Barcode must consist of 8 to 14 numeric digits.',
+          'Invalid barcode format. Barcode must be a 13-digit EAN-13 code.',
           400,
           'VALIDATION_FAILED',
           { barcode }
@@ -146,8 +147,8 @@ class ProductController {
   async create(req, res, next) {
     try {
       const { barcode, name, category, unit_price, price } = req.body;
-      if (!barcode || !/^\d{8,14}$/.test(String(barcode).trim())) {
-        return errorResponse(res, 'Barcode must consist of 8 to 14 numeric digits.', 400, 'VALIDATION_FAILED');
+      if (!barcode || !isValidEan13(barcode)) {
+        return errorResponse(res, 'Barcode must be a valid 13-digit EAN-13 code (check digit included).', 400, 'VALIDATION_FAILED');
       }
       if (!name || !name.trim()) {
         return errorResponse(res, 'Product name is required.', 400, 'VALIDATION_FAILED');

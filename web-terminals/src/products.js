@@ -497,6 +497,13 @@ generateBarcodeBtn.addEventListener('click', () => {
 });
 
 // 5. Form Submission (Uploads Image first, then saves product)
+function isValidEan13(code) {
+  if (!/^\d{13}$/.test(code)) return false;
+  const digits = code.split('').map(Number);
+  const sum = digits.slice(0, 12).reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === digits[12];
+}
+
 productForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   modalError.classList.add('hidden');
@@ -511,8 +518,12 @@ productForm.addEventListener('submit', async (e) => {
   const unit = formUnit.value;
   const description = formDescription.value.trim();
 
-  if (!barcode || !/^\d{8,14}$/.test(barcode)) {
-    modalError.textContent = 'Barcode must be between 8 and 14 numeric digits.';
+  // New products need a valid EAN-13 (13 digits + check digit). Editing keeps the
+  // existing 13-digit code, since the seeded catalogue predates checksum validation.
+  if (!barcode || (isEdit ? !/^\d{13}$/.test(barcode) : !isValidEan13(barcode))) {
+    modalError.textContent = isEdit
+      ? 'Barcode must be 13 numeric digits.'
+      : 'Barcode must be a valid 13-digit EAN-13 code (check digit included).';
     modalError.classList.remove('hidden');
     return;
   }
