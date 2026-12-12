@@ -67,16 +67,14 @@ export function initGateDashboard(stopCamera) {
     loading = true;
     el('refresh-gate').disabled = true;
     try {
-      const result = await GuardApi.getRecentSessions();
+      const [result, statsResult] = await Promise.all([GuardApi.getRecentSessions(), GuardApi.getGateStats()]);
       sessions = result.data;
-      const today = new Date().toDateString();
-      const completed = sessions.filter(s => s.cleared_at && new Date(s.cleared_at).toDateString() === today);
-      const durations = completed.map(s => s.paid_at ? Date.parse(s.cleared_at)-Date.parse(s.paid_at) : NaN).filter(n => Number.isFinite(n) && n >= 0);
-      el('active-stat').textContent = sessions.filter(s => s.status === 'ACTIVE').length;
-      el('complete-stat').textContent = completed.length;
-      el('pending-stat').textContent = sessions.filter(pending).length;
-      el('duration-stat').textContent = durations.length ? Math.round(durations.reduce((a,b)=>a+b,0)/durations.length/1000)+'s' : '—';
-      el('gate-status').textContent = 'Showing figures for the latest '+sessions.length+' sessions.';
+      const stats = statsResult.data;
+      el('active-stat').textContent = stats.active_count;
+      el('complete-stat').textContent = stats.completed_today;
+      el('pending-stat').textContent = stats.unpaid_count;
+      el('duration-stat').textContent = stats.avg_exit_seconds == null ? '—' : stats.avg_exit_seconds + 's';
+      el('gate-status').textContent = "Figures cover all of today's sessions. List shows the latest " + sessions.length + '.';
       renderList();
     } catch (error) { el('gate-status').textContent = 'Could not refresh sessions. '+error.message; }
     finally { loading=false; el('refresh-gate').disabled=false; }

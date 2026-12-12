@@ -28,6 +28,7 @@ const suites = [
   'stockDecrement.test.js',
   'receiptSigning.test.js',
   'gateVerify.test.js',
+  'gateStats.test.js',
   'managerMetrics.test.js',
   'staffPanels.test.js',
   'auditLogging.test.js',

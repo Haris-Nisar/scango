@@ -8,6 +8,8 @@ const anomalyService = require('./anomaly.service');
  * Gate Guard Operations & Loss Prevention Service
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5 & docs/SECURITY_AND_ACCESS.md Section 13
  */
+const DEFAULT_STORE_ID = 'store_isb_f7';
+
 class GateService {
   async recentSessions() {
     const snapshot = await db.collection('shopping_sessions').orderBy('start_time', 'desc').limit(50).get();
@@ -24,6 +26,48 @@ class GateService {
         })),
       };
     });
+  }
+
+  /**
+   * Server-side gate dashboard figures over ALL of today's sessions for a store
+   * (not just the latest 50 the guard list shows).
+   * - active_count: sessions currently ACTIVE (shopping)
+   * - unpaid_count: sessions currently PENDING_PAYMENT
+   * - completed_today: sessions cleared at the exit gate since local midnight
+   * - avg_exit_seconds: mean paid_at -> cleared_at over today's cleared sessions
+   * "Today" starts at store-local midnight (STORE_UTC_OFFSET_MINUTES, default +300 = PKT).
+   * Indexes: shopping_sessions (store_id, status) and (store_id, cleared_at).
+   */
+  async todayStats({ storeId = DEFAULT_STORE_ID, now = new Date() } = {}) {
+    const offsetMs = (Number.isFinite(Number(process.env.STORE_UTC_OFFSET_MINUTES))
+      ? Number(process.env.STORE_UTC_OFFSET_MINUTES) : 300) * 60 * 1000;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const dayStartIso = new Date(Math.floor((now.getTime() + offsetMs) / dayMs) * dayMs - offsetMs).toISOString();
+    const sessions = db.collection('shopping_sessions');
+
+    const [openSnap, clearedSnap] = await Promise.all([
+      sessions.where('store_id', '==', storeId)
+        .where('status', 'in', [SESSION_STATUS.ACTIVE, SESSION_STATUS.PENDING_PAYMENT]).get(),
+      sessions.where('store_id', '==', storeId)
+        .where('cleared_at', '>=', dayStartIso).orderBy('cleared_at', 'desc').get(),
+    ]);
+
+    const open = openSnap.docs.map(d => d.data());
+    const cleared = clearedSnap.docs.map(d => d.data()).filter(s => s.cleared_at >= dayStartIso);
+    const durations = cleared
+      .map(s => (s.paid_at ? Date.parse(s.cleared_at) - Date.parse(s.paid_at) : NaN))
+      .filter(ms => Number.isFinite(ms) && ms >= 0);
+
+    return {
+      store_id: storeId,
+      day_start: dayStartIso,
+      active_count: open.filter(s => s.status === SESSION_STATUS.ACTIVE).length,
+      unpaid_count: open.filter(s => s.status === SESSION_STATUS.PENDING_PAYMENT).length,
+      completed_today: cleared.length,
+      avg_exit_seconds: durations.length
+        ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length / 1000) : null,
+      generated_at: now.toISOString(),
+    };
   }
 
   /**

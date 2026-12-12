@@ -13,6 +13,9 @@ const { requireRole } = require('../middlewares/role.middleware');
 router.get('/sessions', verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => gateController.recentSessions(req, res, next));
 
+router.get('/stats', verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+  (req, res, next) => gateController.stats(req, res, next));
+
 // POST /api/v1/gate/verify-receipt - Verify customer QR receipt at exit (SG-041)
 router.post(
   '/verify-receipt',

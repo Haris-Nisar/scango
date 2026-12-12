@@ -150,6 +150,9 @@ export const GuardApi = {
   async getRecentSessions() {
     return apiRequest('/gate/sessions');
   },
+  async getGateStats() {
+    return apiRequest('/gate/stats');
+  },
 
   async verifyReceipt(qrPayload) {
     return apiRequest('/gate/verify-receipt', 'POST', {
