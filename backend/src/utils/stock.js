@@ -21,8 +21,10 @@ async function readStockDecrements(tx, items = []) {
   for (const [barcode, qty] of quantities) {
     const ref = db.collection('products').doc(barcode);
     const snap = await tx.get(ref);
-    const current = snap.exists ? snap.data().stock_quantity : undefined;
-    if (typeof current !== 'number') continue;
+    const data = snap.exists ? snap.data() : null;
+    const raw = data ? (data.stock_quantity ?? data.stockQty) : undefined;
+    const current = raw === undefined || raw === null || raw === '' ? NaN : Number(raw);
+    if (!Number.isFinite(current)) continue;
     plan.push({ ref, barcode, sold: qty, stock_quantity: Math.max(0, current - qty) });
   }
   return plan;

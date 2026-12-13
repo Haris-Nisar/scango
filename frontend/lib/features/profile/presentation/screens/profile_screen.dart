@@ -1,4 +1,5 @@
 import '../../../auth/presentation/screens/forgot_password_screen.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -57,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   String? _overridePhoto;
   bool _photoRemoved = false;
   final Set<String> _deletedSessionIds = <String>{};
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _hiddenSub;
 
   String? _streamsUid;
 
@@ -74,7 +76,17 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     if (uid.isEmpty || uid == 'guest' || _streamsUid == uid || Firebase.apps.isEmpty) return;
     _streamsUid = uid;
     _profile = FirebaseFirestore.instance.collection('users').doc(uid);
-    _profileUpdates = _profile!.snapshots();
+    _profileUpdates = _profile!.snapshots().asBroadcastStream();
+    _hiddenSub?.cancel();
+    _hiddenSub = _profileUpdates!.listen((snap) {
+      final raw = snap.data()?['hidden_session_ids'];
+      if (raw is List && mounted) {
+        final ids = raw.whereType<String>().toSet();
+        if (ids.isNotEmpty) {
+          setState(() => _deletedSessionIds.addAll(ids));
+        }
+      }
+    }, onError: (_) {});
     // Avoid composite index requirement by sorting client-side in build().
     _history = FirebaseFirestore.instance
         .collection('shopping_sessions')
@@ -84,6 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
   @override
   void dispose() {
+    _hiddenSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -660,7 +673,18 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       if (widget.onDeleteReceipt != null) {
         await widget.onDeleteReceipt!(receipt);
       } else {
-        await CheckoutApi().request('DELETE', '/sessions/${receipt.sessionId}/history');
+        try {
+          await CheckoutApi().request('DELETE', '/sessions/${receipt.sessionId}/history');
+        } catch (_) {
+          if (_profile != null) {
+            await _profile!.set(
+              {'hidden_session_ids': FieldValue.arrayUnion([receipt.sessionId])},
+              SetOptions(merge: true),
+            );
+          } else {
+            rethrow;
+          }
+        }
       }
       if (!mounted) return;
       setState(() => _deletedSessionIds.add(receipt.sessionId));

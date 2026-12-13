@@ -128,6 +128,53 @@
           <div class="space-y-3" id="security-alerts-container"></div>
         </div>
       </div>
+
+      <!-- Session & Cashier Counter Activity (with full Cart Details) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Session &amp; Cashier Counter Activity</h2>
+            <p class="text-xs text-slate-500">Live log of sessions, assigned cashier, counter, and itemized cart details</p>
+          </div>
+          <span class="text-xs text-emerald-700 font-mono bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">Live &bull; 10s</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">Session ID</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Cashier / Counter</th>
+                <th class="py-3 px-4">Payment</th>
+                <th class="py-3 px-4">Total</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Cart Details</th>
+              </tr>
+            </thead>
+            <tbody id="recent-sessions-body" class="divide-y divide-slate-100 text-xs">
+              <tr><td colspan="7" class="p-6 text-center text-slate-400">Loading sessions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    <!-- Session Cart Details Modal -->
+    <div id="session-cart-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900" id="cart-modal-title">Session Cart Details</h3>
+            <p class="text-xs text-slate-500" id="cart-modal-subtitle"></p>
+          </div>
+          <button type="button" id="close-cart-modal-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 text-xs" id="cart-modal-body"></div>
+      </div>
+    </div>
+    <div>
+      <div>
+        </div>
+      </div>
     </div>
 
     <!-- ========================================== -->

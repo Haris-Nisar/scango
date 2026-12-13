@@ -200,8 +200,12 @@ class CashierService {
         }
         if (txnStatus === 'INITIATED') supersededTxnRef = txnRef;
       }
-      // Read product stock now (reads must precede writes); decremented on settlement.
+      // Read product stock and cashier profile (all reads before writes).
       const stockPlan = await readStockDecrements(tx, session.items);
+      const cashierSnap = cashierUid ? await tx.get(db.collection('users').doc(cashierUid)) : null;
+      const cashierDoc = cashierSnap && cashierSnap.exists ? cashierSnap.data() : null;
+      const cashierName = cashierDoc?.full_name || cashierDoc?.name || cashierDoc?.email || null;
+      const counterNumber = cashierDoc?.counter_number || cashierDoc?.assigned_counter || 'Counter 01';
       if (legacyOtp) {
         const otp = session.cash_otp;
         if (!otp?.otp_hash || otp.is_redeemed) {
@@ -289,6 +293,8 @@ class CashierService {
         cash_received: paymentMethod === 'PHYSICAL_CARD' ? null : actualCashReceived,
         change_returned: changeReturned,
         cashier_uid: cashierUid,
+        ...(cashierName ? { cashier_name: cashierName } : {}),
+        counter_number: counterNumber,
         verified_by: cashierUid,
         transaction_id: counterTxnId,
         ...(supersededTxnRef ? { superseded_transaction_id: supersededTxnRef.id } : {}),

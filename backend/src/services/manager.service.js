@@ -37,8 +37,11 @@ class ManagerService {
       logger.warn(`[ManagerService] Error reading shopping_sessions: ${e.message}`);
     }
 
-    // Filter sessions for store if storeId is specified on session
-    const storeSessions = sessions.filter((s) => !s.store_id || s.store_id === storeId);
+    // Filter sessions for store (treat default 'STORE-ISB-01' / 'store_isb_f7' / 'ALL' as the primary store)
+    const isDefaultStore = !storeId || storeId === 'ALL' || storeId === 'STORE-ISB-01' || storeId === 'store_isb_f7';
+    const storeSessions = isDefaultStore
+      ? sessions
+      : sessions.filter((s) => !s.store_id || s.store_id === storeId);
 
     // 2. Active Shoppers (Currently on floor: ACTIVE, CART_LOCKED, PENDING_PAYMENT)
     const activeSessions = storeSessions.filter((s) =>
@@ -94,13 +97,16 @@ class ManagerService {
         paymentMethods.OTHER.amount += amount;
       }
 
-      // Hourly aggregation
-      const timeStr = s.updated_at || s.created_at || s.cleared_at;
+      // Hourly aggregation in store-local time (default +300 min = PKT)
+      const timeStr = s.paid_at || s.cleared_at || s.updated_at || s.created_at;
       if (timeStr) {
         try {
-          const date = new Date(timeStr);
-          const h = date.getHours();
-          if (h >= 9 && h <= 21) {
+          const offsetMin = Number.isFinite(Number(process.env.STORE_UTC_OFFSET_MINUTES))
+            ? Number(process.env.STORE_UTC_OFFSET_MINUTES)
+            : 300;
+          const localDate = new Date(new Date(timeStr).getTime() + offsetMin * 60 * 1000);
+          const h = localDate.getUTCHours();
+          if (Number.isFinite(h)) {
             const hourLabel = `${h.toString().padStart(2, '0')}:00`;
             hourlyRevenueMap[hourLabel] = (hourlyRevenueMap[hourLabel] || 0) + amount;
           }
@@ -112,10 +118,12 @@ class ManagerService {
     const averageTransactionValue = completedTodayCount > 0 ? Number((totalRevenue / completedTodayCount).toFixed(2)) : 0;
 
     // Convert hourly map to sorted array
-    const hourlyRevenueCurve = Object.keys(hourlyRevenueMap).map((hour) => ({
-      hour,
-      revenue: Number(hourlyRevenueMap[hour].toFixed(2)),
-    }));
+    const hourlyRevenueCurve = Object.keys(hourlyRevenueMap)
+      .sort()
+      .map((hour) => ({
+        hour,
+        revenue: Number(hourlyRevenueMap[hour].toFixed(2)),
+      }));
 
     // 5. Query Audit Logs for Security Alerts
     let securityAlerts = [];
@@ -154,9 +162,10 @@ class ManagerService {
           if (['CASHIER', 'GATE_GUARD', 'STORE_MANAGER'].includes(user.role)) {
             staffRoster.push({
               uid: user.uid || doc.id,
-              name: user.full_name || user.name || 'Store Staff',
+              name: user.full_name || user.name || user.email || 'Store Staff',
               email: user.email,
               role: user.role,
+              counter_number: user.counter_number || user.assigned_counter || 'Counter 01',
               status: user.is_active !== false ? 'ON_DUTY' : 'OFFLINE',
             });
           }
@@ -174,9 +183,12 @@ class ManagerService {
         const cUid = s.cashier_uid;
         if (!cashierMetricsMap[cUid]) {
           const staff = staffRoster.find((st) => st.uid === cUid);
+          const displayName = s.cashier_name || staff?.name || staff?.email || cUid;
           cashierMetricsMap[cUid] = {
             cashier_uid: cUid,
-            cashier_name: staff?.name || 'Cashier Counter',
+            name: displayName,
+            cashier_name: displayName,
+            counter_number: s.counter_number || staff?.counter_number || 'Counter 01',
             transactions_count: 0,
             cash_collected: 0,
           };
@@ -188,6 +200,46 @@ class ManagerService {
       });
 
     const cashierPerformance = Object.values(cashierMetricsMap);
+
+    // Recent sessions with cashier, counter, and full cart details
+    const recentSessions = [...storeSessions]
+      .sort((a, b) => new Date(b.updated_at || b.start_time || b.created_at || 0) - new Date(a.updated_at || a.start_time || a.created_at || 0))
+      .slice(0, 50)
+      .map((s) => {
+        const staff = s.cashier_uid ? staffRoster.find((st) => st.uid === s.cashier_uid) : null;
+        const cashierName = s.cashier_uid
+          ? (s.cashier_name || staff?.name || staff?.email || s.cashier_uid)
+          : (s.payment_method && s.payment_method !== 'CASH' && s.payment_method !== 'PHYSICAL_CARD' ? 'Self-Checkout' : '—');
+        const counterNumber = s.cashier_uid
+          ? (s.counter_number || staff?.counter_number || 'Counter 01')
+          : (s.payment_method && s.payment_method !== 'CASH' && s.payment_method !== 'PHYSICAL_CARD' ? 'Digital' : '—');
+        return {
+          session_id: s.session_id,
+          status: s.status,
+          customer_name: s.customer_name || 'Customer',
+          customer_uid: s.customer_uid || null,
+          cashier_uid: s.cashier_uid || null,
+          cashier_name: cashierName,
+          counter_number: counterNumber,
+          payment_method: s.payment_method || '—',
+          subtotal: Number(s.subtotal || 0),
+          tax_amount: Number(s.tax_amount ?? s.tax ?? 0),
+          total_amount: Number(s.total_amount || 0),
+          cash_received: s.cash_received != null ? Number(s.cash_received) : null,
+          change_returned: s.change_returned != null ? Number(s.change_returned) : null,
+          start_time: s.start_time || s.created_at || null,
+          paid_at: s.paid_at || null,
+          cleared_at: s.cleared_at || null,
+          items: (s.items || []).map((it) => ({
+            barcode: it.barcode || '',
+            name: it.name || 'Item',
+            quantity: Number(it.quantity || 1),
+            unit_price: Number(it.unit_price ?? it.price ?? 0),
+            line_total: Number(it.line_total ?? it.total_price ?? 0),
+            tax_rate: Number(it.tax_rate || 0),
+          })),
+        };
+      });
 
     const exitDurations = sessions
       .filter((s) => s.status === 'EXIT_CLEARED' && s.paid_at && s.cleared_at)
@@ -221,6 +273,7 @@ class ManagerService {
       cashier_performance: cashierPerformance,
       staff_roster: staffRoster,
       recent_security_alerts: recentAlerts,
+      recent_sessions: recentSessions,
     };
   }
 

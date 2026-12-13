@@ -52,7 +52,43 @@ const mCashTxns = document.getElementById('m-cash-txns');
 
 const cashierRosterContainer = document.getElementById('cashier-roster-container');
 const securityAlertsContainer = document.getElementById('security-alerts-container');
+const recentSessionsBody = document.getElementById('recent-sessions-body');
+const sessionCartModal = document.getElementById('session-cart-modal');
+const cartModalTitle = document.getElementById('cart-modal-title');
+const cartModalSubtitle = document.getElementById('cart-modal-subtitle');
+const cartModalBody = document.getElementById('cart-modal-body');
+const closeCartModalBtn = document.getElementById('close-cart-modal-btn');
 const refreshMgrBtn = document.getElementById('refresh-mgr-btn');
+
+if (closeCartModalBtn && sessionCartModal) {
+  closeCartModalBtn.addEventListener('click', () => sessionCartModal.classList.add('hidden'));
+  sessionCartModal.addEventListener('click', (e) => {
+    if (e.target === sessionCartModal) sessionCartModal.classList.add('hidden');
+  });
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
+function formatAlertDetails(alert) {
+  if (typeof alert.description === 'string' && alert.description) return alert.description;
+  const d = alert.details;
+  if (!d) return alert.session_id ? `Session ${alert.session_id}` : 'Security event logged';
+  if (typeof d === 'string') return d;
+  if (typeof d === 'object') {
+    const parts = [];
+    if (alert.session_id || d.session_id) parts.push(`Session: ${alert.session_id || d.session_id}`);
+    if (d.reason) parts.push(d.reason);
+    if (d.status) parts.push(`Status: ${d.status}`);
+    if (d.transaction_id) parts.push(`Txn: ${d.transaction_id}`);
+    if (d.superseded_by) parts.push(`Settled via ${d.superseded_by}`);
+    return parts.length ? parts.join(' • ') : JSON.stringify(d);
+  }
+  return String(d);
+}
 
 function formatPkr(val) {
   return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -118,7 +154,7 @@ async function loadAnalytics() {
             </div>
             <div>
               <h4 class="font-bold text-slate-900">${c.name || c.cashier_uid}</h4>
-              <p class="text-slate-500 font-mono text-[11px]">${c.transactions_count || 0} cash settlements completed</p>
+              <p class="text-slate-500 font-mono text-[11px]">${escapeHtml(c.counter_number || 'Counter 01')} &bull; ${c.transactions_count || 0} cash settlements</p>
             </div>
           </div>
           <div class="text-right">
@@ -137,21 +173,93 @@ async function loadAnalytics() {
       if (alerts.length === 0) {
         securityAlertsContainer.innerHTML = `
           <div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            âœ… No active turnstile security anomalies detected today
+            No active turnstile security anomalies detected today
           </div>
         `;
       } else {
         securityAlertsContainer.innerHTML = alerts.map(a => `
-          <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center justify-between">
+          <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center justify-between gap-3">
             <div>
-              <span class="font-bold text-red-900 block">${a.title || a.anomaly_type}</span>
-              <p class="text-red-700 text-[11px] mt-0.5">${a.description || a.details}</p>
+              <span class="font-bold text-red-900 block">${escapeHtml(a.title || a.anomaly_type || a.action || a.event_type || 'Security Alert')}</span>
+              <p class="text-red-700 text-[11px] mt-0.5">${escapeHtml(formatAlertDetails(a))}</p>
             </div>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-200 text-red-800">
-              ${a.severity || 'HIGH'}
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-200 text-red-800 shrink-0">
+              ${escapeHtml(a.severity || 'HIGH')}
             </span>
           </div>
         `).join('');
+      }
+    }
+
+    // 6. Session & Cashier Counter Activity Table
+    const recentSessions = data.recent_sessions || [];
+    if (recentSessionsBody) {
+      if (recentSessions.length === 0) {
+        recentSessionsBody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">No shopping sessions recorded yet.</td></tr>';
+      } else {
+        recentSessionsBody.innerHTML = recentSessions.map((s, idx) => {
+          const itemCount = (s.items || []).reduce((sum, it) => sum + (it.quantity || 1), 0);
+          const badgeCls = s.status === 'EXIT_CLEARED' || s.status === 'PAID'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : s.status === 'PENDING_PAYMENT'
+              ? 'bg-amber-100 text-amber-800 border-amber-200'
+              : 'bg-blue-100 text-blue-800 border-blue-200';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-mono font-bold text-slate-900">${escapeHtml(s.session_id)}</td>
+              <td class="py-3 px-4 text-slate-700">${escapeHtml(s.customer_name)}</td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${escapeHtml(s.cashier_name)}</div>
+                <div class="text-[11px] text-slate-500 font-mono">${escapeHtml(s.counter_number)}</div>
+              </td>
+              <td class="py-3 px-4 font-mono text-slate-700">${escapeHtml(s.payment_method)}</td>
+              <td class="py-3 px-4 font-mono font-bold text-slate-900">${formatPkr(s.total_amount)}</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}">${escapeHtml(s.status)}</span></td>
+              <td class="py-3 px-4 text-right">
+                <button type="button" data-session-idx="${idx}" class="view-session-cart-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">
+                  View Cart (${itemCount})
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        recentSessionsBody.querySelectorAll('.view-session-cart-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = recentSessions[Number(btn.getAttribute('data-session-idx'))];
+            if (!s || !sessionCartModal) return;
+            cartModalTitle.textContent = `Session ${s.session_id} — Cart Details`;
+            cartModalSubtitle.textContent = `Customer: ${s.customer_name} • Cashier: ${s.cashier_name} (${s.counter_number}) • Status: ${s.status}`;
+            const rows = (s.items || []).map(it => `
+              <tr class="border-b border-slate-100">
+                <td class="py-2 pr-3 font-medium text-slate-900">${escapeHtml(it.name)}<div class="text-[10px] font-mono text-slate-400">${escapeHtml(it.barcode)}</div></td>
+                <td class="py-2 px-2 text-right font-mono">${it.quantity}</td>
+                <td class="py-2 px-2 text-right font-mono">${formatPkr(it.unit_price)}</td>
+                <td class="py-2 pl-2 text-right font-mono font-bold">${formatPkr(it.line_total)}</td>
+              </tr>
+            `).join('');
+            cartModalBody.innerHTML = `
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] text-slate-500 uppercase border-b border-slate-200">
+                    <th class="py-2 pr-3">Product</th>
+                    <th class="py-2 px-2 text-right">Qty</th>
+                    <th class="py-2 px-2 text-right">Unit Price</th>
+                    <th class="py-2 pl-2 text-right">Line Total</th>
+                  </tr>
+                </thead>
+                <tbody>${rows || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No items in cart.</td></tr>'}</tbody>
+              </table>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="flex justify-between"><span>Subtotal</span><span class="font-mono">${formatPkr(s.subtotal)}</span></div>
+                <div class="flex justify-between"><span>Tax</span><span class="font-mono">${formatPkr(s.tax_amount)}</span></div>
+                <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1"><span>Total</span><span class="font-mono">${formatPkr(s.total_amount)}</span></div>
+                ${s.cash_received != null ? `<div class="flex justify-between text-slate-600 pt-1"><span>Cash Received / Change</span><span class="font-mono">${formatPkr(s.cash_received)} / ${formatPkr(s.change_returned || 0)}</span></div>` : ''}
+              </div>
+            `;
+            sessionCartModal.classList.remove('hidden');
+          });
+        });
       }
     }
 
@@ -508,3 +616,11 @@ async function loadStations() {
 
 window.addEventListener('hashchange', showManagerSection);
 showManagerSection();
+
+// Auto-refresh Overview every 10s when active
+setInterval(() => {
+  const analyticsView = document.getElementById('view-analytics');
+  if (!document.hidden && analyticsView && !analyticsView.classList.contains('hidden')) {
+    loadAnalytics();
+  }
+}, 10000);
