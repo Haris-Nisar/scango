@@ -1,9 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/circular_back_button.dart';
-import '../../../session/presentation/screens/payment_processing_waiting_screen.dart';
-import '../../data/repositories/payment_repository.dart';
-import 'cash_checkout_screen.dart';
-import '../../data/models/payment_method_option.dart';
 import '../../../session/data/models/session_model.dart';
 
 /// Screen: Select Payment Method (Matching Image 1 Panels 2 & 3)
@@ -26,52 +22,41 @@ class PaymentMethodScreen extends StatefulWidget {
 }
 
 class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
-  String? _selectedMethod = 'JazzCash'; // default to saved JazzCash as shown in Panel 3
-
-  final _walletNumber = TextEditingController();
-  bool _submitting = false;
+  String? _selectedMethod;
 
   @override
   void dispose() {
-    _walletNumber.dispose();
     super.dispose();
   }
 
   Future<void> _pay() async {
-    if (_submitting || _selectedMethod == null) return;
-    if (_selectedMethod != 'Cash' && _selectedMethod != 'Card' && !RegExp(r'^03[0-9]{9}$').hasMatch(_walletNumber.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter an 11-digit wallet number starting with 03.')));
+    if (_selectedMethod == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a payment method first.')),
+      );
       return;
     }
     if (widget.onPay != null) {
       widget.onPay!(_selectedMethod!);
       return;
     }
-    if (_selectedMethod == 'Cash' || _selectedMethod == 'Card') {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => CashCheckoutScreen(session: widget.session, tender: _selectedMethod == 'Card' ? 'Physical card' : 'Cash')));
-      return;
-    }
-    final channel = switch (_selectedMethod) {
-      'JazzCash' => PaymentChannel.savedJazzCash,
-      'EasyPaisa' => PaymentChannel.easyPaisa,
-      _ => null,
-    };
-    if (channel == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This payment method is unavailable.')));
-      return;
-    }
-    setState(() => _submitting = true);
-    try {
-      await DefaultPaymentRepository().initiateOnlinePayment(sessionId: widget.session.sessionId,
-          channel: channel, mobileNumber: _walletNumber.text.trim());
-      if (!mounted) return;
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentProcessingWaitingScreen(
-          sessionId: widget.session.sessionId, initialSession: widget.session)));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment could not be initiated: $e')));
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Text(
+          'Online Payment',
+          style: TextStyle(color: brandNavy, fontWeight: FontWeight.bold),
+        ),
+        content: const Text('Online payment will be available soon for now.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK', style: TextStyle(color: brandNavy, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
   }
 
   static const Color brandNavy = Color(0xFF1A3D63);
@@ -115,7 +100,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             children: [
               // 1. My Saved Payment Method
               const Text(
-                'Mobile wallet',
+                'My Saved Payment Method',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
@@ -126,8 +111,9 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // Saved JazzCash Card
               _buildPaymentOptionCard(
-                title: 'JazzCash',
+                title: '0322****141',
                 methodKey: 'JazzCash',
+                centerTitle: true,
                 customLeading: _buildJazzCashLogo(),
               ),
 
@@ -135,7 +121,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // 2. Other Payment Method
               const Text(
-                'Other payment methods',
+                'Other Payment Method',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
@@ -146,7 +132,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 
               // Credit / Debit Card
               _buildPaymentOptionCard(
-                title: 'Physical card at counter',
+                title: 'Credit/Debit Card',
                 methodKey: 'Card',
                 customLeading: _buildCardLogos(),
               ),
@@ -163,21 +149,21 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               // HBL Bank Account
               _buildPaymentOptionCard(
                 title: 'HBL Bank Account',
-                methodKey: 'HBL', available: false,
+                methodKey: 'HBL',
                 customLeading: _buildHblLogo(),
               ),
               const SizedBox(height: 10),
 
-              // Cash on Delivery / Counter
+              // Cash on Delivery
               _buildPaymentOptionCard(
-                title: 'Cash at counter',
+                title: 'Cash on Delivery',
                 methodKey: 'Cash',
                 customLeading: _buildCodLogo(),
               ),
 
               const SizedBox(height: 28),
 
-              // 3. Bottom Summary Box (Matching Panels 2 & 3)
+              // 3. Bottom Summary Box
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -201,22 +187,20 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           'Subtotal',
                           style: TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w500,
                             color: Colors.black87,
                           ),
                         ),
                         Text(
-                          'Rs.${subtotal.toStringAsFixed(2)}',
+                          'Rs.${subtotal.toStringAsFixed(subtotal % 1 == 0 ? 0 : 2)}',
                           style: const TextStyle(
                             fontSize: 13.5,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: Colors.black87,
                           ),
                         ),
                       ],
                     ),
-                    if (widget.session.taxAmount > 0)
-                      Text('Included tax: Rs.${widget.session.taxAmount.toStringAsFixed(2)}'),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -230,7 +214,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           ),
                         ),
                         Text(
-                          'Rs.${total.toStringAsFixed(2)}',
+                          'Rs.${total.toStringAsFixed(total % 1 == 0 ? 0 : 2)}',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -241,38 +225,34 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    if (_selectedMethod == 'JazzCash' || _selectedMethod == 'EasyPaisa')
-                      TextField(controller: _walletNumber, keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Wallet mobile number')),
                     // Activate & Pay Button
                     GestureDetector(
                       key: const Key('activate_and_pay_button'),
-                      onTap: isSelected && !_submitting ? _pay : null,
+                      onTap: _pay,
                       child: Container(
                         height: 46,
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          color: isSelected ? brandNavy : Colors.white,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
-                          border: isSelected
-                              ? null
-                              : Border.all(color: Colors.black26, width: 1.2),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: brandNavy.withValues(alpha: 0.3),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
+                          border: Border.all(
+                            color: isSelected ? brandNavy : Colors.black12,
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         alignment: Alignment.center,
-                        child: Text(
+                        child: const Text(
                           'Activate & Pay',
                           style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
-                            fontSize: 14.5,
+                            color: brandNavy,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -306,30 +286,31 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     required String title,
     required String methodKey,
     required Widget customLeading,
-    bool available = true,
+    Widget? subtitleWidget,
+    bool centerTitle = false,
   }) {
     final isSelected = _selectedMethod == methodKey;
 
     return GestureDetector(
-      onTap: !available || _submitting ? null : () {
+      onTap: () {
         setState(() {
           _selectedMethod = isSelected ? null : methodKey;
         });
       },
       child: Container(
-        height: 52,
+        height: subtitleWidget != null ? 58 : 52,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? brandNavy : Colors.black26,
+            color: isSelected ? brandNavy : Colors.black12,
             width: isSelected ? 1.4 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 4,
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
@@ -337,28 +318,38 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         child: Row(
           children: [
             SizedBox(
-              width: 44,
-              child: customLeading,
+              width: 48,
+              child: Center(child: customLeading),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: centerTitle ? 15 : 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  if (subtitleWidget != null) ...[
+                    const SizedBox(height: 3),
+                    subtitleWidget,
+                  ],
+                ],
               ),
             ),
-            if (!available) const Text('Unavailable') else Container(
+            Container(
               width: 18,
               height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF1E88E5) : Colors.black38,
-                  width: 1.8,
+                  color: const Color(0xFF1E88E5),
+                  width: 1.6,
                 ),
               ),
               padding: const EdgeInsets.all(2.5),
@@ -378,93 +369,47 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   }
 
   Widget _buildJazzCashLogo() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: const Color(0xFFD32F2F),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Text(
-        'JC',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: Colors.yellow,
-          fontWeight: FontWeight.w900,
-          fontSize: 11,
-          fontStyle: FontStyle.italic,
-        ),
-      ),
+    return Image.asset(
+      'assets/images/jazzcash.png',
+      width: 40,
+      height: 34,
+      fit: BoxFit.contain,
     );
   }
 
   Widget _buildCardLogos() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 18,
-          height: 12,
-          decoration: BoxDecoration(
-            color: const Color(0xFF1A1F71),
-            borderRadius: BorderRadius.circular(2),
-          ),
-          alignment: Alignment.center,
-          child: const Text(
-            'VISA',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 5,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(width: 3),
-        Container(
-          width: 16,
-          height: 12,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEB001B),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-      ],
+    return Image.asset(
+      'assets/images/credit_debit_card.png',
+      width: 40,
+      height: 30,
+      fit: BoxFit.contain,
     );
   }
 
   Widget _buildEasyPaisaLogo() {
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFF4CAF50), width: 3.5),
-      ),
+    return Image.asset(
+      'assets/images/easypaisa.png',
+      width: 34,
+      height: 34,
+      fit: BoxFit.contain,
     );
   }
 
   Widget _buildHblLogo() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: const Color(0xFF00695C),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: const Text(
-        'HBL',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 8,
-        ),
-      ),
+    return Image.asset(
+      'assets/images/HBL.png',
+      width: 42,
+      height: 26,
+      fit: BoxFit.contain,
     );
   }
 
   Widget _buildCodLogo() {
-    return const Icon(
-      Icons.payments_rounded,
-      color: Color(0xFFE57373),
-      size: 20,
+    return Image.asset(
+      'assets/images/cash_on_delivery.png',
+      width: 34,
+      height: 30,
+      fit: BoxFit.contain,
     );
   }
 }

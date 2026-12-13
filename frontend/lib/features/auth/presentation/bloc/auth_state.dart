@@ -38,10 +38,10 @@ class AuthFailure extends AuthState {
   List<Object?> get props => [errorMessage];
 }
 
-class AuthPasswordResetSent extends AuthState {
+class AuthResetCodeSent extends AuthState {
   final String email;
 
-  const AuthPasswordResetSent(this.email);
+  const AuthResetCodeSent(this.email);
 
   @override
   List<Object?> get props => [email];

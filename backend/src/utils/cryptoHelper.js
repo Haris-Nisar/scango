@@ -57,6 +57,15 @@ function generate4DigitOtp() {
 }
 
 /**
+ * Generates cryptographically secure 6-digit numeric OTP code
+ * Range: 100000 to 999999 inclusive
+ * @returns {string} 6-digit OTP code string
+ */
+function generate6DigitOtp() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+/**
  * Computes salted SHA-256 hash of a Cash OTP code
  * @param {string} otpCode 4-digit numeric code
  * @param {string} salt Salt secret
@@ -193,6 +202,7 @@ module.exports = {
   verifyHmacSha256,
   generateTxnRef,
   generate4DigitOtp,
+  generate6DigitOtp,
   hashCashOtp,
   verifyCashOtp,
   createReceiptQrPayload,

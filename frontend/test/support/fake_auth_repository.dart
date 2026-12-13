@@ -30,5 +30,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout() async { user = null; }
 
   @override
-  Future<void> sendPasswordResetEmail(String email) async {}
+  Future<void> requestResetCode(String email) async {}
+  @override
+  Future<String> verifyResetCode(String email, String otp) async => 'test-token';
+
+  @override
+  Future<void> confirmPasswordReset(String email, String token, String password) async {}
 }

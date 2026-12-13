@@ -78,10 +78,10 @@ void main() {
       await observed;
     });
 
-    test('Forgot password request emits [AuthLoading, AuthPasswordResetSent]', () async {
+    test('Forgot password request emits [AuthLoading, AuthResetCodeSent]', () async {
       final expectedStates = [
         const AuthLoading(),
-        const AuthPasswordResetSent('salman@example.com'),
+        const AuthResetCodeSent('salman@example.com'),
       ];
 
       final observed = expectLater(authBloc.stream, emitsInOrder(expectedStates));

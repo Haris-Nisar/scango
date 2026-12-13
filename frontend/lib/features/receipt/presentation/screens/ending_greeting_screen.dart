@@ -233,14 +233,7 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         _stageTimer?.cancel();
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => DigitalQrReceiptScreen(
-              sessionId: widget.session.sessionId,
-              session: widget.session,
-            ),
-          ),
-        );
+        Navigator.of(context).popUntil((route) => route.isFirst);
       },
       child: Center(
         child: Column(

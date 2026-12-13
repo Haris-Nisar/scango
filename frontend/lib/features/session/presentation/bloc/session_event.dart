@@ -72,7 +72,10 @@ class SessionUpdateItemQuantityRequested extends SessionEvent {
   final int? delta;
   final String? notes;
 
+  final SessionModel? initialSession;
+
   const SessionUpdateItemQuantityRequested({
+    this.initialSession,
     required this.sessionId,
     required this.barcode,
     this.quantity,

@@ -11,6 +11,7 @@
 const TEST_ONLY_SECRETS = Object.freeze({
   JAZZCASH_INTEGRITY_SALT: 'TEST_ONLY_jazzcash_integrity_salt',
   EASYPAISA_HASH_KEY: 'TEST_ONLY_easypaisa_hash_key',
+  PASSWORD_RESET_SECRET: 'TEST_ONLY_password_reset_secret',
   CASH_OTP_SALT: 'TEST_ONLY_cash_otp_salt',
   RECEIPT_HMAC_SECRET: 'TEST_ONLY_receipt_hmac_secret',
 });

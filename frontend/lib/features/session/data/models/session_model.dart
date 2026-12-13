@@ -126,6 +126,26 @@ class SessionModel extends Equatable {
   bool get isEmpty => items.isEmpty;
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
+  SessionModel previewQuantities(Map<String, int> quantities) {
+    final lines = <SessionItemModel>[];
+    var grossCents = 0;
+    var taxCents = 0;
+    for (final item in items) {
+      final quantity = quantities[item.barcode] ?? item.quantity;
+      if (quantity == 0) continue;
+      final changed = quantity != item.quantity;
+      final cents = ((changed ? item.unitPrice * quantity : item.totalPrice) * 100).round();
+      final rate = (item.taxRate * 10000).round();
+      grossCents += cents;
+      taxCents += (cents * rate / (10000 + rate)).round();
+      lines.add(changed ? SessionItemModel.fromJson({
+        ...item.toJson(), 'quantity': quantity, 'line_total': cents / 100,
+      }) : item);
+    }
+    return copyWith(items: lines, subtotal: (grossCents - taxCents) / 100,
+        taxAmount: taxCents / 100, totalAmount: grossCents / 100);
+  }
+
   factory SessionModel.fromJson(Map<String, dynamic> json) {
     var rawItems = json['items'];
     List<SessionItemModel> parsedItems = [];

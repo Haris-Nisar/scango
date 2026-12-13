@@ -1,3 +1,4 @@
+import '../../../auth/presentation/screens/forgot_password_screen.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -425,16 +426,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               const Divider(height: 1, color: AppColors.borderLight),
               ListTile(
                 leading: const Icon(Icons.lock_outline, color: AppColors.primaryNavy),
-                title: const Text('Send password reset email', style: TextStyle(fontSize: 14.0)),
+                title: const Text('Reset password', style: TextStyle(fontSize: 14.0)),
                 trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                onTap: () async {
-                  try {
-                    await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email);
-                    _message('Check your email for a password reset link.');
-                  } catch (_) {
-                    _message('Could not send the reset email.');
-                  }
-                },
+                onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ForgotPasswordScreen(initialEmail: user.email),
+                )),
               ),
             ],
           ),

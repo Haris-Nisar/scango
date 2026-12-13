@@ -44,7 +44,7 @@ void main() {
       // Preferences Section
       expect(find.text('Account Preferences & Settings'), findsOneWidget);
       expect(find.text('Change profile picture'), findsOneWidget);
-      expect(find.text('Send password reset email'), findsOneWidget);
+      expect(find.text('Reset password'), findsOneWidget);
       expect(find.text('Log Out of Account'), findsOneWidget);
     });
 

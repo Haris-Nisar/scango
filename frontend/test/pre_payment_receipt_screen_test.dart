@@ -142,7 +142,16 @@ void main() {
 
       await tester.tap(checkoutBtn);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Online Payment'));
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Receipt Generation in Progress'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Receipt Generated Successfully'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Online Pay'));
+      await tester.tap(find.text('Online Pay'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PaymentMethodScreen), findsOneWidget);
@@ -155,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PaymentMethodScreen), findsNothing);
-      expect(find.byType(CartReviewScreen), findsOneWidget);
+      expect(find.byType(PrePaymentReceiptScreen), findsOneWidget);
     });
   });
 

@@ -84,7 +84,7 @@ void main() {
 
       expect(find.text('Forgot Password?'), findsOneWidget);
       expect(find.text('Email:'), findsOneWidget);
-      await tester.tap(find.text('Send reset link'));
+      await tester.tap(find.text('Send code'));
       await tester.pump();
       expect(find.text('Please enter a valid email address'), findsOneWidget);
     });
@@ -95,24 +95,40 @@ void main() {
       await tester.tap(find.text('Forgot Password?'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'customer@example.com');
-      await tester.tap(find.text('Send reset link'));
+      await tester.tap(find.text('Send code'));
       await tester.pump();
-      expect(find.text('Check Your Email'), findsNothing);
+      expect(find.text('Verify your email'), findsNothing);
       repo.pending.completeError(Exception('Check your connection'));
       await tester.pumpAndSettle();
       expect(find.text('Check your connection'), findsOneWidget);
-      expect(find.text('Check Your Email'), findsNothing);
+      expect(find.text('Verify your email'), findsNothing);
 
-      await tester.tap(find.text('Send reset link'));
+      await tester.tap(find.text('Send code'));
       await tester.pump();
       repo.pending.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Check Your Email'), findsOneWidget);
-      await tester.tap(find.text('Resend reset link'));
+      expect(find.text('Verify your email'), findsOneWidget);
+      await tester.tap(find.text('Resend code'));
       await tester.pump();
       repo.pending.complete();
       await tester.pumpAndSettle();
       expect(repo.requests, List.filled(3, 'customer@example.com'));
+      await tester.enterText(find.byType(TextFormField), '123456');
+      await tester.tap(find.text('Verify code'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a new password'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, 'changed-test-pass');
+      await tester.enterText(find.byType(TextFormField).last, 'mismatch');
+      await tester.tap(find.text('Update password'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).last, 'changed-test-pass');
+      await tester.tap(find.text('Update password'));
+      await tester.pump();
+      expect(find.text('Password updated'), findsNothing);
+      repo.confirmed.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Password updated'), findsOneWidget);
       await tester.tap(find.text('Back to Sign In'));
       await tester.pumpAndSettle();
       expect(find.text('Login'), findsOneWidget);
@@ -121,11 +137,21 @@ void main() {
 }
 
 class _RecoveryRepository extends FakeAuthRepository {
+  final confirmed = Completer<void>();
+
+  @override
+  Future<void> confirmPasswordReset(String email, String token, String password) {
+    expect(email, 'customer@example.com');
+    expect(token, 'test-token');
+    expect(password, 'changed-test-pass');
+    return confirmed.future;
+  }
+
   final requests = <String>[];
   late Completer<void> pending;
 
   @override
-  Future<void> sendPasswordResetEmail(String email) {
+  Future<void> requestResetCode(String email) {
     requests.add(email);
     pending = Completer<void>();
     return pending.future;

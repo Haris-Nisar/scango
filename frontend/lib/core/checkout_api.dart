@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 class CheckoutApi {
   static const configuredUrl = String.fromEnvironment('SCANGO_API_BASE_URL');
   static String get defaultBaseUrl {
-    if (configuredUrl.isNotEmpty || !kDebugMode) return configuredUrl;
+    if (configuredUrl.isNotEmpty) return configuredUrl;
+    if (!kDebugMode) return 'https://scango-api-gateway.onrender.com/api/v1';
     final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? '10.0.2.2'
         : 'localhost';
@@ -15,6 +16,16 @@ class CheckoutApi {
   final Dio _dio;
   final String baseUrl;
   final String? authToken;
+
+  static Future<void> warmUp() async {
+    if (configuredUrl.isEmpty) return;
+    try {
+      await Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 60),
+      )).get<dynamic>('$configuredUrl/health');
+    } catch (_) {}
+  }
 
   CheckoutApi({Dio? dio, String baseUrl = configuredUrl, this.authToken})
       : baseUrl = baseUrl.isEmpty ? defaultBaseUrl : baseUrl,
@@ -30,7 +41,6 @@ class CheckoutApi {
 
   Future<Map<String, dynamic>> request(String method, String path,
       {Map<String, dynamic>? data}) async {
-    if (baseUrl.isEmpty) throw StateError('SCANGO_API_BASE_URL is required');
     final token = authToken ?? await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) throw StateError('Please sign in to continue');
     try {

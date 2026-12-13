@@ -27,10 +27,12 @@ class SessionLoading extends SessionState {
 class SessionActive extends SessionState {
   final SessionModel session;
 
-  const SessionActive(this.session);
+  final bool savingQuantities;
+
+  const SessionActive(this.session, {this.savingQuantities = false});
 
   @override
-  List<Object?> get props => [session];
+  List<Object?> get props => [session, savingQuantities];
 }
 
 /// No active session currently exists for user

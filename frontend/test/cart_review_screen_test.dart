@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'support/session_gateway.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,21 @@ import 'package:scango/features/payment/presentation/screens/payment_method_scre
 import 'package:scango/features/session/presentation/screens/cart_review_screen.dart';
 
 import 'package:scango/features/session/presentation/screens/session_screen.dart';
+
+class _SlowCartRepository extends Fake implements SessionRepository {
+  final writes = <int>[];
+  final replies = <Completer<SessionModel>>[];
+
+  @override
+  Future<SessionModel> updateItemQuantity(String sessionId, {
+    required String barcode, int? quantity, int? delta, String? notes,
+  }) {
+    writes.add(quantity!);
+    final reply = Completer<SessionModel>();
+    replies.add(reply);
+    return reply.future;
+  }
+}
 
 void main() {
   group('CartReviewScreen (Screen CUST-13: UI/Mobile/Checkout.png) Widget Tests', () {
@@ -106,6 +122,35 @@ void main() {
       }
     });
 
+    testWidgets('rapid quantity taps update totals before the server replies', (tester) async {
+      final slow = _SlowCartRepository();
+      await tester.pumpWidget(MaterialApp(home: BlocProvider(
+        create: (_) => SessionBloc(sessionRepository: slow),
+        child: CartReviewScreen(initialSession: sessionWithItems),
+      )));
+      final plus = find.byIcon(Icons.add_rounded).first;
+      final minus = find.byIcon(Icons.remove_rounded).first;
+      for (final button in [plus, plus, plus, minus]) {
+        await tester.tap(button);
+        await tester.pump();
+      }
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('(Rs.1300)'), findsOneWidget);
+      expect(find.text('Saving cart...'), findsOneWidget);
+      expect(slow.writes, [3]);
+      final barcode = sessionWithItems.items.first.barcode;
+      slow.replies.first.complete(sessionWithItems.previewQuantities({barcode: 3}));
+      await tester.pump();
+      expect(find.text('4'), findsOneWidget);
+      expect(slow.writes, [3, 4]);
+      slow.replies.last.completeError(StateError('Quantity unavailable'));
+      await tester.pumpAndSettle();
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('(Rs.1150)'), findsOneWidget);
+      expect(find.text('Checkout'), findsOneWidget);
+      expect(find.textContaining('Quantity unavailable'), findsOneWidget);
+    });
+
     testWidgets('editing quantity updates the cart and checkout total', (tester) async {
       await tester.pumpWidget(createTestWidget(CartReviewScreen(initialSession: sessionWithItems)));
       await tester.tap(find.byTooltip('Edit quantity').first);
@@ -114,8 +159,9 @@ void main() {
       await tester.tap(find.text('Update'));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
-        if (sessionBloc.state is! SessionActive) {
-          await sessionBloc.stream.first.timeout(const Duration(seconds: 5));
+        bool saved(SessionState state) => state is SessionActive && !state.savingQuantities;
+        if (!saved(sessionBloc.state)) {
+          await sessionBloc.stream.firstWhere(saved).timeout(const Duration(seconds: 5));
         }
       });
       await tester.pumpAndSettle();
@@ -232,6 +278,17 @@ void main() {
       expect(find.text('End Session?'), findsNothing);
     });
 
+    Future<void> proceedThroughCheckout(WidgetTester tester) async {
+      await tester.tap(find.text('Checkout'));
+      await tester.pumpAndSettle();
+      expect(find.text('Total: Rs.1000'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Receipt Generated Successfully'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('tapping Checkout triggers onCheckout callback',
         (tester) async {
       tester.view.physicalSize = const Size(800, 1400);
@@ -255,13 +312,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap sticky checkout button
-      await tester.tap(find.text('Checkout'));
-      await tester.pumpAndSettle();
-      expect(find.text('Online Payment'), findsOneWidget);
-      expect(find.text('Payment at Cashier Counter'), findsOneWidget);
-      await tester.tap(find.text('Online Payment'));
-      await tester.pumpAndSettle();
+      await proceedThroughCheckout(tester);
 
       expect(checkoutTriggered, isTrue);
     });
@@ -310,9 +361,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Checkout'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Payment at Cashier Counter'));
+      await proceedThroughCheckout(tester);
+      expect(find.text('Pending payment'), findsOneWidget);
+      await tester.tap(find.text('Cash or physical card'));
       await tester.pumpAndSettle();
 
       expect(find.byType(CashCheckoutScreen), findsOneWidget);
@@ -335,9 +386,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Checkout'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Online Payment'));
+      await proceedThroughCheckout(tester);
+      expect(find.text('Pending payment'), findsOneWidget);
+      await tester.tap(find.text('Online Pay'));
       await tester.pumpAndSettle();
 
       expect(find.byType(PaymentMethodScreen), findsOneWidget);
@@ -376,7 +427,7 @@ void main() {
       sessionBloc.emit(SessionActive(sessionWithItems));
 
       final expectation = expectLater(
-        sessionBloc.stream,
+        sessionBloc.stream.where((s) => s is SessionActive && !s.savingQuantities),
         emits(
           predicate<SessionState>((state) {
             if (state is SessionActive) {

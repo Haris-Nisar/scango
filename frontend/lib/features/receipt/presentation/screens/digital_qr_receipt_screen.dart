@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -6,6 +7,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../session/data/models/session_model.dart';
+import '../../../session/data/repositories/session_repository.dart';
 import '../../data/models/qr_receipt_model.dart';
 import '../../data/repositories/receipt_repository.dart';
 import 'ending_greeting_screen.dart';
@@ -18,6 +20,7 @@ class DigitalQrReceiptScreen extends StatefulWidget {
   final SessionModel? session;
   final QrReceiptModel? initialReceipt;
   final ReceiptRepository? repository;
+  final SessionRepository? sessionRepository;
   final VoidCallback? onDone;
   final VoidCallback? onViewThermalSlip;
 
@@ -27,6 +30,7 @@ class DigitalQrReceiptScreen extends StatefulWidget {
     this.session,
     this.initialReceipt,
     this.repository,
+    this.sessionRepository,
     this.onDone,
     this.onViewThermalSlip,
   });
@@ -37,10 +41,12 @@ class DigitalQrReceiptScreen extends StatefulWidget {
 
 class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
   late final ReceiptRepository _repository;
+  StreamSubscription<SessionModel>? _exitSub;
   QrReceiptModel? _receipt;
   bool _isLoading = false;
   String? _errorMessage;
   bool _isItemizedExpanded = false;
+  bool _exitNavigated = false;
 
   @override
   void initState() {
@@ -51,6 +57,36 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
     } else {
       _fetchReceipt();
     }
+    _listenForExitClearance();
+  }
+
+  void _listenForExitClearance() {
+    try {
+      final sessionRepo = widget.sessionRepository ?? DefaultSessionRepository();
+      _exitSub = sessionRepo.streamSession(widget.sessionId).listen(
+        (session) {
+          final isCleared = session.status == 'EXIT_CLEARED' ||
+              session.receipt?['is_redeemed'] == true;
+          if (!mounted || _exitNavigated || !isCleared) return;
+          _exitNavigated = true;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => EndingGreetingScreen(
+                session: session,
+                initialStage: GreetingStage.thankYouValuableTime,
+              ),
+            ),
+          );
+        },
+        onError: (_) {},
+      );
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _exitSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchReceipt() async {

@@ -78,8 +78,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     try {
-      await authRepository.sendPasswordResetEmail(event.email);
-      emit(AuthPasswordResetSent(event.email));
+      await authRepository.requestResetCode(event.email);
+      emit(AuthResetCodeSent(event.email));
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       emit(AuthFailure(msg));

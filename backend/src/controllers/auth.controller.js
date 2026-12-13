@@ -106,6 +106,64 @@ class AuthController {
       next(error);
     }
   }
+
+  /**
+   * @route   POST /api/v1/auth/password-reset/request-otp
+   * @desc    Generate & store 6-digit OTP for customer password recovery
+   * @access  Public
+   */
+  async requestPasswordResetOtp(req, res, next) {
+    try {
+      const { email } = req.body || {};
+      const result = await authService.requestPasswordResetOtp(email);
+      return successResponse(res, result, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode, error.code || 'OTP_REQUEST_FAILED');
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * @route   POST /api/v1/auth/password-reset/verify-otp
+   * @desc    Verify 6-digit password recovery OTP and return short-lived reset token
+   * @access  Public
+   */
+  async verifyPasswordResetOtp(req, res, next) {
+    try {
+      const { email, otp } = req.body || {};
+      const result = await authService.verifyPasswordResetOtp({ email, otp });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode, error.code || 'OTP_VERIFICATION_FAILED');
+      }
+      next(error);
+    }
+  }
+
+  /**
+   * @route   POST /api/v1/auth/password-reset/confirm
+   * @desc    Confirm new password using verified reset token
+   * @access  Public
+   */
+  async confirmPasswordReset(req, res, next) {
+    try {
+      const { email, reset_token, new_password } = req.body || {};
+      const result = await authService.confirmPasswordReset({
+        email,
+        resetToken: reset_token,
+        newPassword: new_password,
+      });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return errorResponse(res, error.message, error.statusCode, error.code || 'PASSWORD_RESET_FAILED');
+      }
+      next(error);
+    }
+  }
 }
 
 module.exports = new AuthController();

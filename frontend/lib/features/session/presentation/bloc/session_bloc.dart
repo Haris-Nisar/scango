@@ -8,6 +8,10 @@ import 'session_state.dart';
 class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final SessionRepository sessionRepository;
 
+  final _targets = <String, int>{};
+  final _quantityNotes = <String, String?>{};
+  Future<void>? _saving;
+
   SessionBloc({required this.sessionRepository})
       : super(const SessionInitial()) {
     on<SessionCheckActiveRequested>(_onCheckActiveRequested);
@@ -15,10 +19,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionCancelRequested>(_onCancelRequested);
     on<SessionUpdated>(_onSessionUpdated);
     on<SessionAddItemRequested>(_onAddItemRequested);
-    on<SessionUpdateItemQuantityRequested>(
-      _onUpdateItemQuantityRequested,
-      transformer: (events, handle) => events.asyncExpand(handle),
-    );
+    on<SessionUpdateItemQuantityRequested>(_onUpdateItemQuantityRequested);
     on<SessionClearCartRequested>(_onClearCartRequested);
     on<SessionCheckoutValidateRequested>(_onCheckoutValidateRequested);
   }
@@ -27,6 +28,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionCheckActiveRequested event,
     Emitter<SessionState> emit,
   ) async {
+    if (_saving != null) await _saving;
     emit(const SessionLoading(message: 'Checking active session...'));
     try {
       final session = await sessionRepository.getActiveSession();
@@ -57,6 +59,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionCancelRequested event,
     Emitter<SessionState> emit,
   ) async {
+    if (_saving != null) await _saving;
     final previous = state;
     emit(const SessionLoading(message: 'Cancelling shopping session...'));
     try {
@@ -83,6 +86,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   }
 
   Future<void> addScannedItem(String sessionId, String barcode, int quantity, String notes, {required double expectedUnitPrice}) async {
+    if (_saving != null) await _saving;
     final updated = await sessionRepository.addItemToCart(
       sessionId, barcode: barcode, quantity: quantity, notes: notes, expectedUnitPrice: expectedUnitPrice,
     );
@@ -93,6 +97,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionAddItemRequested event,
     Emitter<SessionState> emit,
   ) async {
+    if (_saving != null) await _saving;
     try {
       final updated = await sessionRepository.addItemToCart(
         event.sessionId,
@@ -110,17 +115,56 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionUpdateItemQuantityRequested event,
     Emitter<SessionState> emit,
   ) async {
+    final current = state;
+    final cart = current is SessionActive ? current.session : event.initialSession;
+    if (cart == null) {
+      try {
+        final updated = await sessionRepository.updateItemQuantity(
+          event.sessionId, barcode: event.barcode, quantity: event.quantity,
+          delta: event.delta, notes: event.notes,
+        );
+        emit(SessionActive(updated));
+      } catch (error) {
+        emit(SessionError('Failed to update cart: $error'));
+      }
+      return;
+    }
+    if (cart.sessionId != event.sessionId) return;
+    final item = cart.items.where((line) => line.barcode == event.barcode).firstOrNull;
+    if (item == null) return;
+    final quantity = event.quantity ?? item.quantity + (event.delta ?? 0);
+    if (quantity < 0 || (quantity == 0 && event.delta != null)) return;
+    _targets[event.barcode] = quantity;
+    _quantityNotes[event.barcode] = event.notes;
+    emit(SessionActive(cart.previewQuantities(_targets), savingQuantities: true));
+    if (_saving != null) return;
     try {
-      final updated = await sessionRepository.updateItemQuantity(
-        event.sessionId,
-        barcode: event.barcode,
-        quantity: event.quantity,
-        delta: event.delta,
-        notes: event.notes,
-      );
-      emit(SessionActive(updated));
-    } catch (e) {
-      emit(SessionError('Failed to update cart: ${e.toString()}'));
+      _saving = _saveQuantities(cart, emit);
+      await _saving;
+    } finally {
+      _saving = null;
+    }
+  }
+
+  Future<void> _saveQuantities(SessionModel confirmed, Emitter<SessionState> emit) async {
+    while (_targets.isNotEmpty) {
+      final barcode = _targets.keys.first;
+      final target = _targets[barcode]!;
+      final notes = _quantityNotes[barcode];
+      try {
+        confirmed = await sessionRepository.updateItemQuantity(
+          confirmed.sessionId, barcode: barcode, quantity: target, notes: notes,
+        );
+      } catch (error) {
+        emit(SessionError('Failed to update cart: $error'));
+      }
+      if (_targets[barcode] == target && _quantityNotes[barcode] == notes) {
+        _targets.remove(barcode);
+        _quantityNotes.remove(barcode);
+      }
+      emit(_targets.isEmpty
+          ? SessionActive(confirmed)
+          : SessionActive(confirmed.previewQuantities(_targets), savingQuantities: true));
     }
   }
 
@@ -128,6 +172,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionClearCartRequested event,
     Emitter<SessionState> emit,
   ) async {
+    if (_saving != null) await _saving;
     try {
       final cleared = await sessionRepository.clearCart(event.sessionId);
       emit(SessionActive(cleared));
@@ -137,6 +182,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   }
 
   Future<SessionModel> freezeForCheckout(String sessionId) async {
+    if (_saving != null) throw StateError('Saving cart changes');
     final frozen = await sessionRepository.validateAndFreezeCart(sessionId);
     if (!frozen.isLocked || frozen.status != 'PENDING_PAYMENT' || frozen.sessionId != sessionId) {
       throw StateError('Checkout was not confirmed');
@@ -149,6 +195,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionCheckoutValidateRequested event,
     Emitter<SessionState> emit,
   ) async {
+    if (_saving != null) return;
     emit(const SessionLoading(message: 'Validating cart and locking prices...'));
     try {
       final validated = await sessionRepository.validateAndFreezeCart(event.sessionId);

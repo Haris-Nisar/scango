@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/checkout_api.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../catalog/data/repositories/product_repository.dart';
 import '../../../catalog/presentation/screens/home_screen.dart';
@@ -47,6 +48,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    CheckoutApi.warmUp();
     _sessionBloc = widget.sessionBloc ??
         SessionBloc(
           sessionRepository: widget.sessionRepository ?? DefaultSessionRepository(),

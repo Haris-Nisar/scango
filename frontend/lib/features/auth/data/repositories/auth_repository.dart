@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
+import '../../../../core/checkout_api.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -20,7 +22,9 @@ abstract class AuthRepository {
     required String phone,
   });
 
-  Future<void> sendPasswordResetEmail(String email);
+  Future<void> requestResetCode(String email);
+  Future<String> verifyResetCode(String email, String otp);
+  Future<void> confirmPasswordReset(String email, String token, String password);
 
   Future<UserModel> signInWithGoogle();
 
@@ -162,21 +166,41 @@ class DefaultAuthRepository implements AuthRepository {
     }
   }
 
-  @override
-  Future<void> sendPasswordResetEmail(String email) async {
-    final normalizedEmail = email.trim().toLowerCase();
+  final Dio _recovery = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 90),
+  ));
+
+  Future<Map<String, dynamic>> _reset(String action, Map<String, String> data) async {
+    final base = CheckoutApi.defaultBaseUrl;
+    if (base.isEmpty) throw Exception('The store server has not been configured.');
     try {
-      await _firebaseAuth.sendPasswordResetEmail(email: normalizedEmail);
-    } on FirebaseAuthException catch (error) {
-      if (error.code == 'user-not-found') return;
-      final message = switch (error.code) {
-        'invalid-email' => 'Please enter a valid email address.',
-        'too-many-requests' => 'Too many requests. Please try again later.',
-        'network-request-failed' => 'Check your connection and try again.',
-        _ => 'Could not request a reset link. Please try again.',
-      };
-      throw Exception(message);
+      final result = await _recovery.post<Map<String, dynamic>>(
+        '$base/auth/password-reset/$action', data: data,
+      );
+      return result.data!['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final detail = body is Map ? body['error'] : null;
+      final message = detail is Map ? detail['message'] : null;
+      throw Exception(message is String ? message : 'Could not contact the store. Please try again.');
     }
+  }
+
+  @override
+  Future<void> requestResetCode(String email) async {
+    await _reset('request-otp', {'email': email});
+  }
+
+  @override
+  Future<String> verifyResetCode(String email, String otp) async {
+    final result = await _reset('verify-otp', {'email': email, 'otp': otp});
+    return result['reset_token'] as String;
+  }
+
+  @override
+  Future<void> confirmPasswordReset(String email, String token, String password) async {
+    await _reset('confirm', {'email': email, 'reset_token': token, 'new_password': password});
   }
 
   @override

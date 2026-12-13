@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/circular_back_button.dart';
-import '../../../payment/presentation/screens/cash_checkout_screen.dart';
-import '../../../payment/presentation/screens/payment_method_screen.dart';
+import 'checkout_progress_screen.dart';
+import 'pre_payment_receipt_screen.dart';
 import '../../../scanner/presentation/screens/scan_screen.dart';
 import '../../data/models/session_model.dart';
 import '../bloc/session_bloc.dart';
@@ -181,6 +181,7 @@ class CartReviewScreen extends StatelessWidget {
     );
     if (context.mounted && result != null && result != item.quantity) {
       context.read<SessionBloc>().add(SessionUpdateItemQuantityRequested(
+        initialSession: session,
         sessionId: session.sessionId, barcode: item.barcode, quantity: result,
       ));
     }
@@ -424,6 +425,7 @@ class CartReviewScreen extends StatelessWidget {
                             if (item.quantity > 1) {
                               context.read<SessionBloc>().add(
                                     SessionUpdateItemQuantityRequested(
+                                      initialSession: session,
                                       sessionId: session.sessionId,
                                       barcode: item.barcode,
                                       delta: -1,
@@ -483,6 +485,7 @@ class CartReviewScreen extends StatelessWidget {
                           onTap: () {
                             context.read<SessionBloc>().add(
                                   SessionUpdateItemQuantityRequested(
+                                    initialSession: session,
                                     sessionId: session.sessionId,
                                     barcode: item.barcode,
                                     delta: 1,
@@ -631,13 +634,15 @@ class CartReviewScreen extends StatelessWidget {
   Widget _buildStickyCheckoutBar(BuildContext context, SessionModel session) {
     final total = session.totalAmount > 0 ? session.totalAmount : _cartSubtotal(session) + session.taxAmount;
 
+    final state = context.read<SessionBloc>().state;
+    final saving = state is SessionActive && state.savingQuantities;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       color: Colors.white,
       child: SafeArea(
         top: false,
         child: GestureDetector(
-          onTap: () => _showCheckoutConfirmation(context, session),
+          onTap: saving ? null : () => _showCheckoutConfirmation(context, session),
           child: Container(
             height: 50,
             decoration: BoxDecoration(
@@ -655,9 +660,9 @@ class CartReviewScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Checkout',
-                  style: TextStyle(
+                Text(
+                  saving ? 'Saving cart...' : 'Checkout',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -679,143 +684,48 @@ class CartReviewScreen extends StatelessWidget {
     );
   }
 
-  /// Checkout Payment Choice Modal (Online Payment vs Payment at Cashier Counter)
-  void _showCheckoutConfirmation(BuildContext context, SessionModel session) {
+  Future<void> _showCheckoutConfirmation(BuildContext context, SessionModel session) async {
     final total = session.totalAmount > 0 ? session.totalAmount : _cartSubtotal(session) + session.taxAmount;
-
-    showModalBottomSheet(
+    final proceed = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 16,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Choose Payment Method',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Total : Rs.${_price(total)}',
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Select how you would like to complete your payment.',
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.black54,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                key: const Key('online_payment_option'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brandNavy,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: () => _proceedToCheckout(
-                  context,
-                  ctx,
-                  session,
-                  onlinePayment: true,
-                ),
-                icon: const Icon(Icons.payment, size: 20),
-                label: const Text(
-                  'Online Payment',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton.icon(
-                key: const Key('cashier_counter_payment_option'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: brandNavy,
-                  side: const BorderSide(color: brandNavy, width: 1.4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: () => _proceedToCheckout(
-                  context,
-                  ctx,
-                  session,
-                  onlinePayment: false,
-                ),
-                icon: const Icon(Icons.storefront_outlined, size: 20),
-                label: const Text(
-                  'Payment at Cashier Counter',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-          ],
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text('Total: Rs.${_price(total)}'),
+              const SizedBox(height: 4),
+              const Text('Continue to generate your receipt and choose a payment method.'),
+              const SizedBox(height: 20),
+              Center(child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: brandNavy),
+                onPressed: () => Navigator.pop(sheet, true),
+                child: const Text('Continue'),
+              )),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  Future<void> _proceedToCheckout(
-    BuildContext context,
-    BuildContext sheetContext,
-    SessionModel session, {
-    required bool onlinePayment,
-  }) async {
-    Navigator.pop(sheetContext);
-    late final SessionModel frozen;
-    try {
-      frozen = await context.read<SessionBloc>().freezeForCheckout(session.sessionId);
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Checkout failed: $error')),
-        );
-      }
-      return;
-    }
-    if (!context.mounted) return;
+    if (proceed != true || !context.mounted) return;
+    final bloc = context.read<SessionBloc>();
+    final frozen = await Navigator.of(context).push<SessionModel>(MaterialPageRoute(
+      builder: (_) => CheckoutProgressScreen(
+        prepareReceipt: () => bloc.freezeForCheckout(session.sessionId),
+      ),
+    ));
+    if (frozen == null || !context.mounted) return;
     if (onCheckout != null) {
       onCheckout!();
       return;
     }
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => onlinePayment
-          ? PaymentMethodScreen(session: frozen)
-          : CashCheckoutScreen(session: frozen),
+      builder: (_) => PrePaymentReceiptScreen(session: frozen),
     ));
   }
 
@@ -842,6 +752,7 @@ class CartReviewScreen extends StatelessWidget {
               Navigator.pop(ctx);
               context.read<SessionBloc>().add(
                     SessionUpdateItemQuantityRequested(
+                      initialSession: session,
                       sessionId: session.sessionId,
                       barcode: item.barcode,
                       quantity: 0,

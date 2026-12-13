@@ -1,4 +1,4 @@
-const { spawnSync } = require('node:child_process');
+﻿const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 const suites = [
@@ -7,6 +7,7 @@ const suites = [
   'cors.test.js',
   'firebase.test.js',
   'auth.test.js',
+  'passwordRecovery.test.js',
   'seedStaff.test.js',
   'authMiddleware.test.js',
   'roleMiddleware.test.js',

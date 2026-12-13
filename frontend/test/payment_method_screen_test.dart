@@ -53,47 +53,46 @@ void main() {
   }
 
   group('SG-030: Payment Method Chooser (Payment Method.png CUST-16) Tests', () {
-    testWidgets('shows the frozen total and labels unavailable methods', (tester) async {
+    testWidgets('shows saved and other payment methods with frozen subtotal and total', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
-      expect(find.text('Rs.2950.00'), findsOneWidget);
-      expect(find.text('Unavailable'), findsOneWidget);
-      for (final name in ['HBL Bank Account']) {
-        final row = find.ancestor(of: find.text(name), matching: find.byType(GestureDetector)).first;
-        expect(tester.widget<GestureDetector>(row).onTap, isNull);
-      }
+      expect(find.text('My Saved Payment Method'), findsOneWidget);
+      expect(find.text('0322****141'), findsOneWidget);
+      expect(find.text('Other Payment Method'), findsOneWidget);
+      expect(find.text('Credit/Debit Card'), findsOneWidget);
+      expect(find.text('EasyPaisa'), findsOneWidget);
+      expect(find.text('HBL Bank Account'), findsOneWidget);
+      expect(find.text('Cash on Delivery'), findsOneWidget);
+      expect(find.text('Rs.2500'), findsOneWidget);
+      expect(find.text('Rs.2950'), findsOneWidget);
+      expect(find.text('Activate & Pay'), findsOneWidget);
     });
 
-    for (final wallet in ['JazzCash', 'EasyPaisa']) {
-      testWidgets('$wallet requires a wallet number before submitting', (tester) async {
-        String? received;
-        await tester.pumpWidget(createWidgetUnderTest(onPay: (method) => received = method));
-        if (wallet == 'EasyPaisa') await tester.tap(find.text(wallet).first);
-        await tester.pump();
-        final pay = find.byKey(const Key('activate_and_pay_button'));
-        await tester.ensureVisible(pay);
-        await tester.tap(pay);
-        await tester.pump();
-        expect(received, isNull);
-        await tester.enterText(find.byType(TextField), '03001234567');
-        await tester.ensureVisible(pay);
-        await tester.tap(pay);
-        await tester.pump();
-        expect(received, wallet);
-      });
-    }
-
-    testWidgets('cash at counter does not request a wallet number', (tester) async {
-      String? received;
-      await tester.pumpWidget(createWidgetUnderTest(onPay: (method) => received = method));
-      final option = find.text('Cash at counter');
-      await tester.ensureVisible(option);
-      await tester.tap(option);
+    testWidgets('selecting a method and tapping Activate & Pay shows coming soon dialog', (tester) async {
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.tap(find.text('0322****141'));
       await tester.pump();
-      expect(find.byType(TextField), findsNothing);
       final pay = find.byKey(const Key('activate_and_pay_button'));
       await tester.ensureVisible(pay);
       await tester.tap(pay);
-      expect(received, 'Cash');
+      await tester.pumpAndSettle();
+      expect(find.text('Online payment will be available soon for now.'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Online payment will be available soon for now.'), findsNothing);
+    });
+
+    testWidgets('onPay callback receives selected method when tapped', (tester) async {
+      String? received;
+      await tester.pumpWidget(createWidgetUnderTest(onPay: (method) => received = method));
+      final option = find.text('EasyPaisa');
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pump();
+      final pay = find.byKey(const Key('activate_and_pay_button'));
+      await tester.ensureVisible(pay);
+      await tester.tap(pay);
+      await tester.pump();
+      expect(received, 'EasyPaisa');
     });
 
     testWidgets('Tapping back button triggers onBack callback', (tester) async {
@@ -127,7 +126,7 @@ void main() {
 
       expect(find.byType(PaymentMethodScreen), findsOneWidget);
       expect(find.text('Select Payment Method'), findsOneWidget);
-      expect(find.text('Mobile wallet'), findsOneWidget);
+      expect(find.text('My Saved Payment Method'), findsOneWidget);
       expect(find.byKey(const Key('activate_and_pay_button')), findsOneWidget);
     });
   });

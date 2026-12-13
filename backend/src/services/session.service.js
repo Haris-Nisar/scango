@@ -69,10 +69,12 @@ class SessionService {
     try {
       if (!customerUid) return null;
 
-      // Query sessions for customer
+      // Query recent sessions for customer using existing (customer_uid, start_time DESC) index
       const snapshot = await db
         .collection('shopping_sessions')
         .where('customer_uid', '==', customerUid)
+        .orderBy('start_time', 'desc')
+        .limit(5)
         .get();
 
       if (snapshot.empty) return null;
@@ -149,18 +151,35 @@ class SessionService {
         is_locked: false,
       };
 
-      // 4. Save to Cloud Firestore
-      const sessionId = await db.runTransaction(async tx => {
+      // 4. Save to Cloud Firestore (use atomic create() when available to avoid extra tx.get round-trip)
+      let sessionId = null;
+      const sampleRef = db.collection('shopping_sessions').doc('_probe_');
+      if (typeof sampleRef.create === 'function') {
         for (let attempt = 0; attempt < 8; attempt++) {
           const id = this._generateSessionId();
-          const ref = db.collection('shopping_sessions').doc(id);
-          if (!(await tx.get(ref)).exists) {
-            tx.set(ref, { ...sessionData, session_id: id });
-            return id;
+          try {
+            await db.collection('shopping_sessions').doc(id).create({ ...sessionData, session_id: id });
+            sessionId = id;
+            break;
+          } catch (err) {
+            if (err.code === 6 || /already exists/i.test(err.message)) continue;
+            throw err;
           }
         }
-        throw new Error('Could not allocate a session ID. Please retry.');
-      });
+        if (!sessionId) throw new Error('Could not allocate a session ID. Please retry.');
+      } else {
+        sessionId = await db.runTransaction(async tx => {
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const id = this._generateSessionId();
+            const ref = db.collection('shopping_sessions').doc(id);
+            if (!(await tx.get(ref)).exists) {
+              tx.set(ref, { ...sessionData, session_id: id });
+              return id;
+            }
+          }
+          throw new Error('Could not allocate a session ID. Please retry.');
+        });
+      }
       sessionData.session_id = sessionId;
 
       logger.info(
