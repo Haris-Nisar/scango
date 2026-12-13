@@ -60,4 +60,7 @@ router.delete(
 // POST /api/v1/sessions/:id/cancel - Cancel active/unpaid shopping session
 router.post('/:id/cancel', (req, res, next) => sessionController.cancelSession(req, res, next));
 
+// DELETE /api/v1/sessions/:id/history - Hide session from customer's history
+router.delete('/:id/history', (req, res, next) => sessionController.hideFromHistory(req, res, next));
+
 module.exports = router;

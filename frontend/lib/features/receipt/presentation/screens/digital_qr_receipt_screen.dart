@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -8,6 +9,8 @@ import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../session/data/models/session_model.dart';
 import '../../../session/data/repositories/session_repository.dart';
+import '../../../session/presentation/bloc/session_bloc.dart';
+import '../../../session/presentation/bloc/session_event.dart';
 import '../../data/models/qr_receipt_model.dart';
 import '../../data/repositories/receipt_repository.dart';
 import 'ending_greeting_screen.dart';
@@ -60,6 +63,35 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
     _listenForExitClearance();
   }
 
+  SessionModel _resolvedSession(QrReceiptModel receipt) {
+    return widget.session ??
+        SessionModel(
+          sessionId: widget.sessionId,
+          customerUid: '',
+          customerName: 'Customer',
+          status: 'EXIT_CLEARED',
+          subtotal: receipt.subtotal,
+          taxAmount: receipt.taxAmount,
+          totalAmount: receipt.totalAmount,
+        );
+  }
+
+  void _goToThankYouScreen(SessionModel session) {
+    if (!mounted || _exitNavigated) return;
+    _exitNavigated = true;
+    try {
+      context.read<SessionBloc>().add(const SessionCheckActiveRequested());
+    } catch (_) {}
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => EndingGreetingScreen(
+          session: session,
+          initialStage: GreetingStage.thankYouValuableTime,
+        ),
+      ),
+    );
+  }
+
   void _listenForExitClearance() {
     try {
       final sessionRepo = widget.sessionRepository ?? DefaultSessionRepository();
@@ -68,15 +100,7 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
           final isCleared = session.status == 'EXIT_CLEARED' ||
               session.receipt?['is_redeemed'] == true;
           if (!mounted || _exitNavigated || !isCleared) return;
-          _exitNavigated = true;
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => EndingGreetingScreen(
-                session: session,
-                initialStage: GreetingStage.thankYouValuableTime,
-              ),
-            ),
-          );
+          _goToThankYouScreen(session);
         },
         onError: (_) {},
       );
@@ -735,17 +759,8 @@ class _DigitalQrReceiptScreenState extends State<DigitalQrReceiptScreen> {
           onPressed: () {
             if (widget.onDone != null) {
               widget.onDone!();
-            } else if (widget.session != null) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (_) => EndingGreetingScreen(
-                    session: widget.session!,
-                    initialStage: GreetingStage.thankYouValuableTime,
-                  ),
-                ),
-              );
             } else {
-              Navigator.of(context).popUntil((route) => route.isFirst);
+              _goToThankYouScreen(_resolvedSession(receipt));
             }
           },
           child: const Text(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../data/models/session_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/session_repository.dart';
@@ -11,6 +12,8 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final _targets = <String, int>{};
   final _quantityNotes = <String, String?>{};
   Future<void>? _saving;
+  StreamSubscription<SessionModel>? _sessionWatchSub;
+  String? _watchedSessionId;
 
   SessionBloc({required this.sessionRepository})
       : super(const SessionInitial()) {
@@ -24,6 +27,36 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionCheckoutValidateRequested>(_onCheckoutValidateRequested);
   }
 
+  void _watchSession(SessionModel session) {
+    if (_watchedSessionId == session.sessionId) return;
+    _watchedSessionId = session.sessionId;
+    _sessionWatchSub?.cancel();
+    try {
+      _sessionWatchSub = sessionRepository.streamSession(session.sessionId).listen(
+        (updated) {
+          if (!isClosed && !updated.isActive) {
+            _sessionWatchSub?.cancel();
+            _watchedSessionId = null;
+            add(SessionUpdated(updated));
+          }
+        },
+        onError: (_) {},
+      );
+    } catch (_) {}
+  }
+
+  void _stopWatchingSession() {
+    _watchedSessionId = null;
+    _sessionWatchSub?.cancel();
+    _sessionWatchSub = null;
+  }
+
+  @override
+  Future<void> close() {
+    _sessionWatchSub?.cancel();
+    return super.close();
+  }
+
   Future<void> _onCheckActiveRequested(
     SessionCheckActiveRequested event,
     Emitter<SessionState> emit,
@@ -33,8 +66,10 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     try {
       final session = await sessionRepository.getActiveSession();
       if (session != null && session.isActive) {
+        _watchSession(session);
         emit(SessionActive(session));
       } else {
+        _stopWatchingSession();
         emit(const SessionInactive());
       }
     } catch (e) {
@@ -49,6 +84,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     emit(const SessionLoading(message: 'Starting shopping session...'));
     try {
       final session = await sessionRepository.startSession(storeId: event.storeId);
+      _watchSession(session);
       emit(SessionActive(session));
     } catch (e) {
       emit(SessionError('Failed to start session: ${e.toString()}'));
@@ -79,8 +115,10 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     Emitter<SessionState> emit,
   ) {
     if (event.session.isActive) {
+      _watchSession(event.session);
       emit(SessionActive(event.session));
     } else {
+      _stopWatchingSession();
       emit(const SessionInactive());
     }
   }

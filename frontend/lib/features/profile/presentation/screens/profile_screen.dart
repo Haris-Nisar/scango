@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/checkout_api.dart';
 import '../../../session/data/models/session_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,7 @@ class ProfileScreen extends StatefulWidget {
   final List<ReceiptModel>? customReceipts;
   final VoidCallback? onLogout;
   final Future<void> Function(Map<String, dynamic> fields)? onSaveProfile;
+  final Future<void> Function(ReceiptModel receipt)? onDeleteReceipt;
   final String? activeSessionId;
 
   const ProfileScreen({
@@ -34,6 +36,7 @@ class ProfileScreen extends StatefulWidget {
     this.customReceipts,
     this.onLogout,
     this.onSaveProfile,
+    this.onDeleteReceipt,
     this.activeSessionId,
   });
 
@@ -53,6 +56,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   String? _overrideHomeStore;
   String? _overridePhoto;
   bool _photoRemoved = false;
+  final Set<String> _deletedSessionIds = <String>{};
+
+  String? _streamsUid;
 
   @override
   void initState() {
@@ -60,12 +66,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     _tabController = TabController(length: 2, vsync: this);
     final account = Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
     if (account != null) {
-      _profile = FirebaseFirestore.instance.collection('users').doc(account.uid);
-      _profileUpdates = _profile!.snapshots();
-      _history = FirebaseFirestore.instance.collection('shopping_sessions')
-          .where('customer_uid', isEqualTo: account.uid)
-          .orderBy('start_time', descending: true).snapshots();
+      _ensureStreams(account.uid);
     }
+  }
+
+  void _ensureStreams(String uid) {
+    if (uid.isEmpty || uid == 'guest' || _streamsUid == uid || Firebase.apps.isEmpty) return;
+    _streamsUid = uid;
+    _profile = FirebaseFirestore.instance.collection('users').doc(uid);
+    _profileUpdates = _profile!.snapshots();
+    // Avoid composite index requirement by sorting client-side in build().
+    _history = FirebaseFirestore.instance
+        .collection('shopping_sessions')
+        .where('customer_uid', isEqualTo: uid)
+        .snapshots();
   }
 
   @override
@@ -152,6 +166,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           }
         }
 
+        _ensureStreams(user.uid);
+
 
 
         return Scaffold(
@@ -214,12 +230,17 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   );
                 }),
               if (widget.customReceipts != null) _buildReceiptsTab(context, widget.customReceipts!)
+              else if (_history == null) const Center(child: Text('No shopping sessions yet.', style: TextStyle(color: AppColors.textSecondary)))
               else StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: _history,
                 builder: (context, snap) {
                   if (snap.hasError) return const Center(child: Text('Could not load your session history.'));
                   if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-                  final receipts = (snap.data?.docs ?? []).map((doc) {
+                  final receipts = (snap.data?.docs ?? []).where((doc) {
+                    final data = doc.data();
+                    return data['hidden_from_history'] != true &&
+                        !_deletedSessionIds.contains(doc.id);
+                  }).map((doc) {
                     final data = doc.data();
                     final session = SessionModel.fromJson(data);
                     return ReceiptModel(sessionId: doc.id, storeName: 'Happy Mart', itemsCount: session.itemCount,
@@ -609,8 +630,49 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
+  Future<void> _confirmDeleteReceipt(BuildContext context, ReceiptModel receipt) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+        ),
+        title: const Text('Delete Session History'),
+        content: Text('Remove ${receipt.sessionId} from your session history?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.alertRed,
+              foregroundColor: AppColors.textWhite,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      if (widget.onDeleteReceipt != null) {
+        await widget.onDeleteReceipt!(receipt);
+      } else {
+        await CheckoutApi().request('DELETE', '/sessions/${receipt.sessionId}/history');
+      }
+      if (!mounted) return;
+      setState(() => _deletedSessionIds.add(receipt.sessionId));
+      _message('Session ${receipt.sessionId} deleted from history.');
+    } catch (e) {
+      if (mounted) _message('Could not delete session: $e');
+    }
+  }
+
   Widget _buildReceiptsTab(BuildContext context, List<ReceiptModel> receipts) {
-    if (receipts.isEmpty) {
+    final visible = receipts.where((r) => !_deletedSessionIds.contains(r.sessionId)).toList();
+    if (visible.isEmpty) {
       return const Center(
         child: Text(
           'No shopping sessions yet.',
@@ -621,10 +683,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
     return ListView.separated(
       padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-      itemCount: receipts.length,
+      itemCount: visible.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppDimensions.space12),
       itemBuilder: (context, index) {
-        final receipt = receipts[index];
+        final receipt = visible[index];
 
         return Material(
           color: AppColors.cardWhite,
@@ -634,6 +696,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           ),
           child: InkWell(
             onTap: () => ReceiptDetailDialog.show(context, receipt),
+            onLongPress: () => _confirmDeleteReceipt(context, receipt),
             borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
             child: Padding(
               padding: const EdgeInsets.all(AppDimensions.space16),

@@ -810,6 +810,32 @@ class SessionService {
   }
 
   /**
+   * Hide a past shopping session from the customer's session history
+   */
+  async hideFromHistory({ sessionId, customerUid }) {
+    const ref = db.collection('shopping_sessions').doc(sessionId);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      const err = new Error(`Shopping session [${sessionId}] not found.`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.status = 404;
+      throw err;
+    }
+    const session = snap.data();
+    if (session.customer_uid !== customerUid) {
+      const err = new Error('Unauthorized: You can only remove your own session history.');
+      err.code = 'FORBIDDEN';
+      err.status = 403;
+      throw err;
+    }
+    await ref.update({
+      hidden_from_history: true,
+      updated_at: new Date().toISOString(),
+    });
+    return { session_id: sessionId, hidden_from_history: true };
+  }
+
+  /**
    * Stop recurring background sweeper task
    */
   stopSweeper() {

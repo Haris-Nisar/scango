@@ -372,6 +372,33 @@ class SessionController {
       next(error);
     }
   }
+
+  /**
+   * DELETE /api/v1/sessions/:id/history
+   * Hide a shopping session from the customer's session history
+   */
+  async hideFromHistory(req, res, next) {
+    try {
+      const { id } = req.params;
+      const customerUid = req.user && req.user.uid;
+      if (!customerUid) {
+        return errorResponse(res, 'Unauthorized', 401, 'UNAUTHORIZED');
+      }
+      if (!id) {
+        return errorResponse(res, 'Session ID parameter is required.', 400, 'VALIDATION_FAILED');
+      }
+      const result = await sessionService.hideFromHistory({ sessionId: id, customerUid });
+      return successResponse(res, result, 200);
+    } catch (err) {
+      if (err.code === 'SESSION_NOT_FOUND') {
+        return errorResponse(res, err.message, 404, err.code);
+      }
+      if (err.code === 'FORBIDDEN') {
+        return errorResponse(res, err.message, 403, err.code);
+      }
+      next(err);
+    }
+  }
 }
 
 module.exports = new SessionController();

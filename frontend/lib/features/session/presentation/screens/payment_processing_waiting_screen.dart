@@ -32,6 +32,7 @@ class PaymentProcessingWaitingScreen extends StatefulWidget {
 class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitingScreen> {
   late final SessionRepository _repository;
   StreamSubscription<SessionModel>? _subscription;
+  Timer? _autoNavigateTimer;
   SessionModel? _session;
   bool _confirmed = false;
   bool _refreshing = false;
@@ -60,7 +61,24 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
       _confirmed = session.isPaid;
       _error = session.payment?['status'] == 'FAILED' ? 'Payment declined. Return to checkout to try again.' : null;
     });
-    if (_confirmed) widget.onPaymentCompleted?.call(session);
+    if (_confirmed) {
+      if (widget.onPaymentCompleted != null) {
+        widget.onPaymentCompleted!.call(session);
+      } else {
+        _autoNavigateTimer?.cancel();
+        _autoNavigateTimer = Timer(const Duration(milliseconds: 900), () {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => DigitalQrReceiptScreen(
+                sessionId: widget.sessionId,
+                session: _session,
+              ),
+            ),
+          );
+        });
+      }
+    }
   }
 
   Future<void> _refresh() async {
@@ -77,6 +95,7 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
 
   @override
   void dispose() {
+    _autoNavigateTimer?.cancel();
     _subscription?.cancel();
     super.dispose();
   }
@@ -96,7 +115,10 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
         if (_error != null) Text(_error!),
         if (_confirmed)
           FilledButton(key: const Key('view_digital_receipt_button'), onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DigitalQrReceiptScreen(sessionId: widget.sessionId))),
+            MaterialPageRoute(builder: (_) => DigitalQrReceiptScreen(
+              sessionId: widget.sessionId,
+              session: _session,
+            ))),
             child: const Text('View digital receipt'))
         else
           TextButton(key: const Key('check_status_now_button'), onPressed: _refreshing ? null : _refresh,

@@ -33,7 +33,9 @@ class CartReviewScreen extends StatelessWidget {
     return BlocConsumer<SessionBloc, SessionState>(
       listener: (context, state) {
         if (state is SessionInactive) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
+          if (ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          }
         } else if (state is SessionError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

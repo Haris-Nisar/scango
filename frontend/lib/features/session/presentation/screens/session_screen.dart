@@ -29,14 +29,16 @@ class SessionScreen extends StatelessWidget {
     return BlocConsumer<SessionBloc, SessionState>(
       listener: (context, state) {
         if (state is SessionInactive) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message ?? 'Shopping session ended.'),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: brandNavy,
-            ),
-          );
+          if (ModalRoute.of(context)?.isCurrent == true) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message ?? 'Shopping session ended.'),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: brandNavy,
+              ),
+            );
+          }
         } else if (state is SessionError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
