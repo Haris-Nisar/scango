@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Dashboard | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-C3IeRswv.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-46izo6lf.js">
+  <script type="module" crossorigin src="/assets/guard-BeK2PbF7.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-BJByErMO.js">
   <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-B5lgMVqQ.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-C85hIvS_.css">
+  <link rel="stylesheet" crossorigin href="/assets/api-M5yUnIty.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-DJCE7j-A.css">
 </head>
 <body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
@@ -39,16 +39,19 @@
         </svg>
         <strong>HAPPY MART</strong>
       </div>
-      <div class="text-xs flex items-center gap-2 opacity-90">
-        <a href="/" class="underline">Terminals</a>
-        <span id="guard-user-name" class="hidden sm:inline"></span>
-        <button id="guard-logout-btn" type="button" class="px-2 py-1 rounded border border-white/30 hover:bg-white/10">Sign out</button>
-      </div>
+      <details class="gate-account">
+        <summary aria-label="Staff account" title="Staff account">&#8942;</summary>
+        <div>
+          <span id="guard-user-name"></span>
+          <a href="/">Terminals</a>
+          <button id="guard-logout-btn" type="button">Sign out</button>
+        </div>
+      </details>
     </div>
   </header>
 
   <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
-    <img id="gate-counter-qr-img" src="/assets/gate-01-gv1uEGcc.png" alt="Scan to check in at gate GATE-01" width="792" height="792">
+    <svg id="gate-counter-qr-img" role="img" aria-label="Scan to check in at gate GATE-01" shape-rendering="crispEdges"></svg>
     <p>GATE-01</p>
     <span id="gate-sync-error" role="alert" hidden></span>
     <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
@@ -63,64 +66,54 @@
       </div>
       <div class="gate-search-wrap">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"/></svg>
-        <input id="gate-search" type="search" placeholder="Search here....." aria-label="Search by session ID">
+        <input id="gate-search" type="search" placeholder="Search here..." aria-label="Search by session ID">
       </div>
     </div>
 
-    <div class="gate-main-wrap">
-      <div class="gate-overview">
-        <button type="button" id="expand-gate-code" title="Open full-screen gate code">
-          <img src="/assets/gate-01-gv1uEGcc.png" alt="Scan to check in at gate GATE-01" width="198" height="198">
-          <span>Scan Me &middot; GATE-01</span>
+    <div class="gate-kpi-grid">
+      <div class="gate-kpi-card">
+        <div><span>Active Session</span><strong id="active-stat">&mdash;</strong></div>
+        <div class="gate-kpi-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4m0 0-5 5m5-5 5 5"/></svg>
+        </div>
+      </div>
+      <div class="gate-kpi-card">
+        <div><span>Completed Today</span><strong id="complete-stat">&mdash;</strong></div>
+        <div class="gate-kpi-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.8-4.8 1.4 1.4Z"/></svg>
+        </div>
+      </div>
+      <div class="gate-kpi-card">
+        <div><span>Unpaid Alerts</span><strong id="pending-stat">&mdash;</strong></div>
+        <div class="gate-kpi-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z"/></svg>
+        </div>
+      </div>
+      <div class="gate-kpi-card">
+        <div><span>Average Exit Time</span><strong id="duration-stat">&mdash;</strong></div>
+        <div class="gate-kpi-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Session Bar -->
+    <div class="gate-recent-bar">
+      <div>
+        <h2>Recent Session</h2>
+        <small>Auto Updating</small>
+      </div>
+      <div class="gate-filter-pills" role="group" aria-label="Filter sessions">
+        <button type="button" class="gate-filter-btn" data-filter="paid" aria-pressed="true">Paid</button>
+        <button type="button" class="gate-filter-btn" data-filter="pending" aria-pressed="false">Pending</button>
+        <button type="button" id="refresh-gate" class="gate-streaming-pill" title="Click to refresh now">
+          <span class="gate-streaming-dot"></span> Streaming
         </button>
-      <div class="gate-kpi-grid">
-        <div class="gate-kpi-card">
-          <div><span>Active Session</span><strong id="active-stat">&mdash;</strong></div>
-          <div class="gate-kpi-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4m0 0-5 5m5-5 5 5"/></svg>
-          </div>
-        </div>
-        <div class="gate-kpi-card">
-          <div><span>Completed Today</span><strong id="complete-stat">&mdash;</strong></div>
-          <div class="gate-kpi-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.8-4.8 1.4 1.4Z"/></svg>
-          </div>
-        </div>
-        <div class="gate-kpi-card">
-          <div><span>Unpaid Alerts</span><strong id="pending-stat">&mdash;</strong></div>
-          <div class="gate-kpi-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z"/></svg>
-          </div>
-        </div>
-        <div class="gate-kpi-card">
-          <div><span>Average Exit Time</span><strong id="duration-stat">&mdash;</strong></div>
-          <div class="gate-kpi-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          </div>
-        </div>
       </div>
-
-      </div>
-
-      <!-- Recent Session Bar -->
-      <div class="gate-recent-bar">
-        <div>
-          <h2>Recent Session</h2>
-          <small>Auto Updating &bull; Blue rows = Checked in at Gate QR</small>
-        </div>
-        <div class="gate-filter-pills" role="group" aria-label="Filter sessions">
-          <button type="button" class="gate-filter-btn" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="gate-filter-btn" data-filter="paid" aria-pressed="false">Paid</button>
-          <button type="button" class="gate-filter-btn" data-filter="pending" aria-pressed="false">Pending</button>
-          <button type="button" id="refresh-gate" class="gate-streaming-pill" title="Click to refresh now">
-            <span class="gate-streaming-dot"></span> Streaming
-          </button>
-        </div>
-      </div>
-
-      <p id="gate-status" role="status" class="text-xs text-slate-500 mb-2">Loading sessions...</p>
-      <div id="session-list"></div>
     </div>
+
+    <p id="gate-status" role="status" class="sr-only">Loading sessions...</p>
+    <div id="session-list"></div>
   </div>
 
   <!-- Itemized Product Verification View (Image 7) -->
