@@ -2,13 +2,20 @@
 import { GuardApi } from './api.js';
 
 const el = id => document.getElementById(id);
-const money = n => 'Rs. ' + Number(n ?? 0).toLocaleString('en-PK');
-const paid = s => ['PAID', 'EXIT_CLEARED'].includes(s.status);
-const pending = s => s.status === 'PENDING_PAYMENT';
-const time = value => value ? new Date(value).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : 'Unavailable';
-function element(tag, text) {
+const money = n => 'Rs.' + Number(n ?? 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
+const isPaid = s => ['PAID', 'EXIT_CLEARED'].includes(s.status);
+const isPending = s => s.status === 'PENDING_PAYMENT' || s.status === 'ACTIVE';
+const shortId = id => {
+  const m = /^SE-(\d+)-AU$/i.exec(String(id || ''));
+  return m ? `${m[1]}-SE` : String(id || '----------');
+};
+const formatTime = value => value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+const formatDate = value => value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+function element(tag, text, cls) {
   const node = document.createElement(tag);
-  node.textContent = text;
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
   return node;
 }
 
@@ -16,11 +23,18 @@ export function initGateDashboard(stopCamera) {
   let sessions = [];
   let filter = 'all';
   let loading = false;
-  el('gate-date').textContent = new Date().toLocaleDateString([], {dateStyle:'long'});
+  let selectedSession = null;
+  let initialized = false;
+  const seenAtGate = new Set();
 
+  const todayText = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  if (el('gate-date')) el('gate-date').textContent = todayText;
+  if (el('items-view-date')) el('items-view-date').textContent = todayText;
+
+  // Render Gate Counter QR Code
   const gateQrImg = el('gate-counter-qr-img');
   if (gateQrImg) {
-    QRCode.toDataURL('SCANGO_GATE:GATE-01', { width: 220, margin: 2 })
+    QRCode.toDataURL('SCANGO_GATE:GATE-01', { width: 240, margin: 2 })
       .then(url => { gateQrImg.src = url; })
       .catch(() => {});
   }
@@ -36,139 +50,251 @@ export function initGateDashboard(stopCamera) {
     };
   }
 
-  function renderCheckInQueue() {
-    const queue = el('gate-checkin-queue');
-    if (!queue) return;
-    const waiting = sessions.filter(s => s.status === 'PAID' && s.gate_status === 'AT_GATE');
-    if (!waiting.length) {
-      queue.replaceChildren(element('p', 'No customers checked in at the gate yet.'));
-      queue.firstChild.className = 'text-slate-400 py-6 text-center';
-      return;
-    }
-    const cards = waiting.map(s => {
-      const card = document.createElement('div');
-      card.className = 'p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2';
-
-      const top = document.createElement('div');
-      top.className = 'flex items-center justify-between gap-2';
-      const title = document.createElement('strong');
-      title.className = 'font-mono text-slate-900 text-sm';
-      title.textContent = `${s.session_id} — ${s.customer_name || 'Customer'}`;
-      const total = document.createElement('span');
-      total.className = 'font-mono font-bold text-emerald-800';
-      total.textContent = `${money(s.total_amount)} (${s.payment_method || 'PAID'})`;
-      top.append(title, total);
-
-      const itemsList = document.createElement('ul');
-      itemsList.className = 'list-disc pl-5 text-slate-700 space-y-0.5';
-      for (const it of s.items || []) {
-        const li = document.createElement('li');
-        li.textContent = `${it.quantity} x ${it.name} (${money(it.total_price)})`;
-        itemsList.append(li);
-      }
-
-      const actions = document.createElement('div');
-      actions.className = 'flex items-center justify-end gap-2 pt-1';
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs';
-      clearBtn.textContent = 'Items Packed & Approve Exit';
-      clearBtn.onclick = async () => {
-        clearBtn.disabled = true;
-        clearBtn.textContent = 'Approving...';
-        try {
-          await GuardApi.clearExit(s.session_id);
-          await refresh();
-        } catch (err) {
-          clearBtn.disabled = false;
-          clearBtn.textContent = 'Items Packed & Approve Exit';
-          el('gate-status').textContent = 'Could not clear exit: ' + err.message;
-        }
-      };
-      actions.append(clearBtn);
-
-      card.append(top, itemsList, actions);
-      return card;
-    });
-    queue.replaceChildren(...cards);
-  }
-
   function show(view) {
     el('workspace').hidden = view !== 'scan';
     el('gate-dashboard').hidden = view !== 'list';
+    el('gate-qr-view').hidden = view !== 'qr';
+    el('gate-items-view').hidden = view !== 'items';
     el('gate-slip').hidden = view !== 'slip';
-    el('dashboard-tab').setAttribute('aria-pressed', String(view !== 'scan'));
+
+    el('dashboard-tab').setAttribute('aria-pressed', String(view === 'list' || view === 'items'));
+    el('qr-tab').setAttribute('aria-pressed', String(view === 'qr'));
     el('scan-tab').setAttribute('aria-pressed', String(view === 'scan'));
+    if (el('details-tab')) {
+      el('details-tab').hidden = view !== 'slip' && !selectedSession;
+      el('details-tab').setAttribute('aria-pressed', String(view === 'slip'));
+    }
+    if (el('top-session-id')) {
+      el('top-session-id').textContent = selectedSession ? shortId(selectedSession.session_id) : '----------';
+    }
+  }
+
+  function openItemsView(s) {
+    selectedSession = s;
+    el('items-session-pill').textContent = shortId(s.session_id);
+    el('items-total-pill').textContent = money(s.total_amount);
+
+    const list = el('items-card-list');
+    const cards = (s.items || []).map(it => {
+      const row = element('div', undefined, 'gate-item-card');
+      row.append(
+        element('span', it.name),
+        element('span', String(it.quantity).padStart(2, '0'), 'text-center'),
+        element('span', money(it.total_price), 'text-right'),
+      );
+      return row;
+    });
+    list.replaceChildren(...(cards.length ? cards : [element('p', 'No items in this session.', 'text-center text-slate-400 py-6')]));
+
+    const approveBtn = el('approve-exit-from-items-btn');
+    if (approveBtn) {
+      approveBtn.hidden = s.status !== 'PAID';
+      approveBtn.disabled = false;
+      approveBtn.textContent = 'Items Packed & Approve Exit';
+      approveBtn.onclick = () => approveExit(s, approveBtn);
+    }
+    show('items');
   }
 
   function showSlip(s) {
+    selectedSession = s;
+    const paid = isPaid(s);
     const body = el('slip-body');
-    const table = document.createElement('table');
-    const heading = table.createTHead().insertRow();
-    for (const title of ['Product','Qty','Amount','Tax rate']) heading.append(element('th',title));
-    const rows = table.createTBody();
-    for (const item of s.items || []) {
-      const row = rows.insertRow();
-      for (const value of [item.name,item.quantity,money(item.total_price),Number(((item.tax_rate ?? 0)*100).toFixed(2))+'%']) row.insertCell().textContent = value;
+    body.classList.toggle('unpaid', !paid);
+
+    const lines = [
+      '========================================',
+      '               HAPPY MART               ',
+      '========================================',
+      `Receipt No: ${shortId(s.session_id)}`,
+      `Date: ${formatDate(s.paid_at || s.start_time)}`,
+      '----------------------------------------',
+      'Product                    Qty     Price',
+      '----------------------------------------',
+      ...(s.items || []).map(it => {
+        const name = String(it.name || '').slice(0, 24).padEnd(25, ' ');
+        const qty = String(it.quantity).padStart(2, '0').padEnd(5, ' ');
+        const price = money(it.total_price).padStart(8, ' ');
+        return `${name}${qty}${price}`;
+      }),
+      '----------------------------------------',
+      ...(Number(s.tax_amount) > 0 ? [`Subtotal:     ${money(s.subtotal)}`, `Tax:          ${money(s.tax_amount)}`] : []),
+      `Total Amount: ${money(s.total_amount)}`,
+      '----------------------------------------',
+      '       Thank You For Shopping!          ',
+      '              Visit Again               ',
+    ];
+    body.replaceChildren(element('pre', lines.join('\n'), 'whitespace-pre-wrap leading-relaxed m-0'));
+
+    const method = (s.payment_method || '').toLowerCase();
+    const statusText = paid
+      ? (method.includes('cash') ? 'Paid via Cash' : method.includes('card') ? 'Paid via Card' : 'Paid via Wallet')
+      : 'Unpaid';
+
+    const statusBox = el('slip-status-box');
+    const amountBox = el('slip-amount-box');
+    const timeBox = el('slip-time-box');
+    const printBtn = el('print-slip');
+
+    statusBox.textContent = statusText;
+    amountBox.textContent = money(s.total_amount);
+    timeBox.textContent = formatTime(s.paid_at || s.start_time);
+
+    statusBox.classList.toggle('unpaid', !paid);
+    amountBox.classList.toggle('unpaid', !paid);
+    timeBox.classList.toggle('unpaid', !paid);
+    printBtn.classList.toggle('unpaid', !paid);
+
+    const approveSlipBtn = el('approve-exit-from-slip-btn');
+    if (approveSlipBtn) {
+      approveSlipBtn.hidden = s.status !== 'PAID';
+      approveSlipBtn.disabled = false;
+      approveSlipBtn.textContent = 'Items Packed & Approve Exit';
+      approveSlipBtn.onclick = () => approveExit(s, approveSlipBtn);
     }
-    body.replaceChildren(element('h3',s.session_id),table,
-      element('p','Status: ' + s.status.replaceAll('_',' ')),
-      element('p','Amount: ' + money(s.total_amount)),
-      element('p','Included tax: ' + money(s.tax_amount)),
-      element('p','Time: ' + time(s.paid_at || s.start_time)));
-    body.classList.toggle('pending-slip', !paid(s));
+
     show('slip');
-    el('print-slip').focus();
+  }
+
+  async function approveExit(s, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Approving...';
+    try {
+      await GuardApi.clearExit(s.session_id);
+      selectedSession = null;
+      await refresh();
+      show('list');
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Items Packed & Approve Exit';
+      el('gate-status').textContent = 'Could not clear exit: ' + err.message;
+    }
   }
 
   function renderList() {
-    const query = el('gate-search').value.trim().toLowerCase();
-    const visible = sessions.filter(s => s.session_id.toLowerCase().includes(query)
-      && (filter === 'all' || (filter === 'paid' ? paid(s) : pending(s))));
+    const query = (el('gate-search')?.value || '').trim().toLowerCase();
+    const visible = sessions.filter(s => {
+      const idMatch = s.session_id.toLowerCase().includes(query) || shortId(s.session_id).toLowerCase().includes(query);
+      if (!idMatch) return false;
+      if (filter === 'paid') return isPaid(s);
+      if (filter === 'pending') return isPending(s);
+      return true;
+    });
+
+    // Prioritize customers checked in at the Gate Counter QR
+    visible.sort((a, b) => {
+      const aGate = a.status === 'PAID' && a.gate_status === 'AT_GATE' ? 1 : 0;
+      const bGate = b.status === 'PAID' && b.gate_status === 'AT_GATE' ? 1 : 0;
+      return bGate - aGate;
+    });
+
     const buttons = visible.map(s => {
+      const paid = isPaid(s);
+      const atGate = s.status === 'PAID' && s.gate_status === 'AT_GATE';
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'gate-row';
-      button.append(element('strong',s.session_id),element('span',time(s.paid_at || s.start_time)),
-        element('span',money(s.total_amount)),element('b',s.status.replaceAll('_',' ')));
-      button.lastChild.className = paid(s) ? 'paid-status' : 'open-status';
-      button.onclick = () => showSlip(s);
+      button.className = atGate ? 'gate-row at-gate-highlight' : 'gate-row';
+
+      const left = element('div', undefined, 'gate-row-left');
+      const count = (s.items || []).reduce((sum, it) => sum + (it.quantity || 1), 0);
+      const methodLabel = (s.payment_method || (paid ? 'Wallet' : 'Pending')).replace('_', ' ');
+      left.append(
+        element('strong', shortId(s.session_id) + (atGate ? '  •  At Gate Counter' : '')),
+        element('span', `${methodLabel} • ${count} Items • ${formatTime(s.paid_at || s.start_time)}`),
+      );
+
+      const right = element('div', undefined, 'gate-row-right');
+      right.append(
+        element('strong', money(s.total_amount)),
+        element('b', paid ? (s.status === 'EXIT_CLEARED' ? 'Cleared' : 'Paid') : 'Pending', paid ? 'paid-status' : 'open-status'),
+      );
+
+      button.append(left, right);
+      button.onclick = () => openItemsView(s);
       return button;
     });
-    el('session-list').replaceChildren(...(buttons.length ? buttons : [element('p','No matching sessions.')]));
+
+    el('session-list').replaceChildren(...(buttons.length ? buttons : [element('p', 'No matching sessions.', 'text-center text-slate-400 py-8')]));
   }
 
   async function refresh() {
     if (loading) return;
     loading = true;
-    el('refresh-gate').disabled = true;
     try {
       const [result, statsResult] = await Promise.all([GuardApi.getRecentSessions(), GuardApi.getGateStats()]);
-      sessions = result.data;
-      const stats = statsResult.data;
-      el('active-stat').textContent = stats.active_count;
-      el('complete-stat').textContent = stats.completed_today;
-      el('pending-stat').textContent = stats.unpaid_count;
+      sessions = result.data || [];
+      const stats = statsResult.data || {};
+      el('active-stat').textContent = stats.active_count ?? 0;
+      el('complete-stat').textContent = stats.completed_today ?? 0;
+      el('pending-stat').textContent = stats.unpaid_count ?? 0;
       el('duration-stat').textContent = stats.avg_exit_seconds == null ? '—' : stats.avg_exit_seconds + 's';
-      el('gate-status').textContent = "Figures cover all of today's sessions. List shows the latest " + sessions.length + '.';
-      renderCheckInQueue();
+      el('gate-status').textContent = `Showing ${sessions.length} recent sessions (live updates every 3s).`;
+      const newlyArrived = [];
+      for (const s of sessions) {
+        if (s.status === 'PAID' && s.gate_status === 'AT_GATE') {
+          const key = `${s.session_id}:${s.gate_checked_in_at || ''}`;
+          if (!seenAtGate.has(key)) {
+            seenAtGate.add(key);
+            if (initialized) newlyArrived.push(s);
+          }
+        }
+      }
+      initialized = true;
       renderList();
-    } catch (error) { el('gate-status').textContent = 'Could not refresh sessions. '+error.message; }
-    finally { loading=false; el('refresh-gate').disabled=false; }
+      if (newlyArrived.length > 0 && (!el('gate-qr-view').hidden || !el('gate-dashboard').hidden)) {
+        openItemsView(newlyArrived[0]);
+      }
+    } catch (error) {
+      el('gate-status').textContent = 'Could not refresh sessions. ' + error.message;
+    } finally {
+      loading = false;
+    }
   }
-  el('scan-tab').onclick = () => { show('scan'); el('start-camera-btn').focus(); };
-  el('dashboard-tab').onclick = async () => { try { await stopCamera(); } finally { show('list'); refresh(); } };
-  el('close-slip').onclick = () => { show('list'); el('gate-search').focus(); };
+
+  el('dashboard-tab').onclick = async () => {
+    try { await stopCamera(); } catch (_) {}
+    selectedSession = null;
+    show('list');
+    refresh();
+  };
+  el('qr-tab').onclick = async () => {
+    try { await stopCamera(); } catch (_) {}
+    show('qr');
+  };
+  if (el('details-tab')) {
+    el('details-tab').onclick = () => {
+      if (selectedSession) showSlip(selectedSession);
+    };
+  }
+  el('scan-tab').onclick = () => {
+    show('scan');
+    el('start-camera-btn')?.focus();
+  };
+  el('back-from-items-btn').onclick = () => {
+    selectedSession = null;
+    show('list');
+  };
+  el('open-details-slip-btn').onclick = () => {
+    if (selectedSession) showSlip(selectedSession);
+  };
+  el('close-slip').onclick = () => {
+    if (selectedSession) openItemsView(selectedSession);
+    else show('list');
+  };
   el('print-slip').onclick = () => window.print();
   el('gate-search').oninput = renderList;
   for (const btn of document.querySelectorAll('[data-filter]')) {
     btn.onclick = () => {
       filter = btn.dataset.filter;
-      for (const other of document.querySelectorAll('[data-filter]')) other.setAttribute('aria-pressed', String(other===btn));
+      for (const other of document.querySelectorAll('[data-filter]')) {
+        other.setAttribute('aria-pressed', String(other === btn));
+      }
       renderList();
     };
   }
   el('refresh-gate').onclick = refresh;
   refresh();
-  setInterval(() => { if (!document.hidden && !el('gate-dashboard').hidden) refresh(); }, 4000);
+  setInterval(() => {
+    if (!document.hidden && (!el('gate-dashboard').hidden || !el('gate-qr-view').hidden)) refresh();
+  }, 3000);
 }

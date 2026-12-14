@@ -3,229 +3,234 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gate Guard Security Terminal | Happy Mart</title>
-  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-IsJ162sI.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-kqNyBvY9.js">
+  <title>Gate Guard Dashboard | Happy Mart</title>
+  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
+  <script type="module" crossorigin src="/assets/guard-SkrH_Se0.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-DrVSLuvW.js">
   <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-DLGsmzt6.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-BBL0IRyP.css">
+  <link rel="stylesheet" crossorigin href="/assets/api-znMkjdZd.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-D4F_Yt29.css">
 </head>
-<body class="panel-page gate-page bg-slate-50 text-slate-800 min-h-screen">
-  <!-- Top Navigation Header -->
+<body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
-  <header class="masthead"><div class="masthead-inner">
-    <a href="/" class="wordmark" aria-label="Happy Mart staff terminals"><svg width="48" height="27" viewBox="0 0 48 27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <path d="M2 26a22 22 0 0 1 44 0M10 16q14 16 28 0M15 11q2-2 4 0m10 0q2-2 4 0"/>
-      </svg><span>Happy Mart</span></a>
-    <div class="account-tools"><a href="/">Terminals</a><span id="guard-user-name"></span><button id="guard-logout-btn">Sign out</button></div>
-  </div></header>
-  <div class="panel-shell gate-shell">
-    <div class="gate-heading"><div><h1>Gate Dashboard</h1><p id="gate-date"></p></div>
-      <nav class="panel-nav" aria-label="Gate views"><button id="dashboard-tab" aria-pressed="true">Dashboard</button><button id="scan-tab" aria-pressed="false">Scan receipt</button></nav>
+
+  <!-- Top Navy Header matching Gate Guard UI -->
+  <header class="gate-top-bar">
+    <div class="gate-top-left">
+      <div class="gate-badge-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.33 0-6 1.67-6 3.5V19h12v-1.5c0-1.83-2.67-3.5-6-3.5Z"/></svg>
+      </div>
+      <div class="gate-top-session">
+        <small>Session ID</small>
+        <span id="top-session-id">----------</span>
+      </div>
     </div>
-    <section id="gate-dashboard" aria-label="Recent shopping sessions">
-      <div class="gate-stats">
-        <div>Active sessions<strong id="active-stat">&mdash;</strong></div><div>Completed today<strong id="complete-stat">&mdash;</strong></div>
-        <div>Pending payment<strong id="pending-stat">&mdash;</strong></div><div>Average paid-to-exit time<strong id="duration-stat">&mdash;</strong></div>
+
+    <nav class="gate-top-pills" aria-label="Gate views">
+      <button id="dashboard-tab" type="button" class="gate-pill-btn" aria-pressed="true">Dashboard</button>
+      <button id="qr-tab" type="button" class="gate-pill-btn" aria-pressed="false">Gate QR</button>
+      <button id="details-tab" type="button" class="gate-pill-btn" aria-pressed="false" hidden>Details</button>
+      <button id="scan-tab" type="button" class="gate-pill-btn" aria-pressed="false">Scan receipt</button>
+    </nav>
+
+    <div class="gate-top-right">
+      <div class="gate-brand">
+        <svg width="34" height="19" viewBox="0 0 48 27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="margin-left:auto;">
+          <path d="M2 26a22 22 0 0 1 44 0M10 16q14 16 28 0M15 11q2-2 4 0m10 0q2-2 4 0"/>
+        </svg>
+        <strong>HAPPY MART</strong>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-4">
-        <div class="lg:col-span-4 premium-card p-4 flex flex-col items-center text-center">
-          <h2 class="text-sm font-bold text-slate-900">Gate Counter QR Code</h2>
-          <p class="text-xs text-slate-500 mt-0.5 mb-2">Customer scans this QR to show receipt for packing</p>
-          <img id="gate-counter-qr-img" alt="Gate Counter QR Code GATE-01" class="w-40 h-40 border border-slate-200 rounded-lg bg-white p-1" />
-          <span class="text-xs font-mono font-bold text-slate-700 mt-2">GATE-01</span>
-          <button id="print-gate-qr-btn" type="button" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">Print Gate QR</button>
-        </div>
-        <div class="lg:col-span-8 premium-card p-4">
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Customers at Gate (Packing &amp; Verification)</h2>
-              <p class="text-xs text-slate-500">Receipts appear here automatically when a customer scans the Gate QR</p>
-            </div>
-            <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Live &bull; 4s</span>
+      <div class="text-xs flex items-center gap-2 opacity-90">
+        <a href="/" class="underline">Terminals</a>
+        <span id="guard-user-name" class="hidden sm:inline"></span>
+        <button id="guard-logout-btn" type="button" class="px-2 py-1 rounded border border-white/30 hover:bg-white/10">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gate Counter QR View (Image 1: Scan Me) -->
+  <section id="gate-qr-view" hidden class="gate-main-wrap">
+    <div class="min-h-[65vh] flex flex-col items-center justify-center text-center">
+      <img id="gate-counter-qr-img" alt="Gate Counter QR Code GATE-01" class="w-56 h-56 p-2 bg-white rounded-xl border border-slate-200 shadow-sm" />
+      <p class="font-mono font-bold text-lg text-slate-900 mt-3 tracking-wider">SCANGO_GATE:GATE-01</p>
+      <button id="print-gate-qr-btn" type="button" class="mt-4 px-10 py-2.5 rounded-xl bg-[#1c3b61] text-white font-bold text-base shadow hover:opacity-95">Scan Me / Print QR</button>
+      <p class="text-xs text-slate-500 mt-3">Customers scan this QR code at the Gate Counter after payment.</p>
+    </div>
+  </section>
+
+  <!-- Main Dashboard View (Images 2, 3, 4, 5) -->
+  <div id="gate-dashboard">
+    <div class="gate-sub-banner">
+      <div>
+        <h1>Gate Guard Dashboard</h1>
+        <p id="gate-date"></p>
+      </div>
+      <div class="gate-search-wrap">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"/></svg>
+        <input id="gate-search" type="search" placeholder="Search here....." aria-label="Search by session ID">
+      </div>
+    </div>
+
+    <div class="gate-main-wrap">
+      <!-- 2x2 KPI Grid -->
+      <div class="gate-kpi-grid">
+        <div class="gate-kpi-card">
+          <div><span>Active Session</span><strong id="active-stat">&mdash;</strong></div>
+          <div class="gate-kpi-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 7v4m0 0-5 5m5-5 5 5"/></svg>
           </div>
-          <div id="gate-checkin-queue" class="space-y-3 text-xs">
-            <p class="text-slate-400 py-6 text-center">No customers checked in at the gate yet.</p>
+        </div>
+        <div class="gate-kpi-card">
+          <div><span>Completed Today</span><strong id="complete-stat">&mdash;</strong></div>
+          <div class="gate-kpi-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.8-4.8 1.4 1.4Z"/></svg>
+          </div>
+        </div>
+        <div class="gate-kpi-card">
+          <div><span>Unpaid Alerts</span><strong id="pending-stat">&mdash;</strong></div>
+          <div class="gate-kpi-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z"/></svg>
+          </div>
+        </div>
+        <div class="gate-kpi-card">
+          <div><span>Average Exit Time</span><strong id="duration-stat">&mdash;</strong></div>
+          <div class="gate-kpi-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </div>
         </div>
       </div>
-      <div class="gate-toolbar"><h2>Recent sessions</h2><label>Search by session ID<input id="gate-search" type="search"></label></div>
-      <div class="gate-toolbar"><div class="panel-nav" aria-label="Filter sessions"><button data-filter="all" aria-pressed="true">All</button><button data-filter="paid" aria-pressed="false">Paid</button><button data-filter="pending" aria-pressed="false">Pending</button></div><button id="refresh-gate" type="button">Refresh</button></div>
-      <p id="gate-status" role="status">Loading the latest 50 sessions...</p><div id="session-list"></div>
-    </section>
-    <section id="gate-slip" hidden aria-labelledby="slip-title"><h2 id="slip-title">Bill slip</h2><div id="slip-body"></div>
-      <div class="panel-nav"><button id="print-slip" class="primary-action">Print slip</button><button id="close-slip">Back to sessions</button></div>
-    </section>
+
+      <!-- Recent Session Bar -->
+      <div class="gate-recent-bar">
+        <div>
+          <h2>Recent Session</h2>
+          <small>Auto Updating &bull; Blue rows = Checked in at Gate QR</small>
+        </div>
+        <div class="gate-filter-pills" role="group" aria-label="Filter sessions">
+          <button type="button" class="gate-filter-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="gate-filter-btn" data-filter="paid" aria-pressed="false">Paid</button>
+          <button type="button" class="gate-filter-btn" data-filter="pending" aria-pressed="false">Pending</button>
+          <button type="button" id="refresh-gate" class="gate-streaming-pill" title="Click to refresh now">
+            <span class="gate-streaming-dot"></span> Streaming
+          </button>
+        </div>
+      </div>
+
+      <p id="gate-status" role="status" class="text-xs text-slate-500 mb-2">Loading sessions...</p>
+      <div id="session-list"></div>
+    </div>
   </div>
-<!-- Main Grid: Camera Scanner & Verification Slip -->
+
+  <!-- Itemized Product Verification View (Image 7) -->
+  <section id="gate-items-view" hidden>
+    <div class="gate-sub-banner">
+      <div>
+        <h1>Gate Guard Dashboard</h1>
+        <p id="items-view-date"></p>
+      </div>
+      <button type="button" id="back-from-items-btn" class="gate-pill-btn active">Back to Sessions</button>
+    </div>
+    <div class="gate-main-wrap">
+      <div class="gate-items-header">
+        <span id="items-session-pill" class="gate-navy-pill">--</span>
+        <span id="items-total-pill" class="gate-navy-pill">Rs.0</span>
+      </div>
+      <div class="gate-items-cols">
+        <span>Product</span>
+        <span class="text-center">Qty</span>
+        <span class="text-right">Price</span>
+      </div>
+      <div id="items-card-list"></div>
+
+      <div class="mt-6 flex flex-wrap gap-3 justify-end">
+        <button type="button" id="open-details-slip-btn" class="px-5 py-2.5 rounded-xl border-2 border-[#1c3b61] text-[#1c3b61] font-bold text-sm hover:bg-slate-50">View Details &amp; Print</button>
+        <button type="button" id="approve-exit-from-items-btn" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow">Items Packed &amp; Approve Exit</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Thermal Slip Details View (Images 6 & 8) -->
+  <section id="gate-slip" hidden aria-labelledby="slip-title">
+    <div class="gate-slip-wrap">
+      <h2 id="slip-title" class="sr-only">Receipt Details</h2>
+      <div id="slip-body" class="gate-thermal-card"></div>
+
+      <span class="gate-field-label">Status:</span>
+      <div id="slip-status-box" class="gate-field-box">--</div>
+
+      <span class="gate-field-label">Amount:</span>
+      <div id="slip-amount-box" class="gate-field-box">--</div>
+
+      <span class="gate-field-label">Time:</span>
+      <div id="slip-time-box" class="gate-field-box">--</div>
+
+      <button id="print-slip" type="button" class="gate-print-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3Zm-3 11H8v-5h8v5Zm3-7a1 1 0 1 1 1-1 1 1 0 0 1-1 1ZM18 3H6v4h12V3Z"/></svg>
+        <span>Print Receipt</span>
+      </button>
+
+      <div class="mt-3 flex gap-2 gate-no-print">
+        <button id="approve-exit-from-slip-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">Items Packed &amp; Approve Exit</button>
+        <button id="close-slip" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Legacy Camera Scanner Tab (#workspace) -->
   <main hidden id="workspace" class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- Left Column: Camera Scanner & Manual Input (6 cols) -->
     <div class="lg:col-span-6 space-y-6">
-      <!-- QR Scanner Viewport Card -->
       <div class="premium-card p-6 shadow-sm">
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-base font-bold text-slate-900 flex items-center space-x-2">
-            <span>Scan a receipt</span>
-          </h2>
-
+          <h2 class="text-base font-bold text-slate-900">Scan a receipt</h2>
         </div>
-
-        <!-- Camera Scanner Element -->
         <div class="relative rounded-xl overflow-hidden bg-slate-900 border border-slate-300 min-h-[320px] flex items-center justify-center shadow-inner">
           <div id="qr-reader" class="w-full"></div>
           <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-100/95">
-            <svg class="w-12 h-12 text-slate-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
-            </svg>
             <p class="text-sm font-semibold text-slate-700">Scan the QR code on the customer&#39;s receipt</p>
-            <p class="text-xs text-slate-500 mt-1">Allow camera access when prompted.</p>
-            <button 
-              type="button" 
-              id="start-camera-btn"
-              class="mt-4 px-4 py-2 brand-navy-bg hover:opacity-95 text-white font-semibold text-xs rounded-xl shadow-md transition"
-            >
-              Start camera
-            </button>
+            <button type="button" id="start-camera-btn" class="mt-4 px-4 py-2 brand-navy-bg text-white font-semibold text-xs rounded-xl shadow-md">Start camera</button>
           </div>
         </div>
-
-        <!-- Manual QR Payload Input / Hardware Scanner Gun Emulation -->
         <div class="mt-4 pt-4 border-t border-slate-100">
           <label for="manual-qr-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Receipt QR data</label>
           <div class="flex gap-2">
-            <input 
-              type="text" 
-              id="manual-qr-input" 
-              placeholder="Scan or paste receipt QR data"
-              class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 transition"
-            />
-            <button 
-              type="button" 
-              id="verify-qr-btn"
-              class="px-5 py-2.5 brand-navy-bg active:scale-[0.98] text-white font-semibold text-xs rounded-xl transition shadow-sm"
-            >
-              Verify
-            </button>
+            <input type="text" id="manual-qr-input" placeholder="Scan or paste receipt QR data" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-xs" />
+            <button type="button" id="verify-qr-btn" class="px-5 py-2.5 brand-navy-bg text-white font-semibold text-xs rounded-xl">Verify</button>
           </div>
         </div>
-
-        <!-- Quick Verification Samples -->
-
       </div>
     </div>
-
-    <!-- Right Column: Verification Results Slip (6 cols) -->
     <div class="lg:col-span-6 space-y-6">
-      <!-- Status Card -->
-      <div id="result-slip-card" class="premium-card-elevated p-6 transition-all duration-300">
+      <div id="result-slip-card" class="premium-card-elevated p-6">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Verification result</h2>
-          <span id="turnstile-status-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-soft-navy">
-            TURNSTILE LOCKED
-          </span>
+          <span id="turnstile-status-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase badge-soft-navy">TURNSTILE LOCKED</span>
         </div>
-
-        <!-- Default Blank State -->
         <div id="blank-state" class="py-16 text-center text-slate-400">
-          <svg class="w-14 h-14 mx-auto text-slate-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
           <p class="text-sm font-semibold text-slate-700">Awaiting Customer QR Code</p>
-          <p class="text-xs text-slate-400 mt-1">Scan digital receipt to verify payment and trigger turnstile clearance.</p>
         </div>
-
-        <!-- Valid PAID Slip Container (Screen GUARD-03: Bill Slip.png) -->
         <div id="paid-slip-container" class="hidden space-y-4 pt-4">
           <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-              <span class="p-2 bg-emerald-100 text-emerald-700 rounded-lg">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-              </span>
-              <div>
-                <h3 class="font-bold text-emerald-900 text-base">VERIFIED PAID RECEIPT</h3>
-                <p class="text-xs text-emerald-700 font-medium" id="paid-customer-meta"></p>
-              </div>
-            </div>
+            <div><h3 class="font-bold text-emerald-900 text-base">VERIFIED PAID RECEIPT</h3><p class="text-xs text-emerald-700" id="paid-customer-meta"></p></div>
             <span class="font-mono text-xl font-extrabold text-emerald-800" id="paid-amount-meta"></span>
           </div>
-
-          <!-- Metadata Grid -->
           <div class="grid grid-cols-3 gap-3 text-xs">
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <span class="text-slate-500 font-medium block">Session Reference</span>
-              <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-session-id">--</span>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <span class="text-slate-500 font-medium block">Receipt Nonce / Number</span>
-              <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-receipt-no">--</span>
-            </div>
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-              <span class="text-slate-500 font-medium block">Transaction Time</span>
-              <span class="font-mono font-semibold text-slate-900 mt-0.5 block" id="slip-transaction-time">--</span>
-            </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-slate-500 block">Session</span><span class="font-mono font-semibold" id="slip-session-id">--</span></div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-slate-500 block">Receipt</span><span class="font-mono font-semibold" id="slip-receipt-no">--</span></div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-slate-500 block">Time</span><span class="font-mono font-semibold" id="slip-transaction-time">--</span></div>
           </div>
-
-          <!-- Itemized Thermal Lines -->
-          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs space-y-2 max-h-[180px] overflow-y-auto text-slate-700" id="slip-items-list">
-            <!-- Items injected by guard.js -->
-          </div>
-
-          <!-- Turnstile Exit Clearance Button -->
-          <button 
-            type="button" 
-            id="approve-exit-btn"
-            class="w-full py-4 brand-navy-bg active:scale-[0.99] text-white font-extrabold rounded-xl text-sm transition shadow-lg shadow-emerald-700/20 flex items-center justify-center space-x-2"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span>Approve Exit & Unlock Turnstile</span>
-          </button>
-          <button
-            type="button"
-            id="print-verified-receipt-btn"
-            class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-sm transition border border-slate-200"
-          >
-            Print receipt
-          </button>
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs space-y-2 max-h-[180px] overflow-y-auto" id="slip-items-list"></div>
+          <button type="button" id="approve-exit-btn" class="w-full py-4 brand-navy-bg text-white font-extrabold rounded-xl text-sm">Approve Exit &amp; Unlock Turnstile</button>
+          <button type="button" id="print-verified-receipt-btn" class="w-full py-3 bg-slate-100 text-slate-800 font-bold rounded-xl text-sm border border-slate-200">Print receipt</button>
         </div>
-
-        <!-- Security Alert Slip Container (Screen GUARD-04: Unpaid Bill Slip.png) -->
         <div id="alert-slip-container" class="hidden space-y-4 pt-4">
-          <div class="p-4 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-              <span class="p-2 bg-red-100 text-red-600 rounded-lg">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-              </span>
-              <div>
-                <h3 class="font-bold text-red-900 text-base" id="alert-title">SECURITY ALERT: UNPAID SESSION</h3>
-                <p class="text-xs text-red-700 font-medium" id="alert-meta">Unpaid exit attempt / Replay token detected</p>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 bg-red-100 text-red-800 text-xs font-mono font-bold rounded border border-red-200">Exit blocked</span>
-          </div>
-
-          <div class="p-4 bg-red-50/50 rounded-xl border border-red-200 text-xs text-red-800 space-y-2">
-            <p class="font-bold">Incident Action Required:</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-700 text-xs">
-              <li>Turnstile physically locked. Customer cannot exit.</li>
-              <li>Direct customer to Counter #01 for cash or online settlement.</li>
-              <li>Security anomaly incident logged in Store Manager Audit Trail.</li>
-            </ul>
-          </div>
+          <div class="p-4 rounded-xl bg-red-50 border border-red-200"><h3 class="font-bold text-red-900" id="alert-title">SECURITY ALERT: UNPAID SESSION</h3><p class="text-xs text-red-700" id="alert-meta"></p></div>
         </div>
-
-        <!-- Exit Cleared Success Container -->
-        <div id="cleared-slip-container" class="hidden space-y-4 pt-4 text-center">
-          <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-200 shadow-sm">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-          </div>
-          <h3 class="text-xl font-extrabold text-emerald-900">TURNSTILE UNLOCKED</h3>
-          <p class="text-xs text-emerald-700 font-medium">Customer cleared for store exit. Thank you for shopping with Happy Mart!</p>
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs font-mono text-slate-600" id="cleared-meta">
-            Cleared at Exit Gate #01
-          </div>
+        <div id="cleared-slip-container" class="hidden space-y-4 pt-4">
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><h3 class="font-bold text-emerald-900">EXIT CLEARED</h3><p class="text-xs text-emerald-700" id="cleared-meta"></p></div>
         </div>
       </div>
     </div>
   </main>
-
+
 </body>
 </html>

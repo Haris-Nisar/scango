@@ -229,6 +229,23 @@ async function runTests() {
     assert(clearUnpaidRes.status === 400, 'Rejects exit clearance for unpaid session with 400');
     assert(clearUnpaidRes.body.error.code === 'SESSION_NOT_PAID', 'Returns SESSION_NOT_PAID');
 
+    // Test 8b: Customer scans Gate Counter QR (POST /gate/check-in) -> visible on Gate Dashboard (GET /gate/sessions)
+    const checkInRes = await makeRequest(
+      'POST',
+      '/gate/check-in',
+      { session_id: validSessionId, gate_qr: 'SCANGO_GATE:GATE-01' },
+      { Authorization: `Bearer ${customerToken}` }
+    );
+    assert(checkInRes.status === 200, 'Customer gate check-in returns 200 OK');
+    assert(checkInRes.body.data.gate_status === 'AT_GATE', 'Check-in marks gate_status AT_GATE');
+    assert(checkInRes.body.data.gate_id === 'GATE-01', 'Check-in records gate_id GATE-01');
+
+    const gateListRes = await makeRequest('GET', '/gate/sessions', null, { Authorization: `Bearer ${guardToken}` });
+    assert(gateListRes.status === 200, 'Gate sessions list returns 200 OK');
+    const checkedInRow = gateListRes.body.data.find(s => s.session_id === validSessionId);
+    assert(Boolean(checkedInRow && checkedInRow.gate_status === 'AT_GATE'), 'Gate sessions list includes AT_GATE status');
+    assert(Array.isArray(checkedInRow.items) && checkedInRow.items.length === 2, 'Gate sessions list includes itemized cart');
+
     // Test 9: Clear exit on paid session
     const clear = () => makeRequest('POST', '/gate/clear-exit', { session_id: validSessionId },
       { Authorization: `Bearer ${guardToken}` });
