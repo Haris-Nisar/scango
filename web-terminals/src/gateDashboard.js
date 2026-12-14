@@ -1,4 +1,5 @@
-﻿import { GuardApi } from './api.js';
+﻿import QRCode from 'qrcode';
+import { GuardApi } from './api.js';
 
 const el = id => document.getElementById(id);
 const money = n => 'Rs.' + Number(n ?? 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -23,12 +24,28 @@ export function initGateDashboard(stopCamera) {
   let filter = 'all';
   let loading = false;
   let selectedSession = null;
-  let initialized = false;
+  const gateId = 'GATE-01';
   const seenAtGate = new Set();
 
   const todayText = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   if (el('gate-date')) el('gate-date').textContent = todayText;
   if (el('items-view-date')) el('items-view-date').textContent = todayText;
+
+  for (const image of document.querySelectorAll('#gate-counter-qr-img, #expand-gate-code img')) {
+    const recoverQr = () => {
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', image.alt);
+      canvas.id = image.id;
+      QRCode.toCanvas(canvas, 'SCANGO_GATE:' + gateId, { scale: 24, margin: 4 }, error => {
+        if (error) return;
+        canvas.removeAttribute('style');
+        image.replaceWith(canvas);
+      });
+    };
+    if (image.complete && !image.naturalWidth) recoverQr();
+    else image.addEventListener('error', recoverQr, { once: true });
+  }
 
   el('print-gate-qr-btn').onclick = () => window.print();
 
@@ -54,6 +71,13 @@ export function initGateDashboard(stopCamera) {
     selectedSession = s;
     el('items-session-pill').textContent = shortId(s.session_id);
     el('items-total-pill').textContent = money(s.total_amount);
+
+    el('items-receipt-info').textContent = [
+      s.receipt_no && 'Receipt ' + s.receipt_no,
+      s.session_id, s.customer_name, s.status, s.payment_method,
+      formatTime(s.paid_at),
+      Number(s.tax_amount) > 0 && 'Included tax ' + money(s.tax_amount),
+    ].filter(Boolean).join(' / ');
 
     const list = el('items-card-list');
     const cards = (s.items || []).map(it => {
@@ -87,7 +111,7 @@ export function initGateDashboard(stopCamera) {
       '========================================',
       '               HAPPY MART               ',
       '========================================',
-      `Receipt No: ${shortId(s.session_id)}`,
+      `Receipt No: ${s.receipt_no || shortId(s.session_id)}`,
       `Date: ${formatDate(s.paid_at || s.start_time)}`,
       '----------------------------------------',
       'Product                    Qty     Price',
@@ -109,7 +133,7 @@ export function initGateDashboard(stopCamera) {
 
     const method = (s.payment_method || '').toLowerCase();
     const statusText = paid
-      ? (method.includes('cash') ? 'Paid via Cash' : method.includes('card') ? 'Paid via Card' : 'Paid via Wallet')
+      ? (method === 'cash' ? 'Paid via Cash' : method.includes('card') ? 'Paid via Card' : 'Paid via Wallet')
       : 'Unpaid';
 
     const statusBox = el('slip-status-box');
@@ -198,35 +222,49 @@ export function initGateDashboard(stopCamera) {
     el('session-list').replaceChildren(...(buttons.length ? buttons : [element('p', 'No matching sessions.', 'text-center text-slate-400 py-8')]));
   }
 
+  async function refreshStats() {
+    try {
+      const { data: stats } = await GuardApi.getGateStats();
+      el('active-stat').textContent = stats.active_count ?? 0;
+      el('complete-stat').textContent = stats.completed_today ?? 0;
+      el('pending-stat').textContent = stats.unpaid_count ?? 0;
+      el('duration-stat').textContent = stats.avg_exit_seconds == null ? '\u2014' : stats.avg_exit_seconds + 's';
+    } catch {
+      for (const id of ['active-stat', 'complete-stat', 'pending-stat', 'duration-stat']) {
+        el(id).textContent = '\u2014';
+      }
+    }
+  }
+
   async function refresh() {
     if (loading) return;
     loading = true;
     try {
-      const [result, statsResult] = await Promise.all([GuardApi.getRecentSessions(), GuardApi.getGateStats()]);
+      const result = await GuardApi.getRecentSessions();
       sessions = result.data || [];
-      const stats = statsResult.data || {};
-      el('active-stat').textContent = stats.active_count ?? 0;
-      el('complete-stat').textContent = stats.completed_today ?? 0;
-      el('pending-stat').textContent = stats.unpaid_count ?? 0;
-      el('duration-stat').textContent = stats.avg_exit_seconds == null ? '—' : stats.avg_exit_seconds + 's';
-      el('gate-status').textContent = `Showing ${sessions.length} recent sessions (live updates every 3s).`;
-      const newlyArrived = [];
-      for (const s of sessions) {
-        if (s.status === 'PAID' && s.gate_status === 'AT_GATE') {
-          const key = `${s.session_id}:${s.gate_checked_in_at || ''}`;
-          if (!seenAtGate.has(key)) {
-            seenAtGate.add(key);
-            if (initialized) newlyArrived.push(s);
-          }
-        }
-      }
-      initialized = true;
+      el('gate-sync-error').hidden = true;
+      el('gate-status').textContent = 'Showing ' + sessions.length + ' sessions (live updates every 3s).';
       renderList();
-      if (newlyArrived.length > 0 && (!el('gate-qr-view').hidden || !el('gate-dashboard').hidden)) {
-        openItemsView(newlyArrived[0]);
+
+      // Only consume an arrival when its receipt is actually opened.
+      const waiting = sessions.filter(s => s.status === 'PAID' &&
+        s.gate_status === 'AT_GATE' && s.gate_id === gateId);
+      const arrivalKey = s => s.session_id + '/' + s.gate_checked_in_at;
+      const currentKeys = new Set(waiting.map(arrivalKey));
+      for (const key of seenAtGate) {
+        if (!currentKeys.has(key)) seenAtGate.delete(key);
+      }
+      if (el('gate-qr-view').hidden && el('gate-dashboard').hidden) return;
+      waiting.sort((a, b) => Date.parse(b.gate_checked_in_at) - Date.parse(a.gate_checked_in_at));
+      const next = waiting.find(s => !seenAtGate.has(arrivalKey(s)));
+      if (next) {
+        openItemsView(next);
+        seenAtGate.add(arrivalKey(next));
       }
     } catch (error) {
       el('gate-status').textContent = 'Could not refresh sessions. ' + error.message;
+      el('gate-sync-error').textContent = 'Waiting for the gate connection. Retrying...';
+      el('gate-sync-error').hidden = false;
     } finally {
       loading = false;
     }
@@ -238,9 +276,12 @@ export function initGateDashboard(stopCamera) {
     show('list');
     refresh();
   };
+  el('expand-gate-code').onclick = () => el('qr-tab').click();
   el('qr-tab').onclick = async () => {
     try { await stopCamera(); } catch (_) {}
+    selectedSession = null;
     show('qr');
+    refresh();
   };
   if (el('details-tab')) {
     el('details-tab').onclick = () => {
@@ -269,8 +310,12 @@ export function initGateDashboard(stopCamera) {
       renderList();
     };
   }
-  el('refresh-gate').onclick = refresh;
+  el('refresh-gate').onclick = () => { refresh(); refreshStats(); };
   refresh();
+  refreshStats();
+  setInterval(() => {
+    if (!document.hidden && !el('gate-dashboard').hidden) refreshStats();
+  }, 15000);
   setInterval(() => {
     if (!document.hidden && (!el('gate-dashboard').hidden || !el('gate-qr-view').hidden)) refresh();
   }, 3000);

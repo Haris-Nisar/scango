@@ -12,8 +12,16 @@ const DEFAULT_STORE_ID = 'store_isb_f7';
 
 class GateService {
   async recentSessions() {
-    const snapshot = await db.collection('shopping_sessions').orderBy('start_time', 'desc').limit(50).get();
-    return snapshot.docs.map(doc => {
+    const sessions = db.collection('shopping_sessions');
+    const [recent, arrivals] = await Promise.all([
+      sessions.orderBy('start_time', 'desc').limit(50).get(),
+      sessions.where('gate_status', '==', 'AT_GATE').get(),
+    ]);
+    const byId = new Map(recent.docs.map(doc => [doc.id, doc]));
+    for (const doc of arrivals.docs) {
+      if (doc.data().status === SESSION_STATUS.PAID) byId.set(doc.id, doc);
+    }
+    return Array.from(byId.values(), doc => {
       const s = doc.data();
       return {
         session_id: s.session_id || doc.id, status: s.status,
@@ -22,6 +30,7 @@ class GateService {
         subtotal: s.subtotal ?? s.total_amount ?? 0,
         total_amount: s.total_amount,
         tax_amount: s.tax_amount ?? s.tax ?? 0,
+        receipt_no: s.receipt?.receipt_no || s.receipt_id || null,
         gate_id: s.gate_id || null,
         gate_status: s.gate_status || null,
         gate_checked_in_at: s.gate_checked_in_at || null,
@@ -254,6 +263,7 @@ class GateService {
       // Atomically transition status to EXIT_CLEARED and invalidate token
       tx.update(sessionRef, {
         status: SESSION_STATUS.EXIT_CLEARED,
+        gate_status: 'CLEARED',
         cleared_at: nowIso,
         cleared_by: guardUid,
         'receipt.is_redeemed': true,
@@ -333,7 +343,7 @@ class GateService {
     }
 
     const session = snap.data();
-    if (session.customer_uid && session.customer_uid !== customerUid) {
+    if (!customerUid || (session.customer_uid || session.customer_id) !== customerUid) {
       const err = new Error('Unauthorized: You can only check in your own session.');
       err.code = 'FORBIDDEN';
       err.statusCode = 403;
@@ -356,30 +366,37 @@ class GateService {
       throw err;
     }
 
-    // Ensure digital receipt exists for the gate officer
-    if (!session.receipt?.receipt_token) {
-      try {
-        await receiptService.generateReceipt(session.session_id || sessionId);
-      } catch (_) {}
+    if (!session.receipt?.receipt_token || !session.receipt?.receipt_no) {
+      await receiptService.generateReceipt(sessionRef.id, { uid: customerUid, role: 'CUSTOMER' });
     }
 
     const nowIso = new Date().toISOString();
-    await sessionRef.update({
-      gate_id: gateId,
-      gate_status: 'AT_GATE',
-      gate_checked_in_at: nowIso,
-      updated_at: nowIso,
-    });
-
-    await db.collection('audit_logs').add({
-      log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      session_id: session.session_id || sessionId,
-      action: 'GATE_CUSTOMER_CHECK_IN',
-      event_type: 'GATE_CUSTOMER_CHECK_IN',
-      performed_by: customerUid,
-      user_role: 'CUSTOMER',
-      details: { gate_id: gateId },
-      timestamp: nowIso,
+    const audit = db.collection('audit_logs').doc();
+    await db.runTransaction(async tx => {
+      const current = (await tx.get(sessionRef)).data();
+      if (!current || (current.customer_uid || current.customer_id) !== customerUid ||
+          current.status !== SESSION_STATUS.PAID || current.receipt?.is_redeemed ||
+          !current.receipt?.receipt_no) {
+        throw Object.assign(new Error('This receipt is no longer available for gate check-in.'), {
+          code: 'GATE_CHECK_IN_UNAVAILABLE', statusCode: 409,
+        });
+      }
+      tx.update(sessionRef, {
+        gate_id: gateId,
+        gate_status: 'AT_GATE',
+        gate_checked_in_at: nowIso,
+        updated_at: nowIso,
+      });
+      tx.set(audit, {
+        log_id: audit.id,
+        session_id: sessionRef.id,
+        action: 'GATE_CUSTOMER_CHECK_IN',
+        event_type: 'GATE_CUSTOMER_CHECK_IN',
+        performed_by: customerUid,
+        user_role: 'CUSTOMER',
+        details: { gate_id: gateId },
+        timestamp: nowIso,
+      });
     });
 
     logger.info(`[GateService] Customer [${customerUid}] checked in session [${sessionId}] at [${gateId}].`);

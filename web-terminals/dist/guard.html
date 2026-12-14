@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Dashboard | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-DEqwpyL3.js"></script>
+  <script type="module" crossorigin src="/assets/guard-C3IeRswv.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/api-46izo6lf.js">
+  <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
   <link rel="stylesheet" crossorigin href="/assets/api-B5lgMVqQ.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-CzILsXhn.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-C85hIvS_.css">
 </head>
 <body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
@@ -49,6 +50,7 @@
   <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
     <img id="gate-counter-qr-img" src="/assets/gate-01-gv1uEGcc.png" alt="Scan to check in at gate GATE-01" width="792" height="792">
     <p>GATE-01</p>
+    <span id="gate-sync-error" role="alert" hidden></span>
     <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
   </section>
 
@@ -66,7 +68,11 @@
     </div>
 
     <div class="gate-main-wrap">
-      <!-- 2x2 KPI Grid -->
+      <div class="gate-overview">
+        <button type="button" id="expand-gate-code" title="Open full-screen gate code">
+          <img src="/assets/gate-01-gv1uEGcc.png" alt="Scan to check in at gate GATE-01" width="198" height="198">
+          <span>Scan Me &middot; GATE-01</span>
+        </button>
       <div class="gate-kpi-grid">
         <div class="gate-kpi-card">
           <div><span>Active Session</span><strong id="active-stat">&mdash;</strong></div>
@@ -92,6 +98,8 @@
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </div>
         </div>
+      </div>
+
       </div>
 
       <!-- Recent Session Bar -->
@@ -129,6 +137,7 @@
         <span id="items-session-pill" class="gate-navy-pill">--</span>
         <span id="items-total-pill" class="gate-navy-pill">Rs.0</span>
       </div>
+      <p id="items-receipt-info" class="mb-4 font-semibold"></p>
       <div class="gate-items-cols">
         <span>Product</span>
         <span class="text-center">Qty</span>

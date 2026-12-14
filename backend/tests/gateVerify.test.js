@@ -118,7 +118,8 @@ async function runTests() {
     await db.collection('shopping_sessions').doc(validSessionId).set({
       session_id: validSessionId,
       display_id: '233689',
-      customer_id: 'cust_salman',
+      start_time: '2025-01-01T00:00:00.000Z',
+      customer_uid: custUser.uid,
       customer_name: 'Muhammad Salman',
       status: SESSION_STATUS.PAID,
       payment_status: 'PAID',
@@ -230,6 +231,15 @@ async function runTests() {
     assert(clearUnpaidRes.body.error.code === 'SESSION_NOT_PAID', 'Returns SESSION_NOT_PAID');
 
     // Test 8b: Customer scans Gate Counter QR (POST /gate/check-in) -> visible on Gate Dashboard (GET /gate/sessions)
+    const wrongOwner = await makeRequest('POST', '/gate/check-in',
+      { session_id: validSessionId, gate_qr: 'SCANGO_GATE:GATE-01' },
+      { Authorization: `Bearer ${guardToken}` });
+    assert(wrongOwner.status === 403, 'A different account cannot submit this receipt');
+    for (let i = 0; i < 52; i++) {
+      await db.collection('shopping_sessions').doc('newer-' + i).set({
+        start_time: nowIso, status: 'ACTIVE', session_id: 'newer-' + i,
+      });
+    }
     const checkInRes = await makeRequest(
       'POST',
       '/gate/check-in',
@@ -245,6 +255,9 @@ async function runTests() {
     const checkedInRow = gateListRes.body.data.find(s => s.session_id === validSessionId);
     assert(Boolean(checkedInRow && checkedInRow.gate_status === 'AT_GATE'), 'Gate sessions list includes AT_GATE status');
     assert(Array.isArray(checkedInRow.items) && checkedInRow.items.length === 2, 'Gate sessions list includes itemized cart');
+
+    assert(checkedInRow.receipt_no === receipt.receipt_no && checkedInRow.total_amount === 2530,
+      'Gate receives the matching receipt and amount even outside the newest 50 starts');
 
     // Test 9: Clear exit on paid session
     const clear = () => makeRequest('POST', '/gate/clear-exit', { session_id: validSessionId },

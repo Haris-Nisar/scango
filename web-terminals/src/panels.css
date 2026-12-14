@@ -154,3 +154,25 @@
   .gate-scan-mode #gate-qr-view { min-height: 0; padding: 1in 0; }
   .gate-scan-mode #gate-counter-qr-img { width: 90mm; }
 }
+
+.gate-overview {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.gate-overview .gate-kpi-grid { margin: 0; }
+#expand-gate-code {
+  justify-self: center;
+  background: white;
+  border: 1px solid #2b4c74;
+  border-radius: 14px;
+  color: #1c3b61;
+  font-weight: 700;
+  padding: 0 5px 10px;
+}
+#expand-gate-code img, #expand-gate-code canvas { width: 198px; height: auto; image-rendering: pixelated; }
+#gate-sync-error { color: #a72828; text-align: center; }
+@media (max-width: 720px) {
+  .gate-overview { grid-template-columns: 1fr; }
+}
