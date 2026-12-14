@@ -17,11 +17,20 @@ class GateService {
       const s = doc.data();
       return {
         session_id: s.session_id || doc.id, status: s.status,
-        payment_method: s.payment_method || '', total_amount: s.total_amount,
+        customer_name: s.customer_name || 'Customer',
+        payment_method: s.payment_method || '',
+        subtotal: s.subtotal ?? s.total_amount ?? 0,
+        total_amount: s.total_amount,
         tax_amount: s.tax_amount ?? s.tax ?? 0,
+        gate_id: s.gate_id || null,
+        gate_status: s.gate_status || null,
+        gate_checked_in_at: s.gate_checked_in_at || null,
         start_time: s.start_time, paid_at: s.paid_at || null, cleared_at: s.cleared_at || null,
         items: (s.items || []).map(item => ({
-          name: item.name, quantity: item.quantity, total_price: item.line_total ?? item.total_price,
+          barcode: item.barcode || '',
+          name: item.name, quantity: item.quantity,
+          unit_price: item.unit_price ?? item.price ?? 0,
+          total_price: item.line_total ?? item.total_price,
           tax_rate: item.tax_rate ?? 0,
         })),
       };
@@ -289,6 +298,98 @@ class GateService {
       customer_name: session.customer_name || 'Customer',
       exit_greeting: exitGreeting,
       is_redeemed: true,
+    };
+  }
+
+  /**
+   * Customer scans the Gate Counter QR code to send their paid receipt
+   * to the Gate Officer dashboard for packing and item verification.
+   */
+  async checkInAtGate({ sessionId, gateQr, customerUid }) {
+    if (!sessionId || !gateQr) {
+      const err = new Error('session_id and gate_qr are required.');
+      err.code = 'VALIDATION_FAILED';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanQr = String(gateQr).trim();
+    const match = /^(?:SCANGO_GATE:)?(GATE-[A-Za-z0-9_-]+)$/i.exec(cleanQr);
+    if (!match) {
+      const err = new Error('Invalid Gate Counter QR code. Please scan the QR code at the exit gate.');
+      err.code = 'INVALID_GATE_QR';
+      err.statusCode = 400;
+      throw err;
+    }
+    const gateId = match[1].toUpperCase();
+
+    const sessionRef = db.collection('shopping_sessions').doc(String(sessionId).trim());
+    const snap = await sessionRef.get();
+    if (!snap.exists) {
+      const err = new Error(`Shopping session [${sessionId}] not found.`);
+      err.code = 'SESSION_NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const session = snap.data();
+    if (session.customer_uid && session.customer_uid !== customerUid) {
+      const err = new Error('Unauthorized: You can only check in your own session.');
+      err.code = 'FORBIDDEN';
+      err.statusCode = 403;
+      throw err;
+    }
+
+    if (session.status === SESSION_STATUS.EXIT_CLEARED) {
+      return {
+        session_id: session.session_id || sessionId,
+        gate_id: session.gate_id || gateId,
+        gate_status: 'CLEARED',
+        status: SESSION_STATUS.EXIT_CLEARED,
+      };
+    }
+
+    if (session.status !== SESSION_STATUS.PAID) {
+      const err = new Error('Please complete payment before scanning at the gate counter.');
+      err.code = 'SESSION_NOT_PAID';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    // Ensure digital receipt exists for the gate officer
+    if (!session.receipt?.receipt_token) {
+      try {
+        await receiptService.generateReceipt(session.session_id || sessionId);
+      } catch (_) {}
+    }
+
+    const nowIso = new Date().toISOString();
+    await sessionRef.update({
+      gate_id: gateId,
+      gate_status: 'AT_GATE',
+      gate_checked_in_at: nowIso,
+      updated_at: nowIso,
+    });
+
+    await db.collection('audit_logs').add({
+      log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      session_id: session.session_id || sessionId,
+      action: 'GATE_CUSTOMER_CHECK_IN',
+      event_type: 'GATE_CUSTOMER_CHECK_IN',
+      performed_by: customerUid,
+      user_role: 'CUSTOMER',
+      details: { gate_id: gateId },
+      timestamp: nowIso,
+    });
+
+    logger.info(`[GateService] Customer [${customerUid}] checked in session [${sessionId}] at [${gateId}].`);
+
+    return {
+      session_id: session.session_id || sessionId,
+      gate_id: gateId,
+      gate_status: 'AT_GATE',
+      gate_checked_in_at: nowIso,
+      status: session.status,
     };
   }
 }

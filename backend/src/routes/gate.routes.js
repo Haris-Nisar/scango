@@ -24,6 +24,13 @@ router.post(
   (req, res, next) => gateController.verifyReceipt(req, res, next)
 );
 
+// POST /api/v1/gate/check-in - Customer scans Gate Counter QR to push receipt to Gate screen
+router.post(
+  '/check-in',
+  verifyAuth,
+  (req, res, next) => gateController.checkIn(req, res, next)
+);
+
 // POST /api/v1/gate/clear-exit - Invalidate exit token and clear exit (SG-044)
 router.post(
   '/clear-exit',

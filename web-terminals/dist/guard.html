@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Security Terminal | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-DeFCuaD9.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-9bo0ah6_.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-BlC0BsNZ.css">
+  <script type="module" crossorigin src="/assets/guard-IsJ162sI.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-kqNyBvY9.js">
+  <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-DLGsmzt6.css">
   <link rel="stylesheet" crossorigin href="/assets/guard-BBL0IRyP.css">
 </head>
 <body class="panel-page gate-page bg-slate-50 text-slate-800 min-h-screen">
@@ -27,6 +28,27 @@
       <div class="gate-stats">
         <div>Active sessions<strong id="active-stat">&mdash;</strong></div><div>Completed today<strong id="complete-stat">&mdash;</strong></div>
         <div>Pending payment<strong id="pending-stat">&mdash;</strong></div><div>Average paid-to-exit time<strong id="duration-stat">&mdash;</strong></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 my-4">
+        <div class="lg:col-span-4 premium-card p-4 flex flex-col items-center text-center">
+          <h2 class="text-sm font-bold text-slate-900">Gate Counter QR Code</h2>
+          <p class="text-xs text-slate-500 mt-0.5 mb-2">Customer scans this QR to show receipt for packing</p>
+          <img id="gate-counter-qr-img" alt="Gate Counter QR Code GATE-01" class="w-40 h-40 border border-slate-200 rounded-lg bg-white p-1" />
+          <span class="text-xs font-mono font-bold text-slate-700 mt-2">GATE-01</span>
+          <button id="print-gate-qr-btn" type="button" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">Print Gate QR</button>
+        </div>
+        <div class="lg:col-span-8 premium-card p-4">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Customers at Gate (Packing &amp; Verification)</h2>
+              <p class="text-xs text-slate-500">Receipts appear here automatically when a customer scans the Gate QR</p>
+            </div>
+            <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Live &bull; 4s</span>
+          </div>
+          <div id="gate-checkin-queue" class="space-y-3 text-xs">
+            <p class="text-slate-400 py-6 text-center">No customers checked in at the gate yet.</p>
+          </div>
+        </div>
       </div>
       <div class="gate-toolbar"><h2>Recent sessions</h2><label>Search by session ID<input id="gate-search" type="search"></label></div>
       <div class="gate-toolbar"><div class="panel-nav" aria-label="Filter sessions"><button data-filter="all" aria-pressed="true">All</button><button data-filter="paid" aria-pressed="false">Paid</button><button data-filter="pending" aria-pressed="false">Pending</button></div><button id="refresh-gate" type="button">Refresh</button></div>

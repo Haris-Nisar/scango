@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:scango/features/receipt/presentation/screens/digital_qr_receipt_screen.dart';
+import 'package:scango/features/receipt/presentation/screens/ending_greeting_screen.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
 import 'package:scango/features/session/data/repositories/session_repository.dart';
 import 'package:scango/features/session/presentation/screens/payment_processing_waiting_screen.dart';
@@ -177,32 +177,36 @@ void main() {
       expect(mockRepo.getSessionByIdCalls, 1);
     });
 
-    testWidgets('4. If session is initially already paid, immediately renders success state', (tester) async {
+    testWidgets('4. If session is initially already paid, transitions to Gate Counter greeting', (tester) async {
       final mockRepo = MockStreamSessionRepository(currentSession: paidSession);
 
       await tester.pumpWidget(createTestWidget(
         repository: mockRepo,
         initialSession: paidSession,
       ));
-      await tester.pumpAndSettle();
-
+      await tester.pump();
       expect(find.text('Payment confirmed'), findsOneWidget);
       expect(find.byKey(const Key('view_digital_receipt_button')), findsOneWidget);
+
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.byType(EndingGreetingScreen), findsOneWidget);
+      expect(find.text('Your payment is verified successfully'), findsOneWidget);
     });
 
-    testWidgets('5. Tapping View Digital QR Receipt navigates to DigitalQrReceiptScreen', (tester) async {
+    testWidgets('5. Tapping Proceed to Gate Counter navigates to EndingGreetingScreen', (tester) async {
       final mockRepo = MockStreamSessionRepository(currentSession: paidSession);
 
       await tester.pumpWidget(createTestWidget(
         repository: mockRepo,
         initialSession: paidSession,
       ));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       await tester.tap(find.byKey(const Key('view_digital_receipt_button')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(DigitalQrReceiptScreen), findsOneWidget);
+      expect(find.byType(EndingGreetingScreen), findsOneWidget);
+      expect(find.text('Scan Gate QR Code'), findsOneWidget);
     });
 
     testWidgets('6. Back button triggers onBack or navigation pop', (tester) async {

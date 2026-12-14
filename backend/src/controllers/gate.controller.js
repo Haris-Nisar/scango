@@ -69,6 +69,30 @@ class GateController {
       next(error);
     }
   }
+
+  /**
+   * POST /api/v1/gate/check-in
+   * Customer scans Gate Counter QR to push receipt to Gate Officer screen
+   */
+  async checkIn(req, res, next) {
+    try {
+      const { session_id, gate_qr } = req.body || {};
+      const result = await gateService.checkInAtGate({
+        sessionId: session_id,
+        gateQr: gate_qr,
+        customerUid: req.user.uid,
+      });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      if (error.statusCode) {
+        return res.status(error.statusCode).json({
+          success: false,
+          error: { code: error.code || 'GATE_CHECK_IN_FAILED', message: error.message },
+        });
+      }
+      next(error);
+    }
+  }
 }
 
 module.exports = new GateController();

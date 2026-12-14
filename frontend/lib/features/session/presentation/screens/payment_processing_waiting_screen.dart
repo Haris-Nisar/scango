@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import '../../../receipt/presentation/screens/digital_qr_receipt_screen.dart';
+import '../../../receipt/presentation/screens/ending_greeting_screen.dart';
 import 'package:intl/intl.dart';
 import '../../data/models/session_model.dart';
 import '../../data/repositories/session_repository.dart';
@@ -66,13 +66,13 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
         widget.onPaymentCompleted!.call(session);
       } else {
         _autoNavigateTimer?.cancel();
-        _autoNavigateTimer = Timer(const Duration(milliseconds: 900), () {
+        _autoNavigateTimer = Timer(const Duration(milliseconds: 700), () {
           if (!mounted) return;
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => DigitalQrReceiptScreen(
-                sessionId: widget.sessionId,
-                session: _session,
+              builder: (_) => EndingGreetingScreen(
+                session: _session!,
+                initialStage: GreetingStage.amountPaidSuccess,
               ),
             ),
           );
@@ -114,12 +114,12 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
         Text('PKR $total'),
         if (_error != null) Text(_error!),
         if (_confirmed)
-          FilledButton(key: const Key('view_digital_receipt_button'), onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => DigitalQrReceiptScreen(
-              sessionId: widget.sessionId,
-              session: _session,
+          FilledButton(key: const Key('view_digital_receipt_button'), onPressed: () => Navigator.pushReplacement(context,
+            MaterialPageRoute(builder: (_) => EndingGreetingScreen(
+              session: _session!,
+              initialStage: GreetingStage.amountPaidSuccess,
             ))),
-            child: const Text('View digital receipt'))
+            child: const Text('Proceed to Gate Counter'))
         else
           TextButton(key: const Key('check_status_now_button'), onPressed: _refreshing ? null : _refresh,
             child: const Text('Check payment status')),

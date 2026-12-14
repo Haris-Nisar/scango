@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../session/data/models/session_model.dart';
-import 'digital_qr_receipt_screen.dart';
+import '../../../session/data/repositories/session_repository.dart';
+import '../../../session/presentation/bloc/session_bloc.dart';
+import '../../../session/presentation/bloc/session_event.dart';
+import 'gate_qr_scan_screen.dart';
 
 /// Screen: Ending Greetings (Matching Image 1 Panel 4 & Image 2 Panels 1 & 2)
 class EndingGreetingScreen extends StatefulWidget {
@@ -31,6 +35,8 @@ enum GreetingStage {
 class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
   late GreetingStage _currentStage;
   Timer? _stageTimer;
+  Timer? _pollTimer;
+  StreamSubscription<SessionModel>? _exitSub;
 
   static const Color brandNavy = Color(0xFF1A3D63);
 
@@ -38,37 +44,76 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
   void initState() {
     super.initState();
     _currentStage = widget.initialStage;
-    if (_currentStage == GreetingStage.amountPaidSuccess) {
-      // Auto-advance to Exit Gate Receipt after 3.5 seconds if user does not tap the button
-      _stageTimer = Timer(const Duration(milliseconds: 3500), () {
-        if (!mounted) return;
-        _onScanExitGateQrTapped();
-      });
+    if (_currentStage == GreetingStage.packingInProgress) {
+      _startWatchingExitClearance();
     } else if (_currentStage == GreetingStage.thankYouValuableTime) {
-      // Auto-return to home after 3 seconds on Thank You screen
-      _stageTimer = Timer(const Duration(milliseconds: 3000), () {
-        if (!mounted) return;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      });
+      _scheduleHomeReturn();
     }
+  }
+
+  void _scheduleHomeReturn() {
+    _stageTimer?.cancel();
+    try {
+      context.read<SessionBloc>().add(const SessionCheckActiveRequested());
+    } catch (_) {}
+    _stageTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    });
+  }
+
+  void _startWatchingExitClearance() {
+    _exitSub?.cancel();
+    _pollTimer?.cancel();
+    final repo = DefaultSessionRepository();
+    try {
+      _exitSub = repo.streamSession(widget.session.sessionId).listen((updated) {
+        final cleared = updated.status == 'EXIT_CLEARED' || updated.receipt?['is_redeemed'] == true;
+        if (cleared && mounted && _currentStage != GreetingStage.thankYouValuableTime) {
+          _onExitCleared();
+        }
+      }, onError: (_) {});
+    } catch (_) {}
+
+    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+      if (!mounted || _currentStage == GreetingStage.thankYouValuableTime) return;
+      try {
+        final current = await repo.getSessionById(widget.session.sessionId);
+        if (current != null &&
+            (current.status == 'EXIT_CLEARED' || current.receipt?['is_redeemed'] == true) &&
+            mounted) {
+          _onExitCleared();
+        }
+      } catch (_) {}
+    });
+  }
+
+  void _onExitCleared() {
+    _exitSub?.cancel();
+    _pollTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _currentStage = GreetingStage.thankYouValuableTime);
+    _scheduleHomeReturn();
   }
 
   @override
   void dispose() {
     _stageTimer?.cancel();
+    _pollTimer?.cancel();
+    _exitSub?.cancel();
     super.dispose();
   }
 
-  void _onScanExitGateQrTapped() {
-    _stageTimer?.cancel();
-    Navigator.of(context).pushReplacement(
+  Future<void> _onScanGateQrTapped() async {
+    final checkedIn = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => DigitalQrReceiptScreen(
-          sessionId: widget.session.sessionId,
-          session: widget.session,
-        ),
+        builder: (_) => GateQrScanScreen(session: widget.session),
       ),
     );
+    if (checkedIn == true && mounted) {
+      setState(() => _currentStage = GreetingStage.packingInProgress);
+      _startWatchingExitClearance();
+    }
   }
 
   @override
@@ -101,9 +146,9 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
       children: [
         const Spacer(),
 
-        // Illustration: Man pushing shopping cart (assets/images/amount_paid.png)
+        // Illustration: Man pushing shopping cart (assets/images/amount_verified.png)
         Image.asset(
-          'assets/images/amount_paid.png',
+          'assets/images/amount_verified.png',
           width: 220,
           height: 190,
           fit: BoxFit.contain,
@@ -112,7 +157,7 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
         const SizedBox(height: 28),
 
         const Text(
-          'Amount Paid Successfully',
+          'Your payment is verified successfully',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 19.0,
@@ -122,7 +167,7 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Go and Get Receipt from the Gate',
+          'Now go to the gate counter for packing and receipt verification.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14.5,
@@ -133,9 +178,9 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
 
         const Spacer(),
 
-        // Bottom Solid Navy Button: Scan Exit Gate Qr
+        // Bottom Solid Navy Button: Scan Gate QR Code
         GestureDetector(
-          onTap: _onScanExitGateQrTapped,
+          onTap: _onScanGateQrTapped,
           child: Container(
             height: 50,
             width: double.infinity,
@@ -152,7 +197,7 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
             ),
             alignment: Alignment.center,
             child: const Text(
-              'Scan Exit Gate Qr',
+              'Scan Gate QR Code',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
@@ -170,59 +215,39 @@ class _EndingGreetingScreenState extends State<EndingGreetingScreen> {
 
   /// 2. Image 2 Panel 1: Packaging in Progress
   Widget _buildPackingInProgressView() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        _stageTimer?.cancel();
-        setState(() {
-          _currentStage = GreetingStage.thankYouValuableTime;
-        });
-        _stageTimer = Timer(const Duration(milliseconds: 2200), () {
-          if (!mounted) return;
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => DigitalQrReceiptScreen(
-                sessionId: widget.session.sessionId,
-                session: widget.session,
-              ),
-            ),
-          );
-        });
-      },
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Navy Circle Badge Illustration (assets/images/packing_in_progress.png)
-            Image.asset(
-              'assets/images/packing_in_progress.png',
-              width: 175,
-              height: 175,
-              fit: BoxFit.contain,
-            ),
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Navy Circle Badge Illustration (assets/images/packing_in_progress.png)
+          Image.asset(
+            'assets/images/packing_in_progress.png',
+            width: 175,
+            height: 175,
+            fit: BoxFit.contain,
+          ),
 
-            const SizedBox(height: 36),
+          const SizedBox(height: 36),
 
-            const Text(
-              'Please Wait',
-              style: TextStyle(
-                fontSize: 19.0,
-                fontWeight: FontWeight.bold,
-                color: brandNavy,
-              ),
+          const Text(
+            'Please Wait',
+            style: TextStyle(
+              fontSize: 19.0,
+              fontWeight: FontWeight.bold,
+              color: brandNavy,
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Packaging and receipt printing in Progress....',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w500,
-                color: Colors.black87,
-              ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Your receipt is on the Gate Counter.\nPackaging and item verification in progress...',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
