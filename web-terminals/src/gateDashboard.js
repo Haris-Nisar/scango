@@ -51,7 +51,6 @@ export function initGateDashboard(stopCamera) {
   }
 
   function show(view) {
-    el('workspace').hidden = view !== 'scan';
     el('gate-dashboard').hidden = view !== 'list';
     el('gate-qr-view').hidden = view !== 'qr';
     el('gate-items-view').hidden = view !== 'items';
@@ -59,7 +58,6 @@ export function initGateDashboard(stopCamera) {
 
     el('dashboard-tab').setAttribute('aria-pressed', String(view === 'list' || view === 'items'));
     el('qr-tab').setAttribute('aria-pressed', String(view === 'qr'));
-    el('scan-tab').setAttribute('aria-pressed', String(view === 'scan'));
     if (el('details-tab')) {
       el('details-tab').hidden = view !== 'slip' && !selectedSession;
       el('details-tab').setAttribute('aria-pressed', String(view === 'slip'));
@@ -266,10 +264,6 @@ export function initGateDashboard(stopCamera) {
       if (selectedSession) showSlip(selectedSession);
     };
   }
-  el('scan-tab').onclick = () => {
-    show('scan');
-    el('start-camera-btn')?.focus();
-  };
   el('back-from-items-btn').onclick = () => {
     selectedSession = null;
     show('list');
