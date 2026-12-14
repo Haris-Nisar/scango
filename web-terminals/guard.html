@@ -44,14 +44,10 @@
     </div>
   </header>
 
-  <!-- Gate Counter QR View (Image 1: Scan Me) -->
-  <section id="gate-qr-view" hidden class="gate-main-wrap">
-    <div class="min-h-[65vh] flex flex-col items-center justify-center text-center">
-      <img id="gate-counter-qr-img" alt="Gate Counter QR Code GATE-01" class="w-56 h-56 p-2 bg-white rounded-xl border border-slate-200 shadow-sm" />
-      <p class="font-mono font-bold text-lg text-slate-900 mt-3 tracking-wider">SCANGO_GATE:GATE-01</p>
-      <button id="print-gate-qr-btn" type="button" class="mt-4 px-10 py-2.5 rounded-xl bg-[#1c3b61] text-white font-bold text-base shadow hover:opacity-95">Scan Me / Print QR</button>
-      <p class="text-xs text-slate-500 mt-3">Customers scan this QR code at the Gate Counter after payment.</p>
-    </div>
+  <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
+    <img id="gate-counter-qr-img" src="/src/gate-01.png" alt="Scan to check in at gate GATE-01" width="792" height="792">
+    <p>GATE-01</p>
+    <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
   </section>
 
   <!-- Main Dashboard View (Images 2, 3, 4, 5) -->

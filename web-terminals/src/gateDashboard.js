@@ -1,5 +1,4 @@
-﻿import QRCode from 'qrcode';
-import { GuardApi } from './api.js';
+﻿import { GuardApi } from './api.js';
 
 const el = id => document.getElementById(id);
 const money = n => 'Rs.' + Number(n ?? 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -31,26 +30,10 @@ export function initGateDashboard(stopCamera) {
   if (el('gate-date')) el('gate-date').textContent = todayText;
   if (el('items-view-date')) el('items-view-date').textContent = todayText;
 
-  // Render Gate Counter QR Code
-  const gateQrImg = el('gate-counter-qr-img');
-  if (gateQrImg) {
-    QRCode.toDataURL('SCANGO_GATE:GATE-01', { width: 240, margin: 2 })
-      .then(url => { gateQrImg.src = url; })
-      .catch(() => {});
-  }
-  const printGateQrBtn = el('print-gate-qr-btn');
-  if (printGateQrBtn) {
-    printGateQrBtn.onclick = () => {
-      if (!gateQrImg?.src) return;
-      const w = window.open('', '_blank', 'width=420,height=520');
-      if (!w) return;
-      w.document.write(`<html><body style="font-family:sans-serif;text-align:center;padding:32px;"><h2>Happy Mart — Exit Gate Counter</h2><p>Scan this QR code after payment for packing &amp; verification</p><img src="${gateQrImg.src}" style="width:260px;height:260px;"/><p style="font-family:monospace;font-weight:bold;">SCANGO_GATE:GATE-01</p></body></html>`);
-      w.document.close();
-      w.print();
-    };
-  }
+  el('print-gate-qr-btn').onclick = () => window.print();
 
   function show(view) {
+    document.body.classList.toggle('gate-scan-mode', view === 'qr');
     el('gate-dashboard').hidden = view !== 'list';
     el('gate-qr-view').hidden = view !== 'qr';
     el('gate-items-view').hidden = view !== 'items';

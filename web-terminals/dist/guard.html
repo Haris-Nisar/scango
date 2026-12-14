@@ -4,12 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Dashboard | Happy Mart</title>
-  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-Cy_ORPON.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-BVgKO90X.js">
-  <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-JKAuBPd5.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-D4F_Yt29.css">
+  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
+  <script type="module" crossorigin src="/assets/guard-DEqwpyL3.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-46izo6lf.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-B5lgMVqQ.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-CzILsXhn.css">
 </head>
 <body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
@@ -47,14 +46,10 @@
     </div>
   </header>
 
-  <!-- Gate Counter QR View (Image 1: Scan Me) -->
-  <section id="gate-qr-view" hidden class="gate-main-wrap">
-    <div class="min-h-[65vh] flex flex-col items-center justify-center text-center">
-      <img id="gate-counter-qr-img" alt="Gate Counter QR Code GATE-01" class="w-56 h-56 p-2 bg-white rounded-xl border border-slate-200 shadow-sm" />
-      <p class="font-mono font-bold text-lg text-slate-900 mt-3 tracking-wider">SCANGO_GATE:GATE-01</p>
-      <button id="print-gate-qr-btn" type="button" class="mt-4 px-10 py-2.5 rounded-xl bg-[#1c3b61] text-white font-bold text-base shadow hover:opacity-95">Scan Me / Print QR</button>
-      <p class="text-xs text-slate-500 mt-3">Customers scan this QR code at the Gate Counter after payment.</p>
-    </div>
+  <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
+    <img id="gate-counter-qr-img" src="/assets/gate-01-gv1uEGcc.png" alt="Scan to check in at gate GATE-01" width="792" height="792">
+    <p>GATE-01</p>
+    <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
   </section>
 
   <!-- Main Dashboard View (Images 2, 3, 4, 5) -->
@@ -174,6 +169,6 @@
       </div>
     </div>
   </section>
-
+
 </body>
 </html>
