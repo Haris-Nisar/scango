@@ -87,6 +87,8 @@ export const AuthApi = {
   }
 };
 
+export let usageTier = 'normal';
+
 export async function apiRequest(endpoint, method = 'GET', body = null) {
   const defaultBase = import.meta.env.PROD ? 'https://scango-api-gateway.onrender.com/api/v1' : '/api/v1';
   const base = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultBase).replace(/\/$/, '');
@@ -95,6 +97,7 @@ export async function apiRequest(endpoint, method = 'GET', body = null) {
     headers: StaffAuth.getHeaders(),
     body: body == null ? undefined : JSON.stringify(body)
   });
+  usageTier = response.headers.get('x-usage-tier') || 'normal';
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new Error('The terminal could not reach the configured ScanGo API.');
   }
@@ -175,6 +178,7 @@ export const GuardApi = {
 
 // Store Manager Service Calls
 export const ManagerApi = {
+  getUsage() { return apiRequest('/manager/usage'); },
   async getMetrics(storeId = 'STORE-ISB-01') {
     return apiRequest(`/manager/metrics?store_id=${encodeURIComponent(storeId)}`);
   },

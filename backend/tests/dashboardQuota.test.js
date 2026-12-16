@@ -50,10 +50,11 @@ async function run() {
   db.collection = original;
   assert.deepEqual(await manager.getStations(), []);
   await assert.rejects(manager.toggleStation({ stationId: 'unknown', enabled: true }), { statusCode: 404 });
-  await db.collection('hardware_stations').doc('gate_01').set({ enabled: false });
-  assert.equal((await manager.getStations()).find(s => s.id === 'gate_01').enabled, false);
-  await manager.toggleStation({ stationId: 'gate_01', enabled: true });
-  assert.deepEqual(await manager.getStations().then(rows => rows.map(s => [s.id, s.enabled])), [['gate_01', true]]);
+  const gate = await manager.createStation({ name: 'Gate one', location: 'North', type: 'GATE' });
+  await manager.toggleStation({ stationId: gate.id, enabled: false });
+  assert.equal((await manager.getStations()).find(s => s.id === gate.id).enabled, false);
+  await manager.toggleStation({ stationId: gate.id, enabled: true });
+  assert.deepEqual(await manager.getStations().then(rows => rows.map(s => [s.id, s.enabled])), [[gate.id, true]]);
   console.log('Dashboard listener reuse, quota handling and station recovery passed');
 }
 

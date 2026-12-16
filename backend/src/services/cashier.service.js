@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 const { db } = require('../config/firebase');
 const { readStockDecrements, applyStockDecrements } = require('../utils/stock');
 const logger = require('../config/logger');
@@ -126,7 +127,9 @@ class CashierService {
     if (!legacyOtp && paymentMethod === 'CASH' && (cashReceived == null || cashReceived === '')) {
       throw Object.assign(new Error('Enter the cash received.'), { code: 'INVALID_CASH_AMOUNT', statusCode: 400 });
     }
+    let committedStock;
     const result = await db.runTransaction(async tx => {
+      committedStock = null;
       // 2. Fetch session from Firestore
       let sessionRef = db.collection('shopping_sessions').doc(sessionId);
       let sessionSnap = await tx.get(sessionRef);
@@ -262,6 +265,7 @@ class CashierService {
         verified_by: cashierUid,
       };
 
+      committedStock = stockPlan;
       applyStockDecrements(tx, stockPlan, nowIso);
       // Record the counter payment in /transactions, like wallet payments.
       const counterMethod = paymentMethod === 'PHYSICAL_CARD' ? 'CARD' : 'CASH';
@@ -346,6 +350,7 @@ class CashierService {
       throw result.error;
     }
     const { payableTotal, actualCashReceived, changeReturned, nowIso, counterTxnId } = result;
+    cache.settled(committedStock);
 
     logger.info(`[CashierService] Cash payment verified and settled for session [${sessionId}] by cashier [${cashierUid}]. Status: PAID.`);
 

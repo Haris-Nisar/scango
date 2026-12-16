@@ -41,6 +41,7 @@ const corsOptions = {
     callback(null, isOriginAllowed(origin));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  exposedHeaders: ['X-Usage-Tier'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-mock-role', 'x-mock-uid'],
 };
 

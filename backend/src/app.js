@@ -40,7 +40,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Base API routing
 const apiPrefix = process.env.API_PREFIX || '/api/v1';
-app.use(apiPrefix, apiRoutes);
+app.use(apiPrefix, require('./services/usage.service').middleware, apiRoutes);
 
 // Root path fallback
 app.get('/', (req, res) => {

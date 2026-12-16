@@ -62,6 +62,9 @@ class CheckoutApi {
         }
         throw const CheckoutException('The store server could not be reached. Check your connection and try again.');
       }
+      if (detail is Map && detail['code'] == 'DATABASE_QUOTA') {
+        throw const CheckoutException('The store database has reached its usage limit. Please try again later.', code: 'DATABASE_QUOTA');
+      }
       if (detail is Map && detail['code'] == 'AUTH_VERIFICATION_UNAVAILABLE') {
         throw const CheckoutException('The store server could not verify your sign-in. Please try again later.');
       }

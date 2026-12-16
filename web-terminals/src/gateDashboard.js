@@ -1,5 +1,5 @@
 ﻿import QRCode from 'qrcode';
-import { GuardApi } from './api.js';
+import { GuardApi, usageTier } from './api.js';
 
 const el = id => document.getElementById(id);
 const money = n => 'Rs.' + Number(n ?? 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
@@ -244,7 +244,7 @@ export function initGateDashboard(stopCamera) {
   async function refresh(forceHistory = false) {
     if (loading) return;
     loading = true;
-    const full = forceHistory || Date.now() >= nextHistory;
+    const full = forceHistory || (Date.now() >= nextHistory && !['critical','exhausted'].includes(usageTier));
     try {
       if (full) nextHistory = Date.now() + historyInterval;
       const result = full ? await GuardApi.getRecentSessions() : await GuardApi.getArrivals();
@@ -335,8 +335,14 @@ export function initGateDashboard(stopCamera) {
   el('refresh-gate').onclick = () => { refresh(true); refreshStats(); };
   refresh();
   refreshStats();
+  let lastStats = Date.now();
   setInterval(() => {
-    if (!document.hidden && !el('gate-dashboard').hidden) refreshStats();
+    const delay = usageTier === 'normal' ? 15000 : 60000;
+    if (!document.hidden && !el('gate-dashboard').hidden &&
+        ['normal','reduced'].includes(usageTier) && Date.now() - lastStats >= delay) {
+      lastStats = Date.now();
+      refreshStats();
+    }
   }, 15000);
   setInterval(() => {
     if (!document.hidden && (!el('gate-dashboard').hidden || !el('gate-qr-view').hidden)) refresh();

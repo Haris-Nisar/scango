@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'support/authenticated_app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,15 +92,38 @@ void main() {
       expect(product.stockQuantity, 150);
     });
 
-    test('DefaultProductRepository fallback returns Pakistani grocery items', () async {
-      final repo = DefaultProductRepository();
-      final products = await repo.getProducts();
-      expect(products.isNotEmpty, true);
-      expect(products.any((p) => p.name.contains('Shan Biryani')), true);
-
-      final categories = await repo.getCategories();
-      expect(categories.first, 'All');
-      expect(categories.length, greaterThan(3));
+    test('Browse cache validates edits, coalesces requests and expires by type', () async {
+      var now = DateTime.utc(2026);
+      var version = 'one';
+      var offline = false;
+      final calls = <String?>[];
+      final dio = Dio();
+      dio.interceptors.add(InterceptorsWrapper(onRequest: (req, next) {
+        final rev = req.queryParameters['revision'] as String?;
+        calls.add(rev);
+        if (offline) return next.reject(DioException(requestOptions: req));
+        next.resolve(Response(requestOptions: req, statusCode: 200, data: {
+          'data': rev == version ? {'unchanged':true} : {
+            'revision':version, 'products':[{'name':version}], 'categories':[{'category':'Dairy'}]
+          }
+        }));
+      }));
+      final repo = DefaultProductRepository(dio:dio, now:()=>now);
+      await Future.wait([repo.getProducts(),repo.getProducts()]);
+      expect(calls,[null]);
+      expect((await repo.getProducts()).single.name,'one');
+      expect(calls.last,'one');
+      version = 'two';
+      expect((await repo.getProducts()).single.name,'two');
+      await repo.getCategories();
+      offline=true;
+      expect((await repo.getProducts()).single.name,'two');
+      now=now.add(const Duration(minutes:30));
+      await expectLater(repo.getProducts(),throwsA(anything));
+      expect(calls.last,isNull);
+      expect(await repo.getCategories(),['All','Dairy']);
+      now=now.add(const Duration(minutes:30));
+      await expectLater(repo.getCategories(),throwsA(anything));
     });
   });
 

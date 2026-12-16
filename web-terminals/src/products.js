@@ -230,7 +230,7 @@ async function loadInventory() {
     tableBody.innerHTML = `
       <tr>
         <td colspan="7" class="py-10 text-center text-red-600">
-          Failed to load inventory: ${err.message}. Check if backend is running on port 5000.
+          ${err.data?.error?.code === 'DATABASE_QUOTA' ? 'Database quota reached. Inventory is temporarily unavailable.' : 'Inventory unavailable. Select Refresh data to retry.'}
         </td>
       </tr>
     `;

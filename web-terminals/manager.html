@@ -34,6 +34,19 @@
     <!-- TAB 1: ANALYTICS & OPERATIONS VIEW -->
     <!-- ========================================== -->
     <div id="view-analytics" class="space-y-6">
+      <section class="premium-card p-6" aria-labelledby="usage-title">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h2 class="text-lg font-bold" id="usage-title">Database usage today</h2>
+          <strong id="usage-tier" role="status"></strong>
+        </div>
+        <p id="usage-source" class="text-sm text-slate-600 mt-2">Checking usage…</p>
+        <div id="usage-totals" class="grid gap-4 sm:grid-cols-2 mt-4"></div>
+        <details class="mt-4">
+          <summary class="cursor-pointer font-semibold" id="usage-budget">Daily read targets</summary>
+          <p id="usage-scope" class="text-sm text-slate-600 mt-2"></p>
+          <div id="usage-modules" class="grid gap-4 sm:grid-cols-2 mt-4"></div>
+        </details>
+      </section>
       <p id="analytics-status" role="status" class="hidden form-error"></p>
       <!-- 5 Top Executive KPI Cards -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -136,7 +149,7 @@
             <h2 class="text-base font-bold text-slate-900">Session &amp; Cashier Counter Activity</h2>
             <p class="text-xs text-slate-500">Live log of sessions, assigned cashier, counter, and itemized cart details</p>
           </div>
-          <span class="text-xs text-emerald-700 font-mono bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">Live &bull; 10s</span>
+          <span class="text-xs text-emerald-700 font-mono bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">5 min summary</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">

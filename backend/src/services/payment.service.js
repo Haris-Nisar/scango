@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 const { db } = require('../config/firebase');
 const { readStockDecrements, applyStockDecrements } = require('../utils/stock');
 const logger = require('../config/logger');
@@ -215,7 +216,9 @@ class PaymentService {
     }
 
     const txnRef = db.collection('transactions').doc(transactionId);
+    let committedStock;
     const result = await db.runTransaction(async tx => {
+      committedStock = null;
       const snapshot = await tx.get(txnRef);
       if (!snapshot.exists) {
         throw Object.assign(new Error('Unknown payment transaction'), { code: 'TRANSACTION_NOT_FOUND', statusCode: 404 });
@@ -245,7 +248,8 @@ class PaymentService {
         if (session.status !== SESSION_STATUS.PENDING_PAYMENT || !session.is_locked) {
           throw Object.assign(new Error('Checkout cannot be settled'), { code: 'INVALID_SESSION_STATE', statusCode: 409 });
         }
-        applyStockDecrements(tx, await readStockDecrements(tx, session.items), now);
+        committedStock = await readStockDecrements(tx, session.items);
+        applyStockDecrements(tx, committedStock, now);
         tx.update(sessionRef, { status, payment_status: status, payment_method: gateway, paid_at: now,
           transaction_id: transactionId, gateway_ref: gatewayRef, updated_at: now });
       } else if (session.status === SESSION_STATUS.PENDING_PAYMENT && session.transaction_id === transactionId) {
@@ -259,6 +263,7 @@ class PaymentService {
       return successful ? { ...response, paid_at: now } : response;
     });
     if (result.status === 'PAID' && !result.is_idempotent) {
+      cache.settled(committedStock);
       try {
         await receiptService.generateReceipt(sessionId);
       } catch (err) {

@@ -3,6 +3,7 @@ const { errorResponse } = require('../utils/apiResponse');
 
 const errorHandler = (err, req, res, next) => {
   if (err.code === 8 || err.code === 'RESOURCE_EXHAUSTED') {
+    require('../services/usage.service').exhausted();
     logger.warn(`${req.method} ${req.path} - database quota exhausted`);
     res.set('Retry-After', '60');
     return errorResponse(res, 'Database quota reached. Please try again later.',

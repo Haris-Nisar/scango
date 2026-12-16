@@ -224,6 +224,9 @@ async function runTests() {
       timestamp: nowIso,
     });
 
+    // These fixtures write directly to the database after warming the overview.
+    // Expire the cached summary before testing the newly seeded aggregates.
+    require('../src/utils/readCache').invalidate('analytics');
     // Fetch updated metrics
     const metricsRes = await makeRequest(
       'GET',

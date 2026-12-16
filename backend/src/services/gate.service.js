@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 const { db } = require('../config/firebase');
 const dashboardSnapshot = require('../utils/dashboardSnapshot');
 const logger = require('../config/logger');
@@ -16,10 +17,12 @@ class GateService {
     const sessions = db.collection('shopping_sessions');
     const [recent, arrivals] = await Promise.all([
       arrivalsOnly ? { docs: [] } :
-        dashboardSnapshot('recent', sessions.orderBy('start_time', 'desc').limit(50), 330000),
+        cache.read('recent', () => sessions.orderBy('start_time', 'desc').limit(50).get()),
       dashboardSnapshot('arrivals', sessions.where('gate_status', '==', 'AT_GATE')),
     ]);
-    const byId = new Map(recent.docs.map(doc => [doc.id, doc]));
+    // Never reopen an old AT_GATE flag from the five-minute history cache.
+    const byId = new Map(recent.docs.filter(doc => doc.data().gate_status !== 'AT_GATE')
+      .map(doc => [doc.id, doc]));
     for (const doc of arrivals.docs) {
       if (doc.data().status === SESSION_STATUS.PAID) byId.set(doc.id, doc);
     }
@@ -282,6 +285,7 @@ class GateService {
       return session;
     });
 
+    cache.invalidate('recent');
     // Write audit log
     await db.collection('audit_logs').add({
       log_id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,

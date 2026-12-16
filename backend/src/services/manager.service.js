@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 const { db, auth } = require('../config/firebase');
 const dashboardSnapshot = require('../utils/dashboardSnapshot');
 const logger = require('../config/logger');
@@ -19,7 +20,12 @@ class ManagerService {
    * @param {string} [params.managerRole='STORE_MANAGER']
    * @returns {Promise<Object>} Aggregated floor and financial analytics
    */
-  async getMetrics({ storeId = 'STORE-ISB-01', managerUid, managerRole = 'STORE_MANAGER' }) {
+  getMetrics(options = {}) {
+    const key = JSON.stringify([options.storeId, options.managerRole, new Date().toDateString()]);
+    return cache.read('analytics', () => this.computeMetrics(options), key);
+  }
+
+  async computeMetrics({ storeId = 'STORE-ISB-01', managerUid, managerRole = 'STORE_MANAGER' }) {
     logger.info(`[ManagerService] Compiling real-time floor metrics for store [${storeId}] by manager [${managerUid}].`);
 
     const now = new Date();
@@ -28,7 +34,7 @@ class ManagerService {
     // 1. Query Shopping Sessions
     let sessions = [];
     try {
-      const sessionsSnap = await dashboardSnapshot('overview', db.collection('shopping_sessions'));
+      const sessionsSnap = await dashboardSnapshot('overview', db.collection('shopping_sessions'), 330000);
       if (!sessionsSnap.empty) {
         sessionsSnap.forEach((doc) => {
           sessions.push(doc.data());
@@ -130,7 +136,7 @@ class ManagerService {
     // 5. Query Audit Logs for Security Alerts
     let securityAlerts = [];
     try {
-      const auditSnap = await dashboardSnapshot('alerts', db.collection('audit_logs'));
+      const auditSnap = await dashboardSnapshot('alerts', db.collection('audit_logs'), 330000);
       if (!auditSnap.empty) {
         auditSnap.forEach((doc) => {
           const log = doc.data();
@@ -296,7 +302,11 @@ class ManagerService {
     };
   }
 
-  async getStaffList() {
+  getStaffList() {
+    return cache.read('staff', () => this.fetchStaffList());
+  }
+
+  async fetchStaffList() {
     const staff = [];
     let pageToken;
     do {
@@ -325,6 +335,7 @@ class ManagerService {
         full_name: name.trim(),
         role,
       }, { merge: true });
+      cache.invalidate('staff', 'analytics');
       return this._staffProfile(await auth.getUser(user.uid));
     } catch (err) {
       await auth.deleteUser(user.uid);
@@ -350,6 +361,7 @@ class ManagerService {
     } else {
       throw Object.assign(new Error('Select a staff role or provide a password of at least six characters.'), { statusCode: 400 });
     }
+    cache.invalidate('staff', 'analytics');
     const updated = await auth.getUser(staffId);
     return this._staffProfile(updated);
   }
@@ -357,12 +369,14 @@ class ManagerService {
   async toggleStaffStatus(staffId) {
     const user = await this._managedStaff(staffId);
     await auth.updateUser(staffId, { disabled: !user.disabled });
+    cache.invalidate('staff', 'analytics');
     return this._staffProfile(await auth.getUser(staffId));
   }
 
   async deleteStaff(staffId) {
     await this._managedStaff(staffId);
     await auth.deleteUser(staffId);
+    cache.invalidate('staff', 'analytics');
     return { success: true };
   }
 
@@ -377,10 +391,15 @@ class ManagerService {
     const id = type.toLowerCase() + '_' + require('crypto').randomUUID();
     const station = { id, name: name.trim(), type, location: location.trim(), enabled: true, is_locked: false, status: 'REGISTERED' };
     await db.collection('hardware_stations').doc(id).set(station);
+    cache.invalidate('stations');
     return station;
   }
 
-  async getStations() {
+  getStations() {
+    return cache.read('stations', () => this.fetchStations());
+  }
+
+  async fetchStations() {
     const snap = await db.collection('hardware_stations').get();
     return snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
   }
@@ -403,6 +422,7 @@ class ManagerService {
     });
 
     logger.info(`Admin updated station [${stationId}]: enabled=${station.enabled}, locked=${station.is_locked}`);
+    cache.invalidate('stations');
     return station;
   }
 }

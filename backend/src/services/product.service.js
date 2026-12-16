@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 /**
  * Product Domain Service
  * Handles product catalog querying, barcode resolution, search, and category filtering against Cloud Firestore.
@@ -7,10 +8,17 @@ const { db } = require('../config/firebase');
 const logger = require('../config/logger');
 const taxes = require('./tax.service');
 
-async function applyAssignedRate(product, rates) {
+function catalogue() {
+  return cache.read('products', async () => {
+    const snapshot = await db.collection('products').get();
+    return snapshot.docs.map(doc => ({ ...doc.data(), barcode: doc.id })).filter(p => p.is_active !== false);
+  });
+}
+
+async function applyAssignedRate(product, rates, browsing = false) {
   const id = product.tax_rate_id;
   if (!id) return product;
-  if (!rates.has(id)) rates.set(id, taxes.getRate(id));
+  if (!rates.has(id)) rates.set(id, browsing ? taxes.browseRate(id) : taxes.getRate(id));
   const tax = await rates.get(id);
   return { ...product, tax_rate: tax.enabled ? tax.rate : 0 };
 }
@@ -66,24 +74,7 @@ class ProductService {
       const numLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
       const numOffset = Math.max(0, parseInt(offset, 10) || 0);
 
-      // Fetch all documents from 'products' collection
-      // For grocery stores (< 5,000 items), querying active collection provides instantaneous in-memory filtering
-      const snapshot = await db.collection('products').get();
-      const allProducts = [];
-
-      snapshot.docs.forEach((doc) => {
-        const item = doc.data();
-        // Ignore inactive or discontinued products
-        if (item.is_active !== false) {
-          allProducts.push({
-            barcode: doc.id,
-            ...item,
-          });
-        }
-      });
-
-      // Apply filtering
-      let filtered = allProducts;
+      let filtered = await catalogue();
 
       // 1. Category Filter
       if (cleanCategory) {
@@ -119,7 +110,7 @@ class ProductService {
       );
 
       return {
-        products: await Promise.all(paginated.map(product => applyAssignedRate(product, rates))),
+        products: await Promise.all(paginated.map(product => applyAssignedRate(product, rates, true))),
         total,
         limit: numLimit,
         offset: numOffset,
@@ -135,12 +126,11 @@ class ProductService {
    * @returns {Promise<Array<{ category: string, count: number }>>}
    */
   async getCategories() {
-    try {
-      const snapshot = await db.collection('products').get();
+    return cache.read('categories', async () => {
+      const products = await catalogue();
       const categoryMap = new Map();
 
-      snapshot.docs.forEach((doc) => {
-        const item = doc.data();
+      products.forEach(item => {
         if (item.is_active !== false && item.category) {
           const cat = item.category;
           categoryMap.set(cat, (categoryMap.get(cat) || 0) + 1);
@@ -155,10 +145,7 @@ class ProductService {
       // Sort alphabetically
       categories.sort((a, b) => a.category.localeCompare(b.category));
       return categories;
-    } catch (error) {
-      logger.error(`Error in getCategories: ${error.message}`);
-      throw error;
-    }
+    });
   }
 
   /**
@@ -191,6 +178,7 @@ class ProductService {
 
       if (payload.tax_rate_id !== null) await taxes.getRate(payload.tax_rate_id);
       await docRef.set(payload, { merge: true });
+      cache.invalidate('products', 'categories');
       logger.info(`Product successfully uploaded: [${barcode}] ${payload.name}`);
       return payload;
     } catch (error) {
@@ -228,6 +216,7 @@ class ProductService {
       }
 
       await docRef.set(updates, { merge: true });
+      cache.invalidate('products', 'categories');
       const updatedDoc = await docRef.get();
       return { barcode: cleanBarcode, ...updatedDoc.data() };
     } catch (error) {
@@ -246,6 +235,7 @@ class ProductService {
       const cleanBarcode = String(barcode).trim();
       const docRef = db.collection('products').doc(cleanBarcode);
       await docRef.delete();
+      cache.invalidate('products', 'categories');
       logger.info(`Product deleted: ${cleanBarcode}`);
       return true;
     } catch (error) {

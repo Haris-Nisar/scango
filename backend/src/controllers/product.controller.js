@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 /**
  * Product Controller
  * Handles incoming REST API requests for product catalog, search, and barcode lookups.
@@ -47,6 +48,9 @@ class ProductController {
         }
       }
 
+      const revision = cache.revision;
+      res.set('Cache-Control', 'no-store');
+      if (req.query.revision === revision) return successResponse(res, { unchanged: true, revision });
       const result = await productService.searchProducts({
         query: searchTerm,
         category,
@@ -58,7 +62,7 @@ class ProductController {
       const latencyMs = parseFloat((diff[0] * 1000 + diff[1] / 1e6).toFixed(2));
 
       return successResponse(res, {
-        ...result,
+        ...result, revision,
         latency_ms: latencyMs,
       });
     } catch (error) {
@@ -73,8 +77,11 @@ class ProductController {
    */
   async getCategories(req, res, next) {
     try {
+      const revision = cache.revision;
+      res.set('Cache-Control', 'no-store');
+      if (req.query.revision === revision) return successResponse(res, { unchanged: true, revision });
       const categories = await productService.getCategories();
-      return successResponse(res, { categories });
+      return successResponse(res, { categories, revision });
     } catch (error) {
       logger.error(`ProductController.getCategories failed: ${error.message}`);
       next(error);

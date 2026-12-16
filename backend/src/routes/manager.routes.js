@@ -18,6 +18,14 @@ router.use(requireRole(['STORE_MANAGER', 'ADMIN']));
  * Returns floor occupancy, hourly sales curve, payment distribution, and fraud alerts
  */
 router.get('/metrics', managerController.getMetrics);
+router.get('/usage', async (req, res, next) => {
+  try {
+    const usage = require('../services/usage.service');
+    await usage.refresh();
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: usage.report() });
+  } catch (err) { next(err); }
+});
 
 /**
  * Staff & Credentials Management (Admin Full Access)

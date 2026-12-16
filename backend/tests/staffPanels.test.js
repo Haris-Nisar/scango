@@ -30,6 +30,10 @@ async function run() {
 
     await auth.setCustomUserClaims('manager', { role: 'STORE_MANAGER' });
     const station = { name: 'West counter', location: 'West aisle', type: 'POS' };
+    assert.equal((await request('/manager/usage','guard')).status,403);
+    const usage = await (await request('/manager/usage','manager')).json();
+    assert.equal(usage.data.target,25000);
+    assert.equal(usage.data.source,'backend');
     const path = '/manager/stations';
     for (const role of ['admin', 'manager']) {
       const response = await request(path, role, 'POST', { ...station, name: role + ' counter' });

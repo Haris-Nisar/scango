@@ -1,3 +1,4 @@
+import { loadUsage } from './usage.js';
 import { ManagerApi, StaffAuth, StaffRoles, AuthApi } from './api.js';
 
 // Auth Validation
@@ -94,7 +95,16 @@ function formatPkr(val) {
   return `PKR ${Number(val || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+let nextOverview = 0;
 async function loadAnalytics() {
+  const tier = await loadUsage();
+  nextOverview = Date.now() + (tier === 'normal' ? 60000 : 300000);
+  if (['restricted', 'critical', 'exhausted'].includes(tier)) {
+    const status = document.getElementById('analytics-status');
+    status.textContent = 'Overview paused to conserve quota. Previous figures may be out of date.';
+    status.classList.remove('hidden');
+    return;
+  }
   try {
     const res = await ManagerApi.getMetrics('STORE-ISB-01');
     const data = res.data;
@@ -690,7 +700,7 @@ showManagerSection();
 // Refresh only the visible overview.
 setInterval(() => {
   const analyticsView = document.getElementById('view-analytics');
-  if (!document.hidden && analyticsView && !analyticsView.classList.contains('hidden')) {
+  if (Date.now() >= nextOverview && !document.hidden && analyticsView && !analyticsView.classList.contains('hidden')) {
     loadAnalytics();
   }
 }, 60000);

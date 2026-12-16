@@ -100,6 +100,8 @@ if (!isMockMode && process.env.USE_MOCK_DB !== 'true') {
   auth = new MockAuth();
 }
 
+if (!isMockMode) db = require('../utils/meterFirestore')(db);
+
 module.exports = {
   admin,
   db,

@@ -1,3 +1,4 @@
+const cache = require('../utils/readCache');
 const { db } = require('../config/firebase');
 
 const rates = () => db.collection('tax_rates');
@@ -28,13 +29,22 @@ async function saveRate(id, { name, rate, enabled }) {
   if (id) await getRate(id);
   const ref = id ? rates().doc(id) : rates().doc();
   await ref.set(fields);
+  cache.invalidate('taxes', 'products');
   return { id: ref.id, ...fields };
 }
 
-async function listRates() {
+function browseRate(id) {
+  return cache.read('taxes', () => getRate(id), 'rate:' + id);
+}
+
+function listRates() {
+  return cache.read('taxes', fetchRates);
+}
+
+async function fetchRates() {
   const result = await rates().get();
   return result.docs.map(doc => ({ id: doc.id, ...doc.data() }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-module.exports = { getRate, listRates, saveRate, validateRate };
+module.exports = { browseRate, getRate, listRates, saveRate, validateRate };
