@@ -51,6 +51,12 @@ async function run() {
     const {data:list} = await listing.json();
     assert.deepEqual(list.map(s=>s.session_id),['s2','s1']);
     assert.equal(list.some(s=>'cash_otp' in s || 'receipt' in s),false);
+    assert.equal((await request('/gate/arrivals','customer')).status,403);
+    assert.deepEqual((await (await request('/gate/arrivals','guard')).json()).data, []);
+    await sessions.doc('s2').update({gate_status:'AT_GATE',gate_id:'GATE-01'});
+    const arrivals = (await (await request('/gate/arrivals','guard')).json()).data;
+    assert.deepEqual(arrivals.map(s=>s.session_id),['s2']);
+    assert.equal('receipt' in arrivals[0],false);
     console.log('PASS: admin access changes, username resolution, and gate dashboard permissions and projection');
   } finally { await new Promise(resolve => server.close(resolve)); }
 }

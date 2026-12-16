@@ -10,7 +10,7 @@ const { requireRole } = require('../middlewares/role.middleware');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5
  */
 
-router.get('/sessions', verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+router.get(['/sessions', '/arrivals'], verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
   (req, res, next) => gateController.recentSessions(req, res, next));
 
 router.get('/stats', verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),

@@ -8,7 +8,9 @@ const { successResponse } = require('../utils/apiResponse');
 class GateController {
   async recentSessions(req, res, next) {
     try {
-      return successResponse(res, await gateService.recentSessions());
+      return successResponse(res, await gateService.recentSessions({
+        arrivalsOnly: req.path === '/arrivals',
+      }));
     } catch (error) {
       next(error);
     }

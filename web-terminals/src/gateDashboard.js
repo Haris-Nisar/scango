@@ -168,7 +168,9 @@ export function initGateDashboard(stopCamera) {
     try {
       await GuardApi.clearExit(s.session_id);
       selectedSession = null;
-      await refresh();
+      sessions = sessions.map(row => row.session_id === s.session_id
+        ? { ...row, status: 'EXIT_CLEARED', gate_status: 'CLEARED' } : row);
+      renderList();
       show('list');
     } catch (err) {
       btn.disabled = false;
@@ -236,17 +238,31 @@ export function initGateDashboard(stopCamera) {
     }
   }
 
-  async function refresh() {
+  const historyInterval = 5 * 60 * 1000;
+  let nextHistory = 0;
+  let historyError = '';
+  async function refresh(forceHistory = false) {
     if (loading) return;
     loading = true;
+    const full = forceHistory || Date.now() >= nextHistory;
     try {
-      const result = await GuardApi.getRecentSessions();
-      sessions = result.data || [];
-      el('gate-sync-error').hidden = true;
+      if (full) nextHistory = Date.now() + historyInterval;
+      const result = full ? await GuardApi.getRecentSessions() : await GuardApi.getArrivals();
+      const rows = result.data || [];
+      if (full) {
+        sessions = rows;
+        historyError = '';
+      } else {
+        const active = new Set(rows.map(row => row.session_id));
+        sessions = [...rows, ...sessions.filter(row =>
+          !active.has(row.session_id) && row.gate_status !== 'AT_GATE')];
+      }
+      el('gate-sync-error').textContent = historyError;
+      el('gate-sync-error').hidden = !historyError;
       el('gate-status').classList.add('sr-only');
       el('gate-status').textContent = '';
       el('refresh-gate').classList.remove('offline');
-      el('refresh-gate').lastChild.textContent = ' Streaming';
+      el('refresh-gate').lastChild.textContent = historyError ? ' Retry' : ' Streaming';
       renderList();
 
       // Only consume an arrival when its receipt is actually opened.
@@ -265,6 +281,7 @@ export function initGateDashboard(stopCamera) {
         seenAtGate.add(arrivalKey(next));
       }
     } catch (error) {
+      if (full) historyError = 'Session history unavailable. Select Retry to refresh.';
       el('gate-status').classList.remove('sr-only');
       el('refresh-gate').classList.add('offline');
       el('refresh-gate').lastChild.textContent = ' Retry';
@@ -315,7 +332,7 @@ export function initGateDashboard(stopCamera) {
       renderList();
     };
   }
-  el('refresh-gate').onclick = () => { refresh(); refreshStats(); };
+  el('refresh-gate').onclick = () => { refresh(true); refreshStats(); };
   refresh();
   refreshStats();
   setInterval(() => {

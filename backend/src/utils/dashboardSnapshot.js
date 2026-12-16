@@ -2,7 +2,7 @@
 // these snapshots to authorize a payment, an exit or a station update.
 const feeds = new Map();
 
-function dashboardSnapshot(key, query) {
+function dashboardSnapshot(key, query, idleMs = 90000) {
   if (!query.onSnapshot) return query.get(); // In-memory test database
   let feed = feeds.get(key);
   if (!feed) {
@@ -46,7 +46,7 @@ function dashboardSnapshot(key, query) {
     feed.idle = setTimeout(() => {
       feed.stop();
       feeds.delete(key);
-    }, 90000);
+    }, idleMs);
     feed.idle.unref();
   }
   return feed.ready.then(() => {

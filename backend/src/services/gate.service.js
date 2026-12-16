@@ -12,10 +12,11 @@ const anomalyService = require('./anomaly.service');
 const DEFAULT_STORE_ID = 'store_isb_f7';
 
 class GateService {
-  async recentSessions() {
+  async recentSessions({ arrivalsOnly = false } = {}) {
     const sessions = db.collection('shopping_sessions');
     const [recent, arrivals] = await Promise.all([
-      dashboardSnapshot('recent', sessions.orderBy('start_time', 'desc').limit(50)),
+      arrivalsOnly ? { docs: [] } :
+        dashboardSnapshot('recent', sessions.orderBy('start_time', 'desc').limit(50), 330000),
       dashboardSnapshot('arrivals', sessions.where('gate_status', '==', 'AT_GATE')),
     ]);
     const byId = new Map(recent.docs.map(doc => [doc.id, doc]));
