@@ -218,11 +218,6 @@ class ManagerController {
       const stations = await managerService.getStations();
       return successResponse(res, stations, 200);
     } catch (error) {
-      if (error.code === 8 || error.code === 'RESOURCE_EXHAUSTED') {
-        error.stationDirectory = managerService.defaultStations().map(
-          ({ id, name, type, location }) => ({ id, name, type, location })
-        );
-      }
       next(error);
     }
   }

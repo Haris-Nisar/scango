@@ -39,16 +39,21 @@ async function run() {
   assert.equal(res.code, 503);
   assert.equal(res['Retry-After'], '60');
   assert.equal(res.body.error.code, 'DATABASE_QUOTA');
-  assert.ok(res.body.error.details.length);
-  assert.ok(res.body.error.details.every(s => !('enabled' in s || 'status' in s)));
+  assert.equal(res.body.error.details, null);
   db.collection = () => ({
-    get: async () => [],
-    doc: () => ({ set: async () => { throw quota; } }),
+    doc: () => ({
+      get: async () => ({ exists: true, id: 'gate_01', data: () => ({ enabled: true }) }),
+      update: async () => { throw quota; },
+    }),
   });
   await assert.rejects(manager.toggleStation({ stationId: 'gate_01', enabled: false }), { code: 8 });
   db.collection = original;
+  assert.deepEqual(await manager.getStations(), []);
+  await assert.rejects(manager.toggleStation({ stationId: 'unknown', enabled: true }), { statusCode: 404 });
   await db.collection('hardware_stations').doc('gate_01').set({ enabled: false });
   assert.equal((await manager.getStations()).find(s => s.id === 'gate_01').enabled, false);
+  await manager.toggleStation({ stationId: 'gate_01', enabled: true });
+  assert.deepEqual(await manager.getStations().then(rows => rows.map(s => [s.id, s.enabled])), [['gate_01', true]]);
   console.log('Dashboard listener reuse, quota handling and station recovery passed');
 }
 

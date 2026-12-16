@@ -6,7 +6,7 @@ const errorHandler = (err, req, res, next) => {
     logger.warn(`${req.method} ${req.path} - database quota exhausted`);
     res.set('Retry-After', '60');
     return errorResponse(res, 'Database quota reached. Please try again later.',
-      503, 'DATABASE_QUOTA', err.stationDirectory || null);
+      503, 'DATABASE_QUOTA');
   }
   const statusCode = err.statusCode || 500;
   const errorCode = err.code || 'INTERNAL_SERVER_ERROR';

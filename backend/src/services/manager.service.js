@@ -380,83 +380,27 @@ class ManagerService {
     return station;
   }
 
-  defaultStations() {
-    const DEFAULT_STATIONS = [
-      {
-        id: 'gate_01',
-        name: 'Exit Turnstile Gate 1 (North Turnstile)',
-        type: 'GATE',
-        location: 'Ground Floor North Exit',
-        status: 'ONLINE',
-        enabled: true,
-        is_locked: false,
-        last_ping: new Date().toISOString(),
-      },
-      {
-        id: 'gate_02',
-        name: 'Exit Turnstile Gate 2 (Express Turnstile)',
-        type: 'GATE',
-        location: 'Ground Floor South Exit',
-        status: 'ONLINE',
-        enabled: true,
-        is_locked: false,
-        last_ping: new Date().toISOString(),
-      },
-      {
-        id: 'pos_01',
-        name: 'Cashier Counter POS Station 1',
-        type: 'POS',
-        location: 'Checkout Lane A',
-        status: 'ONLINE',
-        enabled: true,
-        is_locked: false,
-        last_ping: new Date().toISOString(),
-      },
-      {
-        id: 'pos_02',
-        name: 'Cashier Counter POS Station 2',
-        type: 'POS',
-        location: 'Checkout Lane B',
-        status: 'ONLINE',
-        enabled: true,
-        is_locked: false,
-        last_ping: new Date().toISOString(),
-      },
-    ];
-
-    return DEFAULT_STATIONS;
-  }
-
   async getStations() {
-    const stations = new Map(this.defaultStations().map(station => [station.id, station]));
     const snap = await db.collection('hardware_stations').get();
-    snap.forEach(doc => stations.set(doc.id, { ...doc.data(), id: doc.id }));
-    return Array.from(stations.values());
+    return snap.docs.map(doc => ({ ...doc.data(), id: doc.id }));
   }
 
-  /**
-   * Toggle or configure hardware station / gate turnstile
-   */
   async toggleStation({ stationId, enabled, isLocked }) {
-    const stations = await this.getStations();
-    let station = stations.find((s) => s.id === stationId);
-
-    if (!station) {
-      station = {
-        id: stationId,
-        name: `Station ${stationId}`,
-        type: stationId.includes('gate') ? 'GATE' : 'POS',
-        status: 'ONLINE',
-        enabled: true,
-        is_locked: false,
-      };
+    const ref = db.collection('hardware_stations').doc(stationId);
+    const doc = await ref.get();
+    if (!doc.exists) {
+      throw Object.assign(new Error('Station not found.'), { statusCode: 404 });
     }
-
+    const station = { ...doc.data(), id: doc.id };
     if (enabled !== undefined) station.enabled = Boolean(enabled);
     if (isLocked !== undefined) station.is_locked = Boolean(isLocked);
     station.updated_at = new Date().toISOString();
 
-    await db.collection('hardware_stations').doc(stationId).set(station, { merge: true });
+    await ref.update({
+      ...(enabled !== undefined ? { enabled: station.enabled } : {}),
+      ...(isLocked !== undefined ? { is_locked: station.is_locked } : {}),
+      updated_at: station.updated_at,
+    });
 
     logger.info(`Admin updated station [${stationId}]: enabled=${station.enabled}, locked=${station.is_locked}`);
     return station;

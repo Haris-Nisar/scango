@@ -37,7 +37,7 @@ async function run() {
       const { data } = await response.json();
       const listing = await (await request(path, role)).json();
       assert.ok(listing.data.some(row => row.id === data.id && row.name === data.name));
-      assert.ok(listing.data.some(row => row.id === 'gate_01'));
+      assert.ok(!listing.data.some(row => row.id === 'gate_01'));
     }
     assert.equal((await request(path, 'guard', 'POST', station)).status, 403);
     assert.equal((await request(path, 'manager', 'POST', { ...station, location: ' ' })).status, 400);

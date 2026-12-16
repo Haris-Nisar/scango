@@ -505,6 +505,7 @@ stationForm.addEventListener('submit', async event => {
   stationMessage.textContent = 'Saving station...';
   try {
     const { data } = await ManagerApi.createStation(Object.fromEntries(new FormData(stationForm)));
+    rememberStations([...(lastDirectory?.rows || []).filter(row => row.id !== data.id), data]);
     stationDialog.close();
     document.getElementById('station-feedback').textContent = data.name + ' added.';
     await loadStations();
@@ -521,7 +522,24 @@ function escapeStationText(value) {
 
 let stationRetry;
 let stationRequest = 0;
-let lastStations;
+// Only cache directory fields. Never restore controls or live state from storage.
+const directoryKey = StaffAuth.currentUid && 'happy-mart:stations:v1:' + StaffAuth.currentUid;
+let lastDirectory;
+try {
+  const saved = directoryKey && JSON.parse(sessionStorage.getItem(directoryKey));
+  if (Array.isArray(saved?.rows) && Number.isFinite(saved.time)) lastDirectory = saved;
+} catch { /* Storage may be disabled. */ }
+
+function rememberStations(stations) {
+  lastDirectory = {
+    time: Date.now(),
+    rows: stations.map(({ id, name, location }) => ({ id, name, location })),
+  };
+  try {
+    if (directoryKey) sessionStorage.setItem(directoryKey, JSON.stringify(lastDirectory));
+  } catch { /* Keep the in-memory copy. */ }
+}
+
 async function loadStations() {
   if (!stationsGrid) return;
   clearTimeout(stationRetry);
@@ -535,7 +553,7 @@ async function loadStations() {
     const res = await ManagerApi.getStations();
     if (request !== stationRequest) return;
     const stations = res.data || [];
-    lastStations = stations;
+    rememberStations(stations);
     if (feedback.dataset.offline) {
       feedback.textContent = '';
       delete feedback.dataset.offline;
@@ -600,7 +618,10 @@ async function loadStations() {
       `;
     }).join('');
 
-    // Attach Toggle Station Handlers
+    if (!stations.length) {
+      stationsGrid.textContent = 'No stations registered. Select Add station to register a gate or cashier counter.';
+    }
+
     document.querySelectorAll('.toggle-station-btn').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         const stationId = e.currentTarget.getAttribute('data-station-id');
@@ -631,11 +652,13 @@ async function loadStations() {
       stationsGrid.textContent = 'Failed to load stations: ' + err.message;
       return;
     }
-    const directory = lastStations || error?.details || [];
+    const directory = lastDirectory?.rows || [];
     feedback.dataset.offline = 'true';
-    feedback.textContent = 'Database quota reached. Live status and controls are unavailable. ' +
-      (lastStations ? 'Showing the last loaded list. ' : directory.length ? 'Showing default stations only. ' : '') +
-      'Retrying in one minute.';
+    const source = lastDirectory
+      ? 'Last synced ' + new Date(lastDirectory.time).toLocaleString() + '. ' +
+        (directory.length ? 'Read-only list. ' : 'No stations were registered at that time. ')
+      : 'No saved copy is available in this tab. ';
+    feedback.textContent = 'Database quota reached. Cannot load live stations. ' + source + 'Retrying in one minute.';
     stationsGrid.replaceChildren(...directory.map(station => {
       const card = document.createElement('article');
       card.className = 'bg-white rounded-2xl border border-slate-200 p-6 shadow-sm';
