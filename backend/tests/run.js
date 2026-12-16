@@ -32,6 +32,7 @@ const suites = [
   'gateVerify.test.js',
   'gateStats.test.js',
   'managerMetrics.test.js',
+  'dashboardQuota.test.js',
   'staffPanels.test.js',
   'auditLogging.test.js',
   'anomalyDetection.test.js',

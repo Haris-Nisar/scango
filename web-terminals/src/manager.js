@@ -271,11 +271,7 @@ async function loadAnalytics() {
 }
 
 if (refreshMgrBtn) {
-  refreshMgrBtn.addEventListener('click', () => {
-    loadAnalytics();
-    loadStaff();
-    loadStations();
-  });
+  refreshMgrBtn.addEventListener('click', showManagerSection);
 }
 
 // ----------------------------------------------------
@@ -523,11 +519,28 @@ function escapeStationText(value) {
   return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
+let stationRetry;
+let stationRequest = 0;
+let lastStations;
 async function loadStations() {
   if (!stationsGrid) return;
+  clearTimeout(stationRetry);
+  const request = ++stationRequest;
+  const add = document.getElementById('open-station');
+  const feedback = document.getElementById('station-feedback');
+  add.disabled = true;
+  stationsGrid.inert = true;
+  refreshMgrBtn.disabled = true;
   try {
     const res = await ManagerApi.getStations();
+    if (request !== stationRequest) return;
     const stations = res.data || [];
+    lastStations = stations;
+    if (feedback.dataset.offline) {
+      feedback.textContent = '';
+      delete feedback.dataset.offline;
+    }
+    add.disabled = false;
 
     stationsGrid.innerHTML = stations.map(st => {
       const isGate = st.type === 'GATE';
@@ -610,17 +623,51 @@ async function loadStations() {
     });
 
   } catch (err) {
-    stationsGrid.textContent = 'Failed to load stations: ' + err.message;
+    if (request !== stationRequest) return;
+    const error = err.data?.error;
+    const quota = error?.code === 'DATABASE_QUOTA' || error?.code === 8 ||
+      /RESOURCE_EXHAUSTED|Quota exceeded/i.test(err.message);
+    if (!quota) {
+      stationsGrid.textContent = 'Failed to load stations: ' + err.message;
+      return;
+    }
+    const directory = lastStations || error?.details || [];
+    feedback.dataset.offline = 'true';
+    feedback.textContent = 'Database quota reached. Live status and controls are unavailable. ' +
+      (lastStations ? 'Showing the last loaded list. ' : directory.length ? 'Showing default stations only. ' : '') +
+      'Retrying in one minute.';
+    stationsGrid.replaceChildren(...directory.map(station => {
+      const card = document.createElement('article');
+      card.className = 'bg-white rounded-2xl border border-slate-200 p-6 shadow-sm';
+      const title = document.createElement('strong');
+      title.textContent = station.name;
+      const location = document.createElement('p');
+      location.textContent = station.location || station.id;
+      card.append(title, location);
+      return card;
+    }));
+    stationRetry = setTimeout(() => {
+      if (!document.hidden && location.hash === '#stations') loadStations();
+    }, 60000);
+  } finally {
+    if (request === stationRequest) {
+      stationsGrid.inert = false;
+      refreshMgrBtn.disabled = false;
+    }
   }
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && location.hash === '#stations' &&
+      document.getElementById('station-feedback').dataset.offline && !refreshMgrBtn.disabled) loadStations();
+});
 window.addEventListener('hashchange', showManagerSection);
 showManagerSection();
 
-// Auto-refresh Overview every 10s when active
+// Refresh only the visible overview.
 setInterval(() => {
   const analyticsView = document.getElementById('view-analytics');
   if (!document.hidden && analyticsView && !analyticsView.classList.contains('hidden')) {
     loadAnalytics();
   }
-}, 10000);
+}, 60000);

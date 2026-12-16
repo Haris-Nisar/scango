@@ -2,6 +2,12 @@ const logger = require('../config/logger');
 const { errorResponse } = require('../utils/apiResponse');
 
 const errorHandler = (err, req, res, next) => {
+  if (err.code === 8 || err.code === 'RESOURCE_EXHAUSTED') {
+    logger.warn(`${req.method} ${req.path} - database quota exhausted`);
+    res.set('Retry-After', '60');
+    return errorResponse(res, 'Database quota reached. Please try again later.',
+      503, 'DATABASE_QUOTA', err.stationDirectory || null);
+  }
   const statusCode = err.statusCode || 500;
   const errorCode = err.code || 'INTERNAL_SERVER_ERROR';
   const message = err.message || 'An unexpected error occurred on the server.';

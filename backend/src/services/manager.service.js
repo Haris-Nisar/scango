@@ -1,4 +1,5 @@
 const { db, auth } = require('../config/firebase');
+const dashboardSnapshot = require('../utils/dashboardSnapshot');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 
@@ -27,7 +28,7 @@ class ManagerService {
     // 1. Query Shopping Sessions
     let sessions = [];
     try {
-      const sessionsSnap = await db.collection('shopping_sessions').get();
+      const sessionsSnap = await dashboardSnapshot('overview', db.collection('shopping_sessions'));
       if (!sessionsSnap.empty) {
         sessionsSnap.forEach((doc) => {
           sessions.push(doc.data());
@@ -35,6 +36,7 @@ class ManagerService {
       }
     } catch (e) {
       logger.warn(`[ManagerService] Error reading shopping_sessions: ${e.message}`);
+      throw e;
     }
 
     // Filter sessions for store (treat default 'STORE-ISB-01' / 'store_isb_f7' / 'ALL' as the primary store)
@@ -128,7 +130,7 @@ class ManagerService {
     // 5. Query Audit Logs for Security Alerts
     let securityAlerts = [];
     try {
-      const auditSnap = await db.collection('audit_logs').get();
+      const auditSnap = await dashboardSnapshot('alerts', db.collection('audit_logs'));
       if (!auditSnap.empty) {
         auditSnap.forEach((doc) => {
           const log = doc.data();
@@ -146,6 +148,7 @@ class ManagerService {
       }
     } catch (e) {
       logger.warn(`[ManagerService] Error reading audit_logs: ${e.message}`);
+      throw e;
     }
 
     // Sort alerts by timestamp descending
@@ -155,7 +158,8 @@ class ManagerService {
     // 6. Query Staff Roster & Cashier Performance
     let staffRoster = [];
     try {
-      const usersSnap = await db.collection('users').get();
+      const usersSnap = await dashboardSnapshot('roster', db.collection('users')
+        .where('role', 'in', ['CASHIER', 'GATE_GUARD', 'STORE_MANAGER']));
       if (!usersSnap.empty) {
         usersSnap.forEach((doc) => {
           const user = doc.data();
@@ -173,6 +177,7 @@ class ManagerService {
       }
     } catch (e) {
       logger.warn(`[ManagerService] Error reading users: ${e.message}`);
+      throw e;
     }
 
     // Cashier performance calculation
@@ -375,7 +380,7 @@ class ManagerService {
     return station;
   }
 
-  async getStations() {
+  defaultStations() {
     const DEFAULT_STATIONS = [
       {
         id: 'gate_01',
@@ -419,7 +424,11 @@ class ManagerService {
       },
     ];
 
-    const stations = new Map(DEFAULT_STATIONS.map(station => [station.id, station]));
+    return DEFAULT_STATIONS;
+  }
+
+  async getStations() {
+    const stations = new Map(this.defaultStations().map(station => [station.id, station]));
     const snap = await db.collection('hardware_stations').get();
     snap.forEach(doc => stations.set(doc.id, { ...doc.data(), id: doc.id }));
     return Array.from(stations.values());
@@ -447,9 +456,7 @@ class ManagerService {
     if (isLocked !== undefined) station.is_locked = Boolean(isLocked);
     station.updated_at = new Date().toISOString();
 
-    try {
-      await db.collection('hardware_stations').doc(stationId).set(station, { merge: true });
-    } catch (_) {}
+    await db.collection('hardware_stations').doc(stationId).set(station, { merge: true });
 
     logger.info(`Admin updated station [${stationId}]: enabled=${station.enabled}, locked=${station.is_locked}`);
     return station;

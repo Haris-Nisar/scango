@@ -1,4 +1,5 @@
 const { db } = require('../config/firebase');
+const dashboardSnapshot = require('../utils/dashboardSnapshot');
 const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const receiptService = require('./receipt.service');
@@ -14,8 +15,8 @@ class GateService {
   async recentSessions() {
     const sessions = db.collection('shopping_sessions');
     const [recent, arrivals] = await Promise.all([
-      sessions.orderBy('start_time', 'desc').limit(50).get(),
-      sessions.where('gate_status', '==', 'AT_GATE').get(),
+      dashboardSnapshot('recent', sessions.orderBy('start_time', 'desc').limit(50)),
+      dashboardSnapshot('arrivals', sessions.where('gate_status', '==', 'AT_GATE')),
     ]);
     const byId = new Map(recent.docs.map(doc => [doc.id, doc]));
     for (const doc of arrivals.docs) {
@@ -64,10 +65,10 @@ class GateService {
     const sessions = db.collection('shopping_sessions');
 
     const [openSnap, clearedSnap] = await Promise.all([
-      sessions.where('store_id', '==', storeId)
-        .where('status', 'in', [SESSION_STATUS.ACTIVE, SESSION_STATUS.PENDING_PAYMENT]).get(),
-      sessions.where('store_id', '==', storeId)
-        .where('cleared_at', '>=', dayStartIso).orderBy('cleared_at', 'desc').get(),
+      dashboardSnapshot('open:' + storeId, sessions.where('store_id', '==', storeId)
+        .where('status', 'in', [SESSION_STATUS.ACTIVE, SESSION_STATUS.PENDING_PAYMENT])),
+      dashboardSnapshot('cleared:' + dayStartIso + ':' + storeId, sessions.where('store_id', '==', storeId)
+        .where('cleared_at', '>=', dayStartIso).orderBy('cleared_at', 'desc')),
     ]);
 
     const open = openSnap.docs.map(d => d.data());
