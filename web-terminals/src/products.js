@@ -90,10 +90,10 @@ function formatPkr(val) {
 function showToast(message, isSuccess = true) {
   toastMessage.textContent = message;
   toast.className = `fixed bottom-6 right-6 z-50 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-100 translate-y-0 flex items-center space-x-2 ${
-    isSuccess ? 'bg-slate-900 border border-slate-700' : 'bg-red-900 border border-red-700'
+    isSuccess ? 'bg-brand border border-slate-700' : 'bg-red-900 border border-red-700'
   }`;
   setTimeout(() => {
-    toast.className = 'fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center space-x-2';
+    toast.className = 'fixed bottom-6 right-6 z-50 bg-brand text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center space-x-2';
   }, 3500);
 }
 
@@ -142,16 +142,16 @@ formFileInput.addEventListener('change', (e) => {
 // Drag and Drop
 dropzoneContainer.addEventListener('dragover', (e) => {
   e.preventDefault();
-  dropzoneContainer.classList.add('border-blue-500', 'bg-blue-50/50');
+  dropzoneContainer.classList.add('border-brand', 'bg-brand-50/50');
 });
 
 dropzoneContainer.addEventListener('dragleave', () => {
-  dropzoneContainer.classList.remove('border-blue-500', 'bg-blue-50/50');
+  dropzoneContainer.classList.remove('border-brand', 'bg-brand-50/50');
 });
 
 dropzoneContainer.addEventListener('drop', (e) => {
   e.preventDefault();
-  dropzoneContainer.classList.remove('border-blue-500', 'bg-blue-50/50');
+  dropzoneContainer.classList.remove('border-brand', 'bg-brand-50/50');
   if (e.dataTransfer.files && e.dataTransfer.files[0]) {
     processSelectedFile(e.dataTransfer.files[0]);
   }
@@ -199,7 +199,7 @@ async function loadInventory() {
   tableBody.innerHTML = `
     <tr>
       <td colspan="7" class="py-12 text-center text-slate-400">
-        <svg class="w-8 h-8 mx-auto text-blue-600 animate-spin mb-2" fill="none" viewBox="0 0 24 24">
+        <svg class="w-8 h-8 mx-auto text-brand animate-spin mb-2" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
         </svg>
@@ -292,12 +292,12 @@ function renderTable() {
       <!-- Barcode & QR Code Trigger -->
       <td class="py-3 px-4">
         <div class="flex items-center space-x-1.5">
-          <span class="font-mono text-xs font-semibold text-blue-900 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+          <span class="font-mono text-xs font-semibold text-brand bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
             ${item.barcode}
           </span>
           <button 
             type="button" 
-            class="copy-barcode-btn p-1 text-slate-400 hover:text-blue-700 hover:bg-slate-100 rounded transition"
+            class="copy-barcode-btn p-1 text-slate-400 hover:text-brand hover:bg-slate-100 rounded transition"
             data-barcode="${item.barcode}"
             title="Copy barcode"
           >
@@ -351,7 +351,7 @@ function renderTable() {
         <div class="flex items-center justify-end space-x-1">
           <button 
             type="button" 
-            class="edit-prod-btn p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition"
+            class="edit-prod-btn p-1.5 text-slate-500 hover:text-brand hover:bg-brand-50 rounded-lg transition"
             data-barcode="${item.barcode}"
             title="Edit Product"
           >
@@ -611,7 +611,7 @@ async function showProductQr(product) {
       width: 200,
       margin: 2,
       color: {
-        dark: '#1B365D', // Brand Navy
+        dark: getComputedStyle(document.documentElement).getPropertyValue('--brand').trim(),
         light: '#FFFFFF'
       }
     });
@@ -655,7 +655,7 @@ printQrBtn.addEventListener('click', () => {
           .card { border: 2px dashed #cbd5e1; border-radius: 16px; padding: 20px; max-width: 280px; margin: 0 auto; }
           h2 { font-size: 16px; margin: 0 0 4px 0; color: #0f172a; }
           p { font-size: 12px; margin: 0 0 16px 0; color: #64748b; }
-          .barcode { font-family: monospace; font-size: 14px; font-weight: bold; color: #1e3a8a; background: #eff6ff; padding: 4px 10px; border-radius: 6px; display: inline-block; margin-top: 12px; }
+          .barcode { font-family: monospace; font-size: 14px; font-weight: bold; color: ${getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()}; background: #eef3fa; padding: 4px 10px; border-radius: 6px; display: inline-block; margin-top: 12px; }
           .price { font-size: 15px; font-weight: bold; color: #047857; margin-top: 8px; }
         </style>
       </head>

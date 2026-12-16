@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product Catalog & Inventory Management | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/products-Cd9FeQY9.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-BfX6ZMen.js">
+  <script type="module" crossorigin src="/assets/products-BBM5xv6y.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-DTbOXfNN.js">
   <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-M5yUnIty.css">
+  <link rel="stylesheet" crossorigin href="/assets/api-C-rk0Plm.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Navigation Header -->
@@ -43,12 +43,12 @@
       </div>
       <div class="premium-card p-5 shadow-sm">
         <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Total Stock Units</span>
-        <span class="text-3xl font-extrabold font-mono text-blue-900 mt-2 block" id="stat-total-stock">--</span>
+        <span class="text-3xl font-extrabold font-mono text-brand mt-2 block" id="stat-total-stock">--</span>
         <span class="text-xs text-slate-500 mt-1">Across all store aisles</span>
       </div>
       <div class="premium-card p-5 shadow-sm">
         <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Active Categories</span>
-        <span class="text-3xl font-extrabold font-mono text-purple-700 mt-2 block" id="stat-total-categories">--</span>
+        <span class="text-3xl font-extrabold font-mono text-brand mt-2 block" id="stat-total-categories">--</span>
         <span class="text-xs text-slate-500 mt-1">Grocery departments</span>
       </div>
 
@@ -75,7 +75,7 @@
             type="text" 
             aria-label="Search products" id="search-input" 
             placeholder="Search by product name, barcode, or category..."
-            class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition font-medium"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition font-medium"
           />
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </div>
@@ -83,7 +83,7 @@
         <!-- Category Dropdown -->
         <select 
           aria-label="Filter by category" id="category-filter"
-          class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
+          class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-semibold focus:outline-none focus:border-brand focus:bg-white transition"
         >
           <option value="All">All Categories</option>
         </select>
@@ -142,7 +142,7 @@
               id="form-barcode" 
               required 
               placeholder="e.g. 8964000101114"
-              class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
             />
             <button 
               type="button" 
@@ -165,7 +165,7 @@
               id="form-name" 
               required 
               placeholder="e.g. National Chilli Garlic Sauce 500g"
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
             />
           </div>
 
@@ -177,7 +177,7 @@
               required 
               list="category-suggestions"
               placeholder="e.g. Condiments & Sauces"
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
             />
             <datalist id="category-suggestions">
               <option value="Spices & Recipe Mixes">
@@ -203,7 +203,7 @@
               step="0.01" 
               required 
               placeholder="e.g. 350.00"
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
             />
           </div>
 
@@ -214,7 +214,7 @@
               id="form-stock" 
               value="150" 
               placeholder="150"
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 font-mono text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
             />
           </div>
 
@@ -222,7 +222,7 @@
             <label for="form-unit" class="block text-xs font-bold text-slate-700 mb-1">Packaging Unit</label>
             <select 
               id="form-unit"
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-blue-600 focus:bg-white transition"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-brand focus:bg-white transition"
             >
               <option value="pack">Pack</option>
               <option value="bottle">Bottle</option>
@@ -242,13 +242,13 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-xs font-bold text-slate-700">Product Image *</label>
-            <button type="button" id="toggle-url-mode-btn" class="text-[11px] text-blue-700 hover:underline font-semibold">
+            <button type="button" id="toggle-url-mode-btn" class="text-[11px] text-brand hover:underline font-semibold">
               Or paste image URL
             </button>
           </div>
 
           <!-- Direct File Upload Dropzone -->
-          <div id="dropzone-container" class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-4 text-center bg-slate-50/60 hover:bg-blue-50/30 transition-all cursor-pointer group">
+          <div id="dropzone-container" class="border-2 border-dashed border-slate-300 hover:border-brand rounded-2xl p-4 text-center bg-slate-50/60 hover:bg-brand-50/30 transition-all cursor-pointer group">
             <input 
               type="file" 
               id="form-file-input" 
@@ -256,7 +256,7 @@
               class="hidden"
             />
             <div id="dropzone-content" class="flex flex-col items-center justify-center py-2">
-              <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mb-2 group-hover:scale-110 transition duration-200">
+              <div class="w-10 h-10 rounded-full bg-brand-50 text-brand flex items-center justify-center mb-2 group-hover:scale-110 transition duration-200">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
               </div>
               <p class="text-xs font-bold text-slate-800">
@@ -286,7 +286,7 @@
               type="url" 
               id="form-image" 
               placeholder="https://images.unsplash.com/..."
-              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition font-mono"
+              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition font-mono"
             />
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               <span>Quick Presets:</span>
@@ -306,7 +306,7 @@
             id="form-description" 
             rows="2" 
             placeholder="Brief item details shown to customer on product tap..."
-            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand-100 transition"
           ></textarea>
         </div>
 
@@ -346,7 +346,7 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
 
-      <div class="w-12 h-12 bg-blue-50 text-blue-800 rounded-2xl flex items-center justify-center mx-auto mb-3">
+      <div class="w-12 h-12 bg-brand-50 text-brand rounded-2xl flex items-center justify-center mx-auto mb-3">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
       </div>
 
@@ -359,7 +359,7 @@
 
       <div class="space-y-1 mb-5">
         <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">Scannable Barcode / SKU</span>
-        <span id="qr-product-barcode" class="font-mono text-sm font-bold text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg inline-block">8964000000000</span>
+        <span id="qr-product-barcode" class="font-mono text-sm font-bold text-brand bg-brand-50 border border-brand-200 px-3 py-1 rounded-lg inline-block">8964000000000</span>
         <p class="text-[11px] text-slate-500 pt-1">Scan this QR code with the Happy Mart mobile app scanner to instantly add to cart.</p>
       </div>
 
@@ -385,7 +385,7 @@
   </div>
 
   <!-- Notification Toast -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center space-x-2">
+  <div id="toast" class="fixed bottom-6 right-6 z-50 bg-brand text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center space-x-2">
     <span id="toast-message">Message</span>
   </div>
 

@@ -1,13 +1,13 @@
-import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=="ADMIN"&&w.role!=="STORE_MANAGER")throw window.location.replace("/index.html"),new Error("Staff sign-in required");const nt=document.getElementById("admin-user-name"),st=document.getElementById("admin-logout-btn");nt&&w&&(nt.textContent=w.name||w.email||"Store Administrator");st&&st.addEventListener("click",()=>{R.clearCredentials(),window.location.href="/index.html"});function Y(){const e={analytics:vt,staff:I,stations:C},n=window.location.hash.slice(1),t=Object.hasOwn(e,n)?n:"analytics";for(const o of Object.keys(e)){const d=o===t;document.getElementById("view-"+o).classList.toggle("hidden",!d);const a=document.querySelector('.manager-nav [data-section="'+o+'"]');d?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")}e[t]()}const at=document.getElementById("m-active-shoppers"),ot=document.getElementById("m-completed-sessions"),rt=document.getElementById("m-settled-revenue"),dt=document.getElementById("m-security-alerts"),z=document.getElementById("hourly-bars-container"),it=document.getElementById("m-digital-total"),lt=document.getElementById("m-digital-bar"),ct=document.getElementById("m-digital-txns"),ut=document.getElementById("m-cash-total"),mt=document.getElementById("m-cash-bar"),ft=document.getElementById("m-cash-txns"),V=document.getElementById("cashier-roster-container"),J=document.getElementById("security-alerts-container"),T=document.getElementById("recent-sessions-body"),v=document.getElementById("session-cart-modal"),It=document.getElementById("cart-modal-title"),Bt=document.getElementById("cart-modal-subtitle"),Ct=document.getElementById("cart-modal-body"),pt=document.getElementById("close-cart-modal-btn"),B=document.getElementById("refresh-mgr-btn");pt&&v&&(pt.addEventListener("click",()=>v.classList.add("hidden")),v.addEventListener("click",e=>{e.target===v&&v.classList.add("hidden")}));function f(e){return String(e??"").replace(/[&<>"']/g,n=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[n])}function _t(e){if(typeof e.description=="string"&&e.description)return e.description;const n=e.details;if(!n)return e.session_id?`Session ${e.session_id}`:"Security event logged";if(typeof n=="string")return n;if(typeof n=="object"){const t=[];return(e.session_id||n.session_id)&&t.push(`Session: ${e.session_id||n.session_id}`),n.reason&&t.push(n.reason),n.status&&t.push(`Status: ${n.status}`),n.transaction_id&&t.push(`Txn: ${n.transaction_id}`),n.superseded_by&&t.push(`Settled via ${n.superseded_by}`),t.length?t.join(" • "):JSON.stringify(n)}return String(n)}function m(e){return`PKR ${Number(e||0).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2})}`}async function vt(){var e,n,t,o,d,a,r,c,i,b,g,S;try{const u=(await x.getMetrics("STORE-ISB-01")).data;document.getElementById("analytics-status").classList.add("hidden"),at&&(at.textContent=((e=u.kpis)==null?void 0:e.active_shoppers)??((n=u.summary)==null?void 0:n.active_shoppers)??"—"),ot&&(ot.textContent=((t=u.kpis)==null?void 0:t.completed_today)??((o=u.summary)==null?void 0:o.completed_sessions)??"—"),rt&&(rt.textContent=m(((d=u.kpis)==null?void 0:d.total_revenue_today)??((a=u.summary)==null?void 0:a.total_revenue_settled)??0)),dt&&(dt.textContent=((r=u.kpis)==null?void 0:r.fraud_alerts_count)??((c=u.summary)==null?void 0:c.security_incidents)??0);const O=u.hourly_revenue_curve||[],wt=Math.max(...O.map(s=>s.revenue),1);z&&(z.innerHTML=O.map(s=>{const l=Math.round(s.revenue/wt*100);return`
+import{S as R,M as x}from"./api-DTbOXfNN.js";const w=R.getUser();if(!w||w.role!=="ADMIN"&&w.role!=="STORE_MANAGER")throw window.location.replace("/index.html"),new Error("Staff sign-in required");const nt=document.getElementById("admin-user-name"),st=document.getElementById("admin-logout-btn");nt&&w&&(nt.textContent=w.name||w.email||"Store Administrator");st&&st.addEventListener("click",()=>{R.clearCredentials(),window.location.href="/index.html"});function Y(){const e={analytics:vt,staff:I,stations:C},n=window.location.hash.slice(1),t=Object.hasOwn(e,n)?n:"analytics";for(const o of Object.keys(e)){const d=o===t;document.getElementById("view-"+o).classList.toggle("hidden",!d);const a=document.querySelector('.manager-nav [data-section="'+o+'"]');d?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")}e[t]()}const at=document.getElementById("m-active-shoppers"),ot=document.getElementById("m-completed-sessions"),rt=document.getElementById("m-settled-revenue"),dt=document.getElementById("m-security-alerts"),z=document.getElementById("hourly-bars-container"),it=document.getElementById("m-digital-total"),lt=document.getElementById("m-digital-bar"),ct=document.getElementById("m-digital-txns"),mt=document.getElementById("m-cash-total"),ut=document.getElementById("m-cash-bar"),ft=document.getElementById("m-cash-txns"),V=document.getElementById("cashier-roster-container"),J=document.getElementById("security-alerts-container"),T=document.getElementById("recent-sessions-body"),v=document.getElementById("session-cart-modal"),It=document.getElementById("cart-modal-title"),Bt=document.getElementById("cart-modal-subtitle"),Ct=document.getElementById("cart-modal-body"),pt=document.getElementById("close-cart-modal-btn"),B=document.getElementById("refresh-mgr-btn");pt&&v&&(pt.addEventListener("click",()=>v.classList.add("hidden")),v.addEventListener("click",e=>{e.target===v&&v.classList.add("hidden")}));function f(e){return String(e??"").replace(/[&<>"']/g,n=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[n])}function _t(e){if(typeof e.description=="string"&&e.description)return e.description;const n=e.details;if(!n)return e.session_id?`Session ${e.session_id}`:"Security event logged";if(typeof n=="string")return n;if(typeof n=="object"){const t=[];return(e.session_id||n.session_id)&&t.push(`Session: ${e.session_id||n.session_id}`),n.reason&&t.push(n.reason),n.status&&t.push(`Status: ${n.status}`),n.transaction_id&&t.push(`Txn: ${n.transaction_id}`),n.superseded_by&&t.push(`Settled via ${n.superseded_by}`),t.length?t.join(" • "):JSON.stringify(n)}return String(n)}function u(e){return`PKR ${Number(e||0).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2})}`}async function vt(){var e,n,t,o,d,a,r,c,i,b,g,S;try{const m=(await x.getMetrics("STORE-ISB-01")).data;document.getElementById("analytics-status").classList.add("hidden"),at&&(at.textContent=((e=m.kpis)==null?void 0:e.active_shoppers)??((n=m.summary)==null?void 0:n.active_shoppers)??"—"),ot&&(ot.textContent=((t=m.kpis)==null?void 0:t.completed_today)??((o=m.summary)==null?void 0:o.completed_sessions)??"—"),rt&&(rt.textContent=u(((d=m.kpis)==null?void 0:d.total_revenue_today)??((a=m.summary)==null?void 0:a.total_revenue_settled)??0)),dt&&(dt.textContent=((r=m.kpis)==null?void 0:r.fraud_alerts_count)??((c=m.summary)==null?void 0:c.security_incidents)??0);const O=m.hourly_revenue_curve||[],wt=Math.max(...O.map(s=>s.revenue),1);z&&(z.innerHTML=O.map(s=>{const l=Math.round(s.revenue/wt*100);return`
           <div class="flex-1 flex flex-col items-center justify-end h-full group">
-            <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${m(s.revenue)}</div>
-            <div class="w-full bg-blue-100 group-hover:bg-blue-600 rounded-t-lg transition-all duration-300" style="height: ${l}%;"></div>
+            <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${u(s.revenue)}</div>
+            <div class="w-full bg-brand-100 group-hover:bg-brand rounded-t-lg transition-all duration-300" style="height: ${l}%;"></div>
             <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${s.hour}</div>
           </div>
-        `}).join("")),O.length||(z.textContent="No hourly revenue recorded.");const $=u.payment_distribution||{},A={amount:(((i=$.jazzcash)==null?void 0:i.amount)||0)+(((b=$.easypaisa)==null?void 0:b.amount)||0),count:(((g=$.jazzcash)==null?void 0:g.count)||0)+(((S=$.easypaisa)==null?void 0:S.count)||0)},L=$.cash||{amount:0,count:0},Z=(A.amount||0)+(L.amount||0)||1;it&&(it.textContent=m(A.amount)),ct&&(ct.textContent=`${A.count||0} transactions`),lt&&(lt.style.width=`${Math.round((A.amount||0)/Z*100)}%`),ut&&(ut.textContent=m(L.amount)),ft&&(ft.textContent=`${L.count||0} transactions`),mt&&(mt.style.width=`${Math.round((L.amount||0)/Z*100)}%`);const tt=u.cashier_performance||[];V&&(V.innerHTML=tt.map(s=>`
+        `}).join("")),O.length||(z.textContent="No hourly revenue recorded.");const $=m.payment_distribution||{},A={amount:(((i=$.jazzcash)==null?void 0:i.amount)||0)+(((b=$.easypaisa)==null?void 0:b.amount)||0),count:(((g=$.jazzcash)==null?void 0:g.count)||0)+(((S=$.easypaisa)==null?void 0:S.count)||0)},L=$.cash||{amount:0,count:0},Z=(A.amount||0)+(L.amount||0)||1;it&&(it.textContent=u(A.amount)),ct&&(ct.textContent=`${A.count||0} transactions`),lt&&(lt.style.width=`${Math.round((A.amount||0)/Z*100)}%`),mt&&(mt.textContent=u(L.amount)),ft&&(ft.textContent=`${L.count||0} transactions`),ut&&(ut.style.width=`${Math.round((L.amount||0)/Z*100)}%`);const tt=m.cashier_performance||[];V&&(V.innerHTML=tt.map(s=>`
         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
           <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 flex items-center justify-center font-bold">
+            <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand border border-brand-200 flex items-center justify-center font-bold">
               ${s.name&&s.name.split("#")[1]||"01"}
             </div>
             <div>
@@ -16,11 +16,11 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
             </div>
           </div>
           <div class="text-right">
-            <span class="font-mono text-emerald-700 font-bold block text-sm">${m(s.cash_collected||s.total_cash_collected||0)}</span>
+            <span class="font-mono text-emerald-700 font-bold block text-sm">${u(s.cash_collected||s.total_cash_collected||0)}</span>
             <span class="text-[10px] text-slate-400 font-medium">Total Tender</span>
           </div>
         </div>
-      `).join("")),tt.length||(V.textContent="No cashier payments recorded.");const et=u.recent_security_alerts||[];J&&(et.length===0?J.innerHTML=`
+      `).join("")),tt.length||(V.textContent="No cashier payments recorded.");const et=m.recent_security_alerts||[];J&&(et.length===0?J.innerHTML=`
           <div class="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-dashed border-slate-200">
             No active turnstile security anomalies detected today
           </div>
@@ -34,7 +34,7 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
               ${f(s.severity||"HIGH")}
             </span>
           </div>
-        `).join(""));const F=u.recent_sessions||[];T&&(F.length===0?T.innerHTML='<tr><td colspan="7" class="p-6 text-center text-slate-400">No shopping sessions recorded yet.</td></tr>':(T.innerHTML=F.map((s,l)=>{const G=(s.items||[]).reduce((St,$t)=>St+($t.quantity||1),0),y=s.status==="EXIT_CLEARED"||s.status==="PAID"?"bg-emerald-100 text-emerald-800 border-emerald-200":s.status==="PENDING_PAYMENT"?"bg-amber-100 text-amber-800 border-amber-200":"bg-blue-100 text-blue-800 border-blue-200";return`
+        `).join(""));const F=m.recent_sessions||[];T&&(F.length===0?T.innerHTML='<tr><td colspan="7" class="p-6 text-center text-slate-400">No shopping sessions recorded yet.</td></tr>':(T.innerHTML=F.map((s,l)=>{const G=(s.items||[]).reduce((St,$t)=>St+($t.quantity||1),0),y=s.status==="EXIT_CLEARED"||s.status==="PAID"?"bg-emerald-100 text-emerald-800 border-emerald-200":s.status==="PENDING_PAYMENT"?"bg-amber-100 text-amber-800 border-amber-200":"bg-brand-100 text-brand border-brand-200";return`
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-900">${f(s.session_id)}</td>
               <td class="py-3 px-4 text-slate-700">${f(s.customer_name)}</td>
@@ -43,7 +43,7 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
                 <div class="text-[11px] text-slate-500 font-mono">${f(s.counter_number)}</div>
               </td>
               <td class="py-3 px-4 font-mono text-slate-700">${f(s.payment_method)}</td>
-              <td class="py-3 px-4 font-mono font-bold text-slate-900">${m(s.total_amount)}</td>
+              <td class="py-3 px-4 font-mono font-bold text-slate-900">${u(s.total_amount)}</td>
               <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${y}">${f(s.status)}</span></td>
               <td class="py-3 px-4 text-right">
                 <button type="button" data-session-idx="${l}" class="view-session-cart-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">
@@ -55,8 +55,8 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
               <tr class="border-b border-slate-100">
                 <td class="py-2 pr-3 font-medium text-slate-900">${f(y.name)}<div class="text-[10px] font-mono text-slate-400">${f(y.barcode)}</div></td>
                 <td class="py-2 px-2 text-right font-mono">${y.quantity}</td>
-                <td class="py-2 px-2 text-right font-mono">${m(y.unit_price)}</td>
-                <td class="py-2 pl-2 text-right font-mono font-bold">${m(y.line_total)}</td>
+                <td class="py-2 px-2 text-right font-mono">${u(y.unit_price)}</td>
+                <td class="py-2 pl-2 text-right font-mono font-bold">${u(y.line_total)}</td>
               </tr>
             `).join("");Ct.innerHTML=`
               <table class="w-full text-left border-collapse">
@@ -71,12 +71,12 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
                 <tbody>${G||'<tr><td colspan="4" class="py-4 text-center text-slate-400">No items in cart.</td></tr>'}</tbody>
               </table>
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div class="flex justify-between"><span>Subtotal</span><span class="font-mono">${m(l.subtotal)}</span></div>
-                <div class="flex justify-between"><span>Tax</span><span class="font-mono">${m(l.tax_amount)}</span></div>
-                <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1"><span>Total</span><span class="font-mono">${m(l.total_amount)}</span></div>
-                ${l.cash_received!=null?`<div class="flex justify-between text-slate-600 pt-1"><span>Cash Received / Change</span><span class="font-mono">${m(l.cash_received)} / ${m(l.change_returned||0)}</span></div>`:""}
+                <div class="flex justify-between"><span>Subtotal</span><span class="font-mono">${u(l.subtotal)}</span></div>
+                <div class="flex justify-between"><span>Tax</span><span class="font-mono">${u(l.tax_amount)}</span></div>
+                <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1"><span>Total</span><span class="font-mono">${u(l.total_amount)}</span></div>
+                ${l.cash_received!=null?`<div class="flex justify-between text-slate-600 pt-1"><span>Cash Received / Change</span><span class="font-mono">${u(l.cash_received)} / ${u(l.change_returned||0)}</span></div>`:""}
               </div>
-            `,v.classList.remove("hidden")})})))}catch{const u=document.getElementById("analytics-status");u.textContent="Could not refresh the overview. Use Refresh data to retry.",u.classList.remove("hidden")}}B&&B.addEventListener("click",Y);const bt=document.getElementById("staff-count"),k=document.getElementById("staff-table-body"),xt=document.getElementById("open-add-staff-modal-btn"),gt=document.getElementById("close-add-staff-modal-btn"),yt=document.getElementById("cancel-add-staff-btn"),K=document.getElementById("add-staff-modal"),q=document.getElementById("add-staff-form"),j=document.getElementById("add-staff-error"),At=document.getElementById("new-staff-name"),Lt=document.getElementById("new-staff-email"),Tt=document.getElementById("new-staff-password"),kt=document.getElementById("new-staff-role"),M=document.getElementById("save-staff-btn");async function I(){if(k)try{const n=(await x.getStaff()).data||[];if(bt&&(bt.textContent=n.length),n.length===0){k.innerHTML='<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff members found.</td></tr>';return}k.innerHTML=n.map(t=>{const o=t.status==="ACTIVE",d=t.role==="ADMIN"?"bg-purple-100 text-purple-800 border-purple-200":t.role==="CASHIER"?"bg-blue-100 text-blue-800 border-blue-200":t.role==="GATE_GUARD"?"bg-emerald-100 text-emerald-800 border-emerald-200":"bg-amber-100 text-amber-800 border-amber-200";return`
+            `,v.classList.remove("hidden")})})))}catch{const m=document.getElementById("analytics-status");m.textContent="Could not refresh the overview. Use Refresh data to retry.",m.classList.remove("hidden")}}B&&B.addEventListener("click",Y);const bt=document.getElementById("staff-count"),k=document.getElementById("staff-table-body"),xt=document.getElementById("open-add-staff-modal-btn"),gt=document.getElementById("close-add-staff-modal-btn"),yt=document.getElementById("cancel-add-staff-btn"),K=document.getElementById("add-staff-modal"),q=document.getElementById("add-staff-form"),j=document.getElementById("add-staff-error"),At=document.getElementById("new-staff-name"),Lt=document.getElementById("new-staff-email"),Tt=document.getElementById("new-staff-password"),kt=document.getElementById("new-staff-role"),M=document.getElementById("save-staff-btn");async function I(){if(k)try{const n=(await x.getStaff()).data||[];if(bt&&(bt.textContent=n.length),n.length===0){k.innerHTML='<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff members found.</td></tr>';return}k.innerHTML=n.map(t=>{const o=t.status==="ACTIVE",d=t.role==="ADMIN"?"bg-purple-100 text-purple-800 border-purple-200":t.role==="CASHIER"?"bg-brand-100 text-brand border-brand-200":t.role==="GATE_GUARD"?"bg-emerald-100 text-emerald-800 border-emerald-200":"bg-amber-100 text-amber-800 border-amber-200";return`
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3.5 px-5">
             <div class="font-bold text-slate-900 text-xs">${t.name||"Staff User"}</div>
@@ -94,7 +94,7 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
             ${t.password?`
               <div class="inline-flex items-center space-x-2">
                 <span class="staff-pw-value" data-pw="${String(t.password).replace(/"/g,"&quot;")}">••••••••</span>
-                <button type="button" class="toggle-pw-btn text-[11px] font-sans font-semibold text-blue-600 hover:underline">Show</button>
+                <button type="button" class="toggle-pw-btn text-[11px] font-sans font-semibold text-brand hover:underline">Show</button>
               </div>
             `:'<span class="text-slate-400 font-sans italic">Set via Reset</span>'}
           </td>
@@ -134,7 +134,7 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="w-10 h-10 rounded-xl ${c?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-blue-50 text-blue-700 border-blue-200"} border flex items-center justify-center font-bold">
+              <span class="w-10 h-10 rounded-xl ${c?"bg-emerald-50 text-emerald-700 border-emerald-200":"bg-brand-50 text-brand border-brand-200"} border flex items-center justify-center font-bold">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   ${c?'<rect x="2" y="8" width="20" height="6" rx="1"/><path d="m5 14 4-6m2 6 4-6m2 6 4-6M5 14v6m14-6v6"/>':'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'}
                 </svg>
@@ -170,7 +170,7 @@ import{S as R,M as x}from"./api-BfX6ZMen.js";const w=R.getUser();if(!w||w.role!=
                 <button 
                   type="button" 
                   data-station-id="${E(r.id)}" 
-                  class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
+                  class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-50 text-brand border border-brand-200 hover:bg-brand-100 transition"
                 >
                   Force Unlock
                 </button>

@@ -116,7 +116,7 @@ async function loadAnalytics() {
         return `
           <div class="flex-1 flex flex-col items-center justify-end h-full group">
             <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
-            <div class="w-full bg-blue-100 group-hover:bg-blue-600 rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
+            <div class="w-full bg-brand-100 group-hover:bg-brand rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
             <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${h.hour}</div>
           </div>
         `;
@@ -149,7 +149,7 @@ async function loadAnalytics() {
       cashierRosterContainer.innerHTML = cashiers.map(c => `
         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
           <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 flex items-center justify-center font-bold">
+            <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand border border-brand-200 flex items-center justify-center font-bold">
               ${c.name ? (c.name.split('#')[1] || '01') : '01'}
             </div>
             <div>
@@ -203,7 +203,7 @@ async function loadAnalytics() {
             ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
             : s.status === 'PENDING_PAYMENT'
               ? 'bg-amber-100 text-amber-800 border-amber-200'
-              : 'bg-blue-100 text-blue-800 border-blue-200';
+              : 'bg-brand-100 text-brand border-brand-200';
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-900">${escapeHtml(s.session_id)}</td>
@@ -308,7 +308,7 @@ async function loadStaff() {
     staffTableBody.innerHTML = staffList.map(s => {
       const isActive = s.status === 'ACTIVE';
       const roleColor = s.role === 'ADMIN' ? 'bg-purple-100 text-purple-800 border-purple-200' :
-                        s.role === 'CASHIER' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                        s.role === 'CASHIER' ? 'bg-brand-100 text-brand border-brand-200' :
                         s.role === 'GATE_GUARD' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
                         'bg-amber-100 text-amber-800 border-amber-200';
 
@@ -331,7 +331,7 @@ async function loadStaff() {
             ${s.password ? `
               <div class="inline-flex items-center space-x-2">
                 <span class="staff-pw-value" data-pw="${String(s.password).replace(/"/g, '&quot;')}">••••••••</span>
-                <button type="button" class="toggle-pw-btn text-[11px] font-sans font-semibold text-blue-600 hover:underline">Show</button>
+                <button type="button" class="toggle-pw-btn text-[11px] font-sans font-semibold text-brand hover:underline">Show</button>
               </div>
             ` : `<span class="text-slate-400 font-sans italic">Set via Reset</span>`}
           </td>
@@ -569,7 +569,7 @@ async function loadStations() {
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="w-10 h-10 rounded-xl ${isGate ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'} border flex items-center justify-center font-bold">
+              <span class="w-10 h-10 rounded-xl ${isGate ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-brand-50 text-brand border-brand-200'} border flex items-center justify-center font-bold">
                 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   ${isGate
                     ? '<rect x="2" y="8" width="20" height="6" rx="1"/><path d="m5 14 4-6m2 6 4-6m2 6 4-6M5 14v6m14-6v6"/>'
@@ -607,7 +607,7 @@ async function loadStations() {
                 <button 
                   type="button" 
                   data-station-id="${escapeStationText(st.id)}" 
-                  class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
+                  class="unlock-gate-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-50 text-brand border border-brand-200 hover:bg-brand-100 transition"
                 >
                   Force Unlock
                 </button>
