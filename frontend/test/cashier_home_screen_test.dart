@@ -221,13 +221,13 @@ void main() {
       expect(find.byKey(const Key('cashier_search_input')), findsNothing);
     });
 
-    testWidgets('Allows STORE_MANAGER role to access cashier terminal',
+    testWidgets('Locks the cashier terminal for STORE_MANAGER (FR06-01)',
         (tester) async {
       await tester.pumpWidget(createWidgetUnderTest(userRole: 'STORE_MANAGER'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Payment Verification'), findsOneWidget);
-      expect(find.byKey(const Key('cashier_search_input')), findsOneWidget);
+      expect(find.text('Cashier Terminal Locked'), findsOneWidget);
+      expect(find.byKey(const Key('cashier_search_input')), findsNothing);
     });
   });
 }

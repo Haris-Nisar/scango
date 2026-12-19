@@ -32,7 +32,6 @@ class PaymentProcessingWaitingScreen extends StatefulWidget {
 class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitingScreen> {
   late final SessionRepository _repository;
   StreamSubscription<SessionModel>? _subscription;
-  Timer? _autoNavigateTimer;
   SessionModel? _session;
   bool _confirmed = false;
   bool _refreshing = false;
@@ -61,24 +60,22 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
       _confirmed = session.isPaid;
       _error = session.payment?['status'] == 'FAILED' ? 'Payment declined. Return to checkout to try again.' : null;
     });
-    if (_confirmed) {
-      if (widget.onPaymentCompleted != null) {
-        widget.onPaymentCompleted!.call(session);
-      } else {
-        _autoNavigateTimer?.cancel();
-        _autoNavigateTimer = Timer(const Duration(milliseconds: 700), () {
-          if (!mounted) return;
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => EndingGreetingScreen(
-                session: _session!,
-                initialStage: GreetingStage.amountPaidSuccess,
-              ),
-            ),
-          );
-        });
-      }
+    if (!_confirmed) return;
+    final onCompleted = widget.onPaymentCompleted;
+    if (onCompleted != null) {
+      onCompleted(session);
+      return;
     }
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => EndingGreetingScreen(
+          session: session,
+          initialStage: session.status == 'EXIT_CLEARED'
+              ? GreetingStage.thankYouValuableTime
+              : GreetingStage.amountPaidSuccess,
+        ),
+      ),
+    );
   }
 
   Future<void> _refresh() async {
@@ -95,7 +92,6 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
 
   @override
   void dispose() {
-    _autoNavigateTimer?.cancel();
     _subscription?.cancel();
     super.dispose();
   }
@@ -107,20 +103,13 @@ class _PaymentProcessingWaitingScreenState extends State<PaymentProcessingWaitin
       appBar: AppBar(title: const Text('Verification Processing'), leading: BackButton(
         key: const Key('processing_back_button'), onPressed: widget.onBack ?? () => Navigator.maybePop(context))),
       body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (_confirmed) const Icon(Icons.check_circle_rounded, size: 64) else if (_error == null) const CircularProgressIndicator(),
+        if (!_confirmed && _error == null) const CircularProgressIndicator(),
         const SizedBox(height: 20),
-        Text(_confirmed ? 'Payment confirmed' : 'Waiting for payment confirmation', style: Theme.of(context).textTheme.titleLarge),
+        Text('Waiting for payment confirmation', style: Theme.of(context).textTheme.titleLarge),
         Text(widget.sessionId),
         Text('PKR $total'),
         if (_error != null) Text(_error!),
-        if (_confirmed)
-          FilledButton(key: const Key('view_digital_receipt_button'), onPressed: () => Navigator.pushReplacement(context,
-            MaterialPageRoute(builder: (_) => EndingGreetingScreen(
-              session: _session!,
-              initialStage: GreetingStage.amountPaidSuccess,
-            ))),
-            child: const Text('Proceed to Gate Counter'))
-        else
+        if (!_confirmed)
           TextButton(key: const Key('check_status_now_button'), onPressed: _refreshing ? null : _refresh,
             child: const Text('Check payment status')),
       ])),

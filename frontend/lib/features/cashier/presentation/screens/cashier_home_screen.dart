@@ -57,7 +57,7 @@ class _CashierHomeScreenState extends State<CashierHomeScreen> {
   }
 
   bool get _isAuthorized =>
-      widget.userRole == 'CASHIER' || widget.userRole == 'STORE_MANAGER';
+      widget.userRole == 'CASHIER';
 
   Future<void> _handleSearch() async {
     setState(() {
@@ -580,7 +580,7 @@ class _CashierHomeScreenState extends State<CashierHomeScreen> {
               ),
               const SizedBox(height: AppDimensions.space8),
               const Text(
-                'This workstation is restricted to authorized CASHIER and STORE_MANAGER accounts.',
+                'This workstation is restricted to authorized CASHIER accounts.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,

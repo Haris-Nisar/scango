@@ -238,6 +238,25 @@ export function initGateDashboard(stopCamera) {
     }
   }
 
+  async function loadExitLog() {
+    try {
+      const { data } = await GuardApi.getExitLogs();
+      el('exit-log-summary').textContent = data.approved_count + ' approved exit(s) | ' + data.alert_count + ' alert(s)';
+      el('exit-log-list').replaceChildren(...data.logs.map(log => {
+        const row = element('li', undefined, log.verification_result === 'Alert' ? 'exit-log-alert' : 'exit-log-ok');
+        row.append(
+          element('b', log.verification_result),
+          document.createTextNode(' ' + formatTime(log.scanned_at) + ' - ' + shortId(log.session_id) + ' - ' + log.remarks),
+        );
+        return row;
+      }));
+    } catch (error) {
+      el('exit-log-summary').textContent = error.message || 'Could not load the exit log.';
+      el('exit-log-list').replaceChildren();
+    }
+  }
+  el('exit-log').addEventListener('toggle', () => { if (el('exit-log').open) loadExitLog(); });
+
   const historyInterval = 5 * 60 * 1000;
   let nextHistory = 0;
   let historyError = '';
@@ -332,7 +351,7 @@ export function initGateDashboard(stopCamera) {
       renderList();
     };
   }
-  el('refresh-gate').onclick = () => { refresh(true); refreshStats(); };
+  el('refresh-gate').onclick = () => { refresh(true); refreshStats(); if (el('exit-log').open) loadExitLog(); };
   refresh();
   refreshStats();
   let lastStats = Date.now();

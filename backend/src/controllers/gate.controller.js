@@ -27,6 +27,15 @@ class GateController {
     }
   }
 
+  /** GET /api/v1/gate/exit-logs - today's exit audit history */
+  async exitLogs(req, res, next) {
+    try {
+      return successResponse(res, await gateService.exitAuditLogs());
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * POST /api/v1/gate/verify-receipt
    * Verifies customer's cryptographic QR receipt at store exit gate

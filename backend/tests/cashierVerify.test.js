@@ -493,7 +493,7 @@ async function runTests() {
     );
 
     // =========================================================================
-    // SECTION 8: SUPERVISOR (STORE_MANAGER) OVERRIDE VERIFICATION
+    // SECTION 8: STORE_MANAGER IS REJECTED ON CASHIER ROUTES
     // =========================================================================
     console.log('\n--- SECTION 8: Store Manager Supervisor Verification ---');
 
@@ -521,9 +521,7 @@ async function runTests() {
       },
       { Authorization: `Bearer ${tokenManager}` }
     );
-    assert(resManager.status === 200, 'STORE_MANAGER role can verify cash payment');
-    assert(resManager.body.data.status === 'PAID', 'Returns status PAID for manager verification');
-    assert(resManager.body.data.verified_by === tokenManager, 'Records manager UID as verified_by');
+    assert(resManager.status === 403, 'STORE_MANAGER role cannot verify cash payment (cashier-only, FR06-01)');
 
     // =================================================================
     // SECTION 6: Cashier Session Lookup API (SG-038)

@@ -5,6 +5,7 @@ const logger = require('../config/logger');
 const { SESSION_STATUS } = require('../constants/sessionStatus');
 const receiptService = require('./receipt.service');
 const anomalyService = require('./anomaly.service');
+const { storeDayStartIso } = require('../utils/storeDay');
 
 /**
  * Gate Guard Operations & Loss Prevention Service
@@ -62,10 +63,7 @@ class GateService {
    * Indexes: shopping_sessions (store_id, status) and (store_id, cleared_at).
    */
   async todayStats({ storeId = DEFAULT_STORE_ID, now = new Date() } = {}) {
-    const offsetMs = (Number.isFinite(Number(process.env.STORE_UTC_OFFSET_MINUTES))
-      ? Number(process.env.STORE_UTC_OFFSET_MINUTES) : 300) * 60 * 1000;
-    const dayMs = 24 * 60 * 60 * 1000;
-    const dayStartIso = new Date(Math.floor((now.getTime() + offsetMs) / dayMs) * dayMs - offsetMs).toISOString();
+    const dayStartIso = storeDayStartIso(now);
     const sessions = db.collection('shopping_sessions');
 
     const [openSnap, clearedSnap] = await Promise.all([
@@ -93,6 +91,56 @@ class GateService {
     };
   }
 
+  /** Receipt QR validity window in hours (RECEIPT_TTL_HOURS, default 24) counted from payment. */
+  receiptTtlMs() {
+    const hours = Number(process.env.RECEIPT_TTL_HOURS);
+    return (Number.isFinite(hours) && hours > 0 ? hours : 24) * 60 * 60 * 1000;
+  }
+
+  isReceiptExpired(session, qrPayload = null, now = Date.now()) {
+    const paidMs = session.paid_at ? Date.parse(session.paid_at)
+      : (qrPayload?.paidTimestamp ? Number(qrPayload.paidTimestamp) * 1000 : NaN);
+    return Number.isFinite(paidMs) && now - paidMs > this.receiptTtlMs();
+  }
+
+  /**
+   * Exit audit history for today (SDD "Exit Audit Logs"): approved/cleared exits and
+   * flagged attempts (unpaid, replayed, tampered or expired receipts), newest first.
+   */
+  async exitAuditLogs({ now = new Date(), limit = 100 } = {}) {
+    const since = storeDayStartIso(now);
+    const snap = await db.collection('audit_logs').where('timestamp', '>=', since).orderBy('timestamp', 'desc').get();
+    const OUTCOMES = {
+      GATE_EXIT_CLEARED: ['Approved', 'Exit cleared'],
+      UNPAID_EXIT_ATTEMPT: ['Alert', 'Exit attempted with an unpaid session'],
+      REPLAY_EXIT_ATTEMPT: ['Alert', 'Receipt already used'],
+      INVALID_SIGNATURE_TAMPER: ['Alert', 'Receipt signature invalid'],
+      EXPIRED_RECEIPT_EXIT_ATTEMPT: ['Alert', 'Receipt expired'],
+    };
+    const rows = [];
+    for (const doc of snap.docs) {
+      const log = doc.data();
+      const outcome = OUTCOMES[log.action] || OUTCOMES[log.event_type];
+      if (!outcome || log.timestamp < since) continue;
+      rows.push({
+        audit_id: log.log_id || doc.id,
+        session_id: log.session_id || null,
+        receipt_no: log.details?.receipt_no || null,
+        guard_uid: log.action === 'GATE_EXIT_CLEARED' ? log.performed_by || null : null,
+        verification_result: outcome[0],
+        remarks: log.details?.description || outcome[1],
+        scanned_at: log.timestamp,
+      });
+      if (rows.length >= limit) break;
+    }
+    return {
+      day_start: since,
+      approved_count: rows.filter(r => r.verification_result === 'Approved').length,
+      alert_count: rows.filter(r => r.verification_result === 'Alert').length,
+      logs: rows,
+    };
+  }
+
   /**
    * Verifies customer exit QR receipt payload
    * 
@@ -114,12 +162,14 @@ class GateService {
 
     const cleanPayload = rawQrPayload.trim();
     let sessionId = null;
+    let qrPayload = null;
 
     // 1. Try HMAC-SHA256 signature verification if payload has JWS dots
     if (cleanPayload.includes('.')) {
       const verification = receiptService.verifyReceipt(cleanPayload);
       if (verification.isValid && verification.payload) {
         sessionId = verification.payload.sessionId;
+        qrPayload = verification.payload;
       }
     }
 
@@ -184,6 +234,26 @@ class GateService {
         isValid: false,
         status: 'UNPAID',
         reason: 'SESSION_NOT_PAID',
+        session_id: sessionId,
+        session,
+      };
+    }
+
+    // 4b. Receipt validity window (SDD QR state "Expired")
+    if (this.isReceiptExpired(session, qrPayload)) {
+      await anomalyService.recordAnomaly({
+        type: 'EXPIRED_RECEIPT_EXIT_ATTEMPT',
+        sessionId,
+        actorUid: guardUid,
+        actorRole: guardRole,
+        severity: 'MEDIUM',
+        description: `Expired exit receipt [${session.receipt?.receipt_no || sessionId}] presented after its ${this.receiptTtlMs() / 3600000}-hour validity window.`,
+        metadata: { receipt_no: session.receipt?.receipt_no || null, paid_at: session.paid_at || null },
+      });
+      return {
+        isValid: false,
+        status: 'EXPIRED',
+        reason: 'RECEIPT_EXPIRED',
         session_id: sessionId,
         session,
       };
@@ -264,6 +334,13 @@ class GateService {
       }
 
 
+
+      if (this.isReceiptExpired(session)) {
+        const err = new Error(`Cannot clear exit: the receipt for session [${sessionId}] has expired.`);
+        err.code = 'RECEIPT_EXPIRED';
+        err.statusCode = 400;
+        throw err;
+      }
 
       // Atomically transition status to EXIT_CLEARED and invalidate token
       tx.update(sessionRef, {

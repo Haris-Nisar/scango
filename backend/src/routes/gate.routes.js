@@ -10,17 +10,20 @@ const { requireRole } = require('../middlewares/role.middleware');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 14.5
  */
 
-router.get(['/sessions', '/arrivals'], verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+router.get(['/sessions', '/arrivals'], verifyAuth, requireRole(['GATE_GUARD']),
   (req, res, next) => gateController.recentSessions(req, res, next));
 
-router.get('/stats', verifyAuth, requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+router.get('/stats', verifyAuth, requireRole(['GATE_GUARD']),
   (req, res, next) => gateController.stats(req, res, next));
+
+router.get('/exit-logs', verifyAuth, requireRole(['GATE_GUARD']),
+  (req, res, next) => gateController.exitLogs(req, res, next));
 
 // POST /api/v1/gate/verify-receipt - Verify customer QR receipt at exit (SG-041)
 router.post(
   '/verify-receipt',
   verifyAuth,
-  requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+  requireRole(['GATE_GUARD']),
   (req, res, next) => gateController.verifyReceipt(req, res, next)
 );
 
@@ -35,7 +38,7 @@ router.post(
 router.post(
   '/clear-exit',
   verifyAuth,
-  requireRole(['GATE_GUARD', 'STORE_MANAGER', 'ADMIN']),
+  requireRole(['GATE_GUARD']),
   (req, res, next) => gateController.clearExit(req, res, next)
 );
 

@@ -133,6 +133,18 @@ export const CashierApi = {
     }
   },
 
+  async flagSession(sessionId, reason) {
+    return apiRequest('/cashier/flag-session', 'POST', { session_id: sessionId, reason });
+  },
+
+  async releaseHold(sessionId) {
+    return apiRequest('/cashier/release-hold', 'POST', { session_id: sessionId });
+  },
+
+  async getVerifiedPayments() {
+    return apiRequest('/cashier/verified-payments');
+  },
+
   async verifyPayment({ sessionId, cashReceived, cashierUid, counterId, paymentMethod }) {
     return apiRequest('/cashier/verify-payment', 'POST', {
       session_id: sessionId,
@@ -155,6 +167,9 @@ export const GuardApi = {
   },
   async getArrivals() {
     return apiRequest('/gate/arrivals');
+  },
+  async getExitLogs() {
+    return apiRequest('/gate/exit-logs');
   },
   async getGateStats() {
     return apiRequest('/gate/stats');

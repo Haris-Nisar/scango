@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/widgets/circular_back_button.dart';
+import '../../../../core/widgets/session_title.dart';
 import '../../../session/data/models/session_model.dart';
 
 /// Screen: Select Payment Method (Matching Image 1 Panels 2 & 3)
@@ -83,13 +84,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             }
           },
         ),
-        title: const Text(
-          'Select Payment Method',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18.0,
-            fontWeight: FontWeight.bold,
-          ),
+        title: SessionTitle(
+          title: 'Select Payment Method',
+          sessionId: widget.session.sessionId,
+          titleColor: Colors.white,
+          sessionColor: Colors.white70,
+          alignment: CrossAxisAlignment.center,
         ),
       ),
       body: SafeArea(

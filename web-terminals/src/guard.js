@@ -2,7 +2,7 @@ import { initGateDashboard } from './gateDashboard.js';
 import { StaffAuth } from './api.js';
 
 const guardUser = StaffAuth.getUser();
-if (!guardUser || (guardUser.role !== 'GATE_GUARD' && guardUser.role !== 'ADMIN' && guardUser.role !== 'STORE_MANAGER')) {
+if (!guardUser || (guardUser.role !== 'GATE_GUARD')) {
   window.location.replace('/index.html');
   throw new Error('Staff sign-in required');
 }

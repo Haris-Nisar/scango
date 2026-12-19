@@ -20,6 +20,39 @@ class CashierController {
     }
   }
 
+  /** POST /api/v1/cashier/flag-session - hold a session over a discrepancy */
+  async flagSession(req, res, next) {
+    try {
+      const { session_id, reason } = req.body || {};
+      return successResponse(res, await cashierService.flagSession({
+        sessionId: session_id, reason, cashierUid: req.user.uid, cashierRole: req.user.role,
+      }), 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** POST /api/v1/cashier/release-hold */
+  async releaseHold(req, res, next) {
+    try {
+      const { session_id } = req.body || {};
+      return successResponse(res, await cashierService.releaseHold({
+        sessionId: session_id, cashierUid: req.user.uid, cashierRole: req.user.role,
+      }), 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** GET /api/v1/cashier/verified-payments - today's payments settled by this cashier */
+  async verifiedPayments(req, res, next) {
+    try {
+      return successResponse(res, await cashierService.verifiedPaymentsToday({ cashierUid: req.user.uid }), 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   /**
    * POST /api/v1/cashier/verify-payment
    * Cashier verifies session ID, OTP code, and confirms physical cash received

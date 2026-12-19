@@ -20,20 +20,11 @@ For each item:
 >
 > FR05-03: Card payment is taken at the cashier counter on a physical card terminal and recorded by the cashier as a CARD payment. Online card or bank payment (e.g. HBL) is not offered in this release.
 
-**Also:** Under assumptions/dependencies, add: "Live JazzCash / EasyPaisa merchant integration needs merchant credentials and is out of scope for this release." Mark any screenshot showing a live bank or card gateway as illustrative.
+**Also:** The backend setting `PAYMENT_MODE=sandbox` turns the simulated gateway on; with the default `live` it waits for the merchant gateway's signed callback, which needs a provisioned merchant account. Under assumptions/dependencies, add: "Live JazzCash / EasyPaisa merchant integration needs merchant credentials and is out of scope for this release." Mark any screenshot showing a live bank or card gateway as illustrative.
 
-## (b) Password recovery uses a Firebase reset link
+## (b) Password recovery matches the SRS (no wording change)
 
-**Where:** SRS FR01-09, FR01-10, FR01-11 and UC02 (Recover Password); SDD UC02 activity/sequence diagram and recovery screenshots.
-
-**Replace with:**
-> FR01-09: The system shall let a user request password recovery by entering their registered email address.
->
-> FR01-10: The system shall send a password-reset link to that email address using Firebase Authentication. For privacy, the app shows the same confirmation whether or not the address is registered.
->
-> FR01-11: The user shall set a new password by opening the reset link, on the Firebase-hosted reset page. The new password applies to their next sign-in.
-
-**Also:** In UC02, remove the steps "enter OTP / verification code", "verify code" and "enter new password in app". Replace them with "open the emailed link and set a new password". Remove the OTP entry and in-app reset screenshots from the SDD.
+**Status:** The app now implements the SRS flow: the user enters their registered email, receives a six-digit code (valid 10 minutes, 60-second resend cooldown, limited attempts), verifies it in the app, then sets and confirms a new password in the app (`/auth/password-reset/request-otp`, `verify-otp`, `confirm`). FR01-09 to FR01-11 and UC02 need no change. Deployment needs `RESEND_API_KEY` + `PASSWORD_RESET_FROM` (or `OTP_EMAIL_WEBHOOK_URL`) and `PASSWORD_RESET_SECRET`; see `backend/.env.example`.
 
 ## (c) Facebook sign-in is out of scope
 
@@ -44,7 +35,7 @@ For each item:
 >
 > FR01-06: *(Removed.)* Facebook sign-in is out of scope for this release.
 
-**Also:** Under scope/out-of-scope, add "Facebook sign-in". The login screen still shows a "Continue with Facebook" button that says "coming soon". Either caption it like that in the SDD screenshot or note that the button is a placeholder.
+**Also:** Under scope/out-of-scope, add "Facebook sign-in". The "Continue with Facebook" button has been removed from the login screen. Replace any SDD login screenshot that shows it, or caption it as not implemented.
 
 ## (d) Gate guard list refreshes by 15-second polling
 
@@ -53,7 +44,9 @@ For each item:
 **Replace with:**
 > FR08-04: The gate guard dashboard shall refresh its session list and summary figures automatically every **15 seconds** while the dashboard is visible, and on demand with a Refresh button. It does not use a live (push) listener.
 
-**Also:** Describe the summary figures as "computed by the server over all of today's sessions for the store: shoppers currently active, sessions awaiting payment, sessions cleared today, and average time from payment to exit clearance". This changed on 12 Dec 2026 (`GET /api/v1/gate/stats`); before that, the browser computed them from the latest 50 sessions.
+**Also:** Describe the summary figures as "computed by the server over all of today's sessions for the store: shoppers currently active, sessions awaiting payment, sessions cleared today, and average time from payment to exit clearance". **Metric definitions (confirm with the supervisor):** *Unpaid alerts* = sessions currently awaiting payment (PENDING_PAYMENT). Actual unpaid-exit attempts are recorded separately as security alerts and appear in the guard's exit audit log. *Average exit time* = mean time from payment confirmation to the guard clearing the exit, for sessions cleared today. *Today* starts at store-local midnight (Pakistan time). If the supervisor wants "unpaid alerts" to mean attempted unpaid exits, or exit time to start at the QR scan, only `gate.service.js` `todayStats` needs to change.
+
+This changed on 12 Dec 2026 (`GET /api/v1/gate/stats`); before that, the browser computed them from the latest 50 sessions.
 
 ## (e) App session sync uses REST plus one live listener
 
@@ -73,16 +66,9 @@ For each item:
 >
 > FR05-05: The amount the customer pays is the tax-inclusive cart total. The subtotal shown is the total minus the included tax. Tax is never added on top.
 
-## (g) Managers and admins can use cashier and guard pages
+## (g) Cashier and guard pages are role-exclusive (no wording change)
 
-**Where:** SRS FR06-01 and FR08-01; SRS user classes / roles table; SDD actor descriptions.
-
-**Replace with:**
-> FR06-01: Only authenticated staff with the CASHIER, STORE_MANAGER or ADMIN role shall access the cashier terminal.
->
-> FR08-01: Only authenticated staff with the GATE_GUARD, STORE_MANAGER or ADMIN role shall access the gate guard dashboard.
-
-**Also:** In the roles table, add: "Store Managers and Admins can do cashier and gate-guard work, for cover and supervision."
+**Status:** As built, the cashier endpoints and terminal accept only CASHIER, and the gate endpoints and terminal accept only GATE_GUARD, as FR06-01 and FR08-01 say. Managers and admins have their own pages and cannot use the cashier or guard terminals. No SRS change is needed.
 
 ## (h) No store QR check-in; store_id has a default
 
@@ -184,3 +170,15 @@ For each item:
 | ExitLog / Alert | `audit_logs` (`event_type`, `session_id`, `timestamp`) |
 
 **Also:** As of 12 Dec 2026, cash and card counter payments are also written to `transactions` (gateway CASH or CARD, status COMPLETED, with `cashier_uid`). Every payment method now appears in `transactions`. Update FR10 wording that says only online payments create transaction records.
+
+## (p) Cashier hold and daily log, guard exit audit log, receipt expiry (added)
+
+**Where:** SDD §5.4.5.2 and §5.4.5.3 (cashier and gate guard activity diagrams); §5.4.7 DigitalReceipts `qrStatus`.
+
+**As built:**
+- Cashier can **hold** a session with a reason (`POST /cashier/flag-session`); payment is blocked until the cashier releases it (`POST /cashier/release-hold`). The hold is stored on the session as `hold` and both actions are audit-logged. The session `status` values are unchanged.
+- Cashier "Verified Payments" is today's counter payments settled by the signed-in cashier, with cash and card totals (`GET /cashier/verified-payments`).
+- Guard "Exit Audit Logs" lists today's approved exits and alerts (unpaid, replayed, tampered or expired receipts) (`GET /gate/exit-logs`).
+- A receipt QR is **Valid** until used or until 24 hours after payment (`RECEIPT_TTL_HOURS`); after that it is rejected as **Expired**. **Used** is enforced as before.
+- The hold is a flag on the session, not a separate Flagged status; mention that if the SDD data dictionary lists Flagged.
+

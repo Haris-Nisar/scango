@@ -301,13 +301,13 @@ void main() {
       expect(find.byKey(const Key('guard_search_input')), findsNothing);
     });
 
-    testWidgets('Allows STORE_MANAGER role to view guard dashboard',
+    testWidgets('Locks the guard dashboard for STORE_MANAGER (FR08-01)',
         (tester) async {
       await tester.pumpWidget(createWidgetUnderTest(userRole: 'STORE_MANAGER'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Happy Mart - Exit Guard'), findsOneWidget);
-      expect(find.byKey(const Key('guard_search_input')), findsOneWidget);
+      expect(find.text('Gate Guard Terminal Locked'), findsOneWidget);
+      expect(find.byKey(const Key('guard_search_input')), findsNothing);
     });
 
     testWidgets('SG-048: Real-Time Stream automatically pushes new sessions to feed without user action',

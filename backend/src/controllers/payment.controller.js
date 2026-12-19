@@ -24,6 +24,18 @@ class PaymentController {
         cnicLast4: cnic_last4,
       });
 
+      if (result.mode === 'sandbox') {
+        // Sandbox gateway: settle through the same signed-IPN handler a real gateway would call.
+        const outcome = sandboxPaymentAdapter.evaluateMagicNumber(mobile_number);
+        const settled = await sandboxPaymentAdapter.simulateWebhookCallback({
+          transactionId: result.transaction_id,
+          outcome,
+        });
+        result.status = settled.is_success ? 'SUCCESS' : 'FAILED';
+        result.error_message = settled.error_message;
+        result.instructions = 'Sandbox payment: simulated gateway, no real money was charged.';
+      }
+
       return successResponse(res, result, 200);
     } catch (error) {
       next(error);

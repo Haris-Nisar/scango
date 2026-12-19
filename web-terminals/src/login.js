@@ -20,7 +20,7 @@ function renderAccount() {
   if (!user) return;
   document.getElementById('user-display-name').textContent = user.name || user.email;
   const managesStore = ['ADMIN', 'STORE_MANAGER'].includes(user.role);
-  const links = stations.filter(station => station.role === user.role || managesStore).map(station => {
+  const links = stations.filter(station => station.role === user.role || (managesStore && station.role === 'STORE_MANAGER')).map(station => {
     const link = document.createElement('a');
     link.href = station.path;
     link.textContent = station.name;

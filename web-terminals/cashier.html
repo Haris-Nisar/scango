@@ -28,6 +28,8 @@
       <label for="amount">Amount:</label><input id="amount" readonly>
       <label for="end-time">Created Time:</label><input id="end-time" readonly>
       <button id="paid" type="button">Paid</button>
+      <button id="hold" type="button" class="text-action">Hold session</button>
+      <p id="hold-note" role="status"></p>
       <div class="cashier-links"><button id="another" type="button">Change session</button>
         <details><summary>View bill</summary><ul id="items"></ul><p id="totals"></p></details>
       </div>
@@ -39,6 +41,11 @@
       <p>Details Saved in a System</p>
       <button id="next" class="text-action">Verify another session</button>
     </section>
+    <details id="daily-log" class="cashier-log">
+      <summary>Today's verified payments</summary>
+      <p id="log-totals" role="status"></p>
+      <ul id="log-list"></ul>
+    </details>
     <footer class="cashier-footer"><a href="/index.html">Staff terminals</a><button id="logout">Sign out</button></footer>
   </main>
 
@@ -54,6 +61,17 @@
       <p id="payment-error" role="alert"></p>
       <button id="confirm">Confirm payment</button>
       <button id="cancel" class="text-action" type="button">Cancel</button>
+    </form>
+  </dialog>
+  <dialog id="hold-dialog" aria-labelledby="hold-title">
+    <form id="hold-form" class="cashier-fields">
+      <h2 id="hold-title">Hold this session</h2>
+      <p>Describe the discrepancy. Payment is blocked until you release the hold.</p>
+      <label for="hold-reason">Reason</label>
+      <input id="hold-reason" maxlength="200" required>
+      <p id="hold-error" role="alert"></p>
+      <button id="hold-confirm">Place on hold</button>
+      <button id="hold-cancel" class="text-action" type="button">Cancel</button>
     </form>
   </dialog>
   <script type="module" src="/src/cashier.js"></script>

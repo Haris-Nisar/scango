@@ -37,17 +37,26 @@ class _GateQrScanScreenState extends State<GateQrScanScreen> {
       _error = null;
     });
     try {
-      await CheckoutApi().request('POST', '/gate/check-in', data: {
+      final result = await CheckoutApi().request('POST', '/gate/check-in', data: {
         'session_id': widget.session.sessionId,
         'gate_qr': code,
       });
+      final expectedGate = code.toUpperCase().replaceFirst(RegExp(r'^SCANGO_GATE:'), '');
+      final accepted = result['status'] == 'PAID' &&
+          result['gate_status'] == 'AT_GATE' && result['gate_id'] == expectedGate;
+      final cleared = result['status'] == 'EXIT_CLEARED' && result['gate_status'] == 'CLEARED';
+      if (result['session_id'] != widget.session.sessionId || (!accepted && !cleared)) {
+        throw const CheckoutException('The gate could not confirm this receipt. Please try again.');
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = e is CheckoutException && e.code == 'RESOURCE_NOT_FOUND'
+            ? 'Gate check-in is unavailable. Please ask the gate officer for help.'
+            : e.toString().replaceFirst('Exception: ', '');
       });
     }
   }

@@ -147,9 +147,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // UI instantly advances without manual user action
-      expect(find.text('Payment confirmed'), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
-      expect(find.byKey(const Key('view_digital_receipt_button')), findsOneWidget);
+      expect(find.text('Payment confirmed'), findsNothing);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+      expect(find.text('Proceed to Gate Counter'), findsNothing);
       expect(find.byKey(const Key('check_status_now_button')), findsNothing);
 
       // Callback triggered with paid session model
@@ -185,24 +185,25 @@ void main() {
         initialSession: paidSession,
       ));
       await tester.pump();
-      expect(find.text('Payment confirmed'), findsOneWidget);
-      expect(find.byKey(const Key('view_digital_receipt_button')), findsOneWidget);
+      expect(find.text('Payment confirmed'), findsNothing);
+      expect(find.text('Proceed to Gate Counter'), findsNothing);
 
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expect(find.byType(EndingGreetingScreen), findsOneWidget);
       expect(find.text('Your payment is verified successfully'), findsOneWidget);
     });
 
-    testWidgets('5. Tapping Proceed to Gate Counter navigates to EndingGreetingScreen', (tester) async {
-      final mockRepo = MockStreamSessionRepository(currentSession: paidSession);
-
+    testWidgets('5. A paid update skips the duplicate confirmation and opens the gate screen', (tester) async {
+      final mockRepo = MockStreamSessionRepository(currentSession: pendingSession);
       await tester.pumpWidget(createTestWidget(
         repository: mockRepo,
-        initialSession: paidSession,
+        initialSession: pendingSession,
       ));
       await tester.pump();
-
-      await tester.tap(find.byKey(const Key('view_digital_receipt_button')));
+      mockRepo.pushUpdate(paidSession);
+      await tester.pump();
+      expect(find.text('Payment confirmed'), findsNothing);
+      expect(find.text('Proceed to Gate Counter'), findsNothing);
       await tester.pumpAndSettle();
 
       expect(find.byType(EndingGreetingScreen), findsOneWidget);

@@ -35,6 +35,16 @@ class PaymentService {
   }
 
   /**
+   * PAYMENT_MODE=sandbox settles wallet payments with the built-in simulated gateway
+   * (no real money moves). Anything else keeps the live behaviour: the transaction stays
+   * INITIATED until the merchant gateway's signed IPN callback arrives. Live outbound
+   * merchant authorization needs a provisioned JazzCash/EasyPaisa merchant account.
+   */
+  paymentMode() {
+    return String(process.env.PAYMENT_MODE || 'live').toLowerCase() === 'sandbox' ? 'sandbox' : 'live';
+  }
+
+  /**
    * Initiates direct debit payment with mobile wallet gateway
    * @param {Object} params
    * @param {string} params.sessionId
@@ -145,6 +155,7 @@ class PaymentService {
       amount: session.total_amount,
       currency: session.currency || 'PKR',
       status: 'INITIATED',
+      mode: this.paymentMode(),
       mobile_number: mobileNumber ? mobileNumber.replace(/[-\s]/g, '') : null,
       cnic_last4: cnicLast4 || null,
       signature: signature,
@@ -191,6 +202,7 @@ class PaymentService {
       amount: session.total_amount,
       currency: session.currency || 'PKR',
       status: 'INITIATED',
+      mode: this.paymentMode(),
       signature: signature,
       instructions: instructions,
     };

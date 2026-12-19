@@ -327,39 +327,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         context.read<AuthBloc>().add(const AuthGoogleSignInRequested());
                       },
                     ),
-                    const SizedBox(height: 12),
-
-                    // Social Button 2: Continue with Facebook
-                    _buildSocialButton(
-                      icon: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: const BoxDecoration(
-                          color: brandNavy,
-                          shape: BoxShape.rectangle,
-                          borderRadius: BorderRadius.all(Radius.circular(3)),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text(
-                          'f',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      label: 'Continue with Facebook',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Facebook login coming soon in Happy Mart!'),
-                            backgroundColor: brandNavy,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                    ),
                     const SizedBox(height: 20),
                   ],
                 ),

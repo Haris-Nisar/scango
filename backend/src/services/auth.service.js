@@ -111,7 +111,8 @@ class AuthService {
     const identity = await auth.verifyIdToken(idToken, true);
     const { role, uid } = identity;
     if (!['ADMIN', 'STORE_MANAGER', 'CASHIER', 'GATE_GUARD'].includes(role) ||
-        (requiredRole && requiredRole !== 'ALL' && role !== 'ADMIN' && requiredRole !== role)) {
+        (requiredRole && requiredRole !== 'ALL' &&
+        (role !== 'ADMIN' || ['CASHIER', 'GATE_GUARD'].includes(requiredRole)) && requiredRole !== role)) {
       throw Object.assign(new Error('This account cannot access this workstation'), { statusCode: 403, code: 'ROLE_MISMATCH' });
     }
     return { token: idToken, user: { uid, email: identity.email, name: identity.name || identity.email, role, status: 'ACTIVE' } };

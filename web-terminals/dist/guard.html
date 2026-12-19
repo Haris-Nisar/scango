@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Dashboard | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-DNRCPfIb.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-2wYi4WBP.js">
+  <script type="module" crossorigin src="/assets/guard-BR6Ul1fa.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-ClmOceWl.js">
   <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
   <link rel="stylesheet" crossorigin href="/assets/api-CJ_Vfypy.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-ZpWC0I8L.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-B28OjqZO.css">
 </head>
 <body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
@@ -84,13 +84,13 @@
         </div>
       </div>
       <div class="gate-kpi-card">
-        <div><span>Unpaid Alerts</span><strong id="pending-stat">&mdash;</strong></div>
+        <div><span title="Sessions waiting for payment right now">Unpaid Alerts</span><strong id="pending-stat">&mdash;</strong></div>
         <div class="gate-kpi-icon" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2Z"/></svg>
         </div>
       </div>
       <div class="gate-kpi-card">
-        <div><span>Average Exit Time</span><strong id="duration-stat">&mdash;</strong></div>
+        <div><span title="Average time from payment confirmed to exit cleared, today">Average Exit Time</span><strong id="duration-stat">&mdash;</strong></div>
         <div class="gate-kpi-icon" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </div>
@@ -114,6 +114,12 @@
 
     <p id="gate-status" role="status" class="sr-only">Loading sessions...</p>
     <div id="session-list"></div>
+
+    <details id="exit-log" class="gate-exit-log">
+      <summary>Exit audit log (today)</summary>
+      <p id="exit-log-summary" role="status"></p>
+      <ul id="exit-log-list"></ul>
+    </details>
   </div>
 
   <!-- Itemized Product Verification View (Image 7) -->

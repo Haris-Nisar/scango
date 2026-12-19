@@ -7,6 +7,7 @@ const { SESSION_STATUS } = require('../constants/sessionStatus');
 const { verifyCashOtp, generateTxnRef } = require('../utils/cryptoHelper');
 const receiptService = require('./receipt.service');
 const anomalyService = require('./anomaly.service');
+const { storeDayStartIso } = require('../utils/storeDay');
 
 /**
  * Cashier Operations Service
@@ -87,6 +88,83 @@ class CashierService {
     err.code = 'SESSION_NOT_FOUND';
     err.statusCode = 404;
     throw err;
+  }
+
+  /**
+   * Places a session on hold when the cashier finds a discrepancy (SDD cashier activity
+   * "hold the session"). A held session cannot be settled until the hold is released.
+   */
+  async flagSession({ sessionId, reason, cashierUid, cashierRole = 'CASHIER' }) {
+    const note = typeof reason === 'string' ? reason.trim() : '';
+    if (!sessionId || note.length < 3 || note.length > 200) {
+      throw Object.assign(new Error('session_id and a reason of 3-200 characters are required'),
+        { code: 'VALIDATION_FAILED', statusCode: 400 });
+    }
+    return this._setHold({ sessionId, held: true, reason: note, cashierUid, cashierRole });
+  }
+
+  async releaseHold({ sessionId, cashierUid, cashierRole = 'CASHIER' }) {
+    if (!sessionId) {
+      throw Object.assign(new Error('session_id is required'), { code: 'VALIDATION_FAILED', statusCode: 400 });
+    }
+    return this._setHold({ sessionId, held: false, reason: null, cashierUid, cashierRole });
+  }
+
+  async _setHold({ sessionId, held, reason, cashierUid, cashierRole }) {
+    const found = await this.lookupSession(sessionId);
+    const ref = db.collection('shopping_sessions').doc(found.session_id || sessionId);
+    const nowIso = new Date().toISOString();
+    await db.runTransaction(async tx => {
+      const session = (await tx.get(ref)).data();
+      if (!session) {
+        throw Object.assign(new Error(`Shopping session [${sessionId}] not found`), { code: 'SESSION_NOT_FOUND', statusCode: 404 });
+      }
+      if (session.status === SESSION_STATUS.PAID || session.status === SESSION_STATUS.EXIT_CLEARED ||
+          session.status === SESSION_STATUS.CANCELLED || session.status === SESSION_STATUS.ABANDONED) {
+        throw Object.assign(new Error(`Session is already ${session.status}; it can no longer be held.`),
+          { code: 'SESSION_NOT_HOLDABLE', statusCode: 400 });
+      }
+      tx.update(ref, {
+        hold: held
+          ? { is_held: true, reason, held_by: cashierUid, held_at: nowIso }
+          : { is_held: false, released_by: cashierUid, released_at: nowIso },
+        updated_at: nowIso,
+      });
+      tx.set(db.collection('audit_logs').doc(), {
+        session_id: ref.id,
+        action: held ? 'SESSION_FLAGGED' : 'SESSION_HOLD_RELEASED',
+        event_type: held ? 'SESSION_FLAGGED' : 'SESSION_HOLD_RELEASED',
+        performed_by: cashierUid,
+        user_role: cashierRole,
+        details: { reason },
+        timestamp: nowIso,
+      });
+    });
+    return { session_id: ref.id, is_held: held, reason, updated_at: nowIso };
+  }
+
+  /**
+   * Today's counter payments settled by this cashier (SDD "Verified Payments" daily log).
+   */
+  async verifiedPaymentsToday({ cashierUid, now = new Date() }) {
+    const since = storeDayStartIso(now);
+    const snap = await db.collection('transactions').where('completed_at', '>=', since)
+      .orderBy('completed_at', 'desc').get();
+    const payments = snap.docs.map(d => d.data())
+      .filter(t => t.cashier_uid === cashierUid && t.status === 'COMPLETED' && t.completed_at >= since)
+      .map(t => ({
+        transaction_id: t.transaction_id, session_id: t.session_id, method: t.payment_method,
+        amount: t.amount, cash_received: t.cash_received ?? null, change_returned: t.change_returned ?? 0,
+        completed_at: t.completed_at,
+      }));
+    const sum = method => payments.filter(p => p.method === method).reduce((a, p) => a + p.amount, 0);
+    return {
+      day_start: since,
+      count: payments.length,
+      cash_total: Math.round(sum('CASH') * 100) / 100,
+      card_total: Math.round(sum('CARD') * 100) / 100,
+      payments,
+    };
   }
 
   /**
@@ -177,6 +255,13 @@ class CashierService {
         const err = new Error(`Session [${sessionId}] has been cancelled or abandoned`);
         err.code = 'SESSION_CANCELLED';
         err.statusCode = 400;
+        throw err;
+      }
+
+      if (session.hold?.is_held === true) {
+        const err = new Error(`Session [${sessionId}] is on hold: ${session.hold.reason || 'cashier flagged a discrepancy'}. Release the hold before taking payment.`);
+        err.code = 'SESSION_ON_HOLD';
+        err.statusCode = 409;
         throw err;
       }
 

@@ -60,7 +60,7 @@ class _GuardDashboardScreenState extends State<GuardDashboardScreen> {
   }
 
   bool get _isAuthorized =>
-      widget.userRole == 'GATE_GUARD' || widget.userRole == 'STORE_MANAGER';
+      widget.userRole == 'GATE_GUARD';
 
   Future<void> _loadDashboardData() async {
     setState(() {
@@ -765,7 +765,7 @@ class _GuardDashboardScreenState extends State<GuardDashboardScreen> {
               ),
               const SizedBox(height: AppDimensions.space8),
               const Text(
-                'This terminal is restricted to authorized GATE_GUARD and STORE_MANAGER accounts.',
+                'This terminal is restricted to authorized GATE_GUARD accounts.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,

@@ -23,6 +23,8 @@ const suites = [
   'checkoutValidate.test.js',
   'payment.test.js',
   'sandboxPayment.test.js',
+  'paymentMode.test.js',
+  'staffExtras.test.js',
   'cashOtp.test.js',
   'cashierVerify.test.js',
   'cashSupersedesWallet.test.js',

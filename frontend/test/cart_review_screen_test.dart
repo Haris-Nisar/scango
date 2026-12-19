@@ -392,6 +392,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PaymentMethodScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PaymentMethodScreen),
+          matching: find.text('Session: ${sessionWithItems.sessionId}'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders empty cart state when session items list is empty',
