@@ -102,8 +102,16 @@ const SUBJECTS = [
   [/^\/manager\/staff/, 'Staff account'],
   [/^\/manager\/stations/, 'Station'],
 ];
-function describe(endpoint, method) {
+function describe(endpoint, method, body) {
   const path = endpoint.split('?')[0];
+  if (path === '/manager/stations/toggle') {
+    const on = body?.enabled === true;
+    return { subject: 'Station', done: on ? 'enabled' : 'disabled', text: `Station ${on ? 'enabled' : 'disabled'} successfully` };
+  }
+  if (path === '/manager/stations' && method === 'POST') {
+    const name = body?.name ? ` "${body.name}"` : '';
+    return { subject: 'Station', done: 'added', text: `Station${name} added successfully` };
+  }
   for (const [pattern, subject, verb] of SUBJECTS) {
     if (!pattern.test(path)) continue;
     const done = verb || ({ POST: 'added', DELETE: 'removed' }[method] || 'updated');
@@ -116,7 +124,7 @@ function describe(endpoint, method) {
 export async function apiRequest(endpoint, method = 'GET', body = null) {
   const verb = method.toUpperCase();
   if (verb === 'GET' || SILENT.some(pattern => pattern.test(endpoint))) return rawApiRequest(endpoint, method, body);
-  const { subject, done, text } = describe(endpoint, verb);
+  const { subject, done, text } = describe(endpoint, verb, body);
   try {
     const result = await rawApiRequest(endpoint, method, body);
     toastSuccess(text);
