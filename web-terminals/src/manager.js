@@ -613,6 +613,17 @@ async function loadStations() {
                 ${isEnabled ? 'Disable Screen' : 'Enable Screen'}
               </button>
 
+              ${currentUser?.role === 'ADMIN' ? `
+                <button
+                  type="button"
+                  data-station-id="${escapeStationText(st.id)}"
+                  data-station-name="${escapeStationText(st.name)}"
+                  class="delete-station-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-red-300 bg-white text-red-700 hover:bg-red-50 transition"
+                >
+                  Delete
+                </button>
+              ` : ''}
+
               ${isGate ? `
                 <button 
                   type="button" 
@@ -641,6 +652,21 @@ async function loadStations() {
           loadStations();
         } catch (err) {
           alert(`Error updating station: ${err.message}`);
+        }
+      });
+    });
+
+    document.querySelectorAll('.delete-station-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const button = e.currentTarget;
+        const name = button.getAttribute('data-station-name') || 'this station';
+        if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+        button.disabled = true;
+        try {
+          await ManagerApi.deleteStation(button.getAttribute('data-station-id'));
+          loadStations();
+        } catch {
+          button.disabled = false; // the failure popup already explains why
         }
       });
     });

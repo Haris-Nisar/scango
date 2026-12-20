@@ -425,6 +425,24 @@ class ManagerService {
     cache.invalidate('stations');
     return station;
   }
+
+  async deleteStation({ stationId, actorUid = null, actorRole = 'ADMIN' }) {
+    const ref = db.collection('hardware_stations').doc(String(stationId));
+    const doc = await ref.get();
+    if (!doc.exists) {
+      throw Object.assign(new Error('Station not found.'), { statusCode: 404 });
+    }
+    const station = { ...doc.data(), id: doc.id };
+    await ref.delete();
+    const nowIso = new Date().toISOString();
+    await db.collection('audit_logs').add({
+      action: 'STATION_DELETED', event_type: 'STATION_DELETED', performed_by: actorUid, user_role: actorRole,
+      details: { station_id: station.id, name: station.name, type: station.type }, timestamp: nowIso,
+    });
+    logger.info(`Station [${stationId}] deleted by [${actorUid}]`);
+    cache.invalidate('stations');
+    return { id: station.id, name: station.name, deleted: true };
+  }
 }
 
 module.exports = new ManagerService();

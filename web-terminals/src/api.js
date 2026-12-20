@@ -108,6 +108,9 @@ function describe(endpoint, method, body) {
     const on = body?.enabled === true;
     return { subject: 'Station', done: on ? 'enabled' : 'disabled', text: `Station ${on ? 'enabled' : 'disabled'} successfully` };
   }
+  if (/^\/manager\/stations\/[^/]+$/.test(path) && method === 'DELETE') {
+    return { subject: 'Station', done: 'deleted', text: 'Station deleted successfully' };
+  }
   if (path === '/manager/stations' && method === 'POST') {
     const name = body?.name ? ` "${body.name}"` : '';
     return { subject: 'Station', done: 'added', text: `Station${name} added successfully` };
@@ -292,6 +295,10 @@ export const ManagerApi = {
 
   async getStations() {
     return apiRequest('/manager/stations');
+  },
+
+  async deleteStation(stationId) {
+    return apiRequest('/manager/stations/' + encodeURIComponent(stationId), 'DELETE');
   },
 
   async toggleStation(stationId, enabled, isLocked) {

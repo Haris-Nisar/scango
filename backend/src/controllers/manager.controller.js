@@ -223,6 +223,20 @@ class ManagerController {
   }
 
   /**
+   * DELETE /api/v1/manager/stations/:id (ADMIN only)
+   */
+  async deleteStation(req, res, next) {
+    try {
+      const result = await managerService.deleteStation({
+        stationId: req.params.id, actorUid: req.user.uid, actorRole: req.user.role,
+      });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * POST /api/v1/manager/stations/toggle
    */
   async toggleStation(req, res, next) {

@@ -25,6 +25,7 @@ const suites = [
   'sandboxPayment.test.js',
   'paymentMode.test.js',
   'staffExtras.test.js',
+  'stationDelete.test.js',
   'cashOtp.test.js',
   'cashierVerify.test.js',
   'cashSupersedesWallet.test.js',

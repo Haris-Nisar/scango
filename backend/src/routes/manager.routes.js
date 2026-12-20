@@ -44,10 +44,12 @@ router.delete('/staff/:id', requireRole(['ADMIN', 'STORE_MANAGER']), managerCont
  * Gate Screens & Station Turnstile Control
  * GET /api/v1/manager/stations
  * POST /api/v1/manager/stations/toggle
+ * DELETE /api/v1/manager/stations/:id (ADMIN only)
  */
 router.post('/stations', managerController.createStation);
 router.get('/stations', managerController.getStations);
 router.post('/stations/toggle', managerController.toggleStation);
+router.delete('/stations/:id', requireRole(['ADMIN']), managerController.deleteStation);
 
 /**
  * Audit Log Endpoints (EPIC-17 / SG-049)
