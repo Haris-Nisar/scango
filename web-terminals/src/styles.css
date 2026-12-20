@@ -167,3 +167,64 @@ main input, main select { min-width: 0; }
 .station-dialog input, .station-dialog select { padding: .65rem; border: 1px solid #cbd5e1; border-radius: .65rem; }
 #station-form-status:empty, #station-feedback:empty { display: none; }
 @media (max-width: 36rem) { .management-header { align-items: stretch; flex-direction: column; } }
+
+/* ---- Layout polish: one shared content column so header, tabs, title and cards share a left edge ---- */
+:root { --page-max: 80rem; --page-pad: clamp(1rem, 3vw, 2rem); }
+.masthead-inner, .workspace-heading, .manager-nav > div {
+  width: min(100%, var(--page-max)); margin-inline: auto; padding-inline: var(--page-pad);
+}
+.manager-nav { padding-inline: 0; }
+.manager-nav > div { gap: clamp(1.1rem, 3vw, 2rem); }
+.manager-nav a { padding: .95rem 0 .8rem; border-bottom-width: 3px; }
+#workspace { max-width: var(--page-max); padding: 1.5rem var(--page-pad) 3rem; }
+.workspace-heading { padding-block: 1.75rem 1.4rem; }
+.workspace-heading > div { min-width: 0; }
+.workspace-heading .secondary-action { flex: none; }
+.account-tools { flex: none; }
+.account-tools a, .account-tools span { white-space: nowrap; }
+.account-tools button, .secondary-action, .primary-action { min-height: 2.5rem; }
+
+/* Cards: consistent padding and rhythm */
+#workspace .premium-card > h2, #workspace .premium-card h2.text-lg { margin-bottom: .15rem; }
+#workspace .management-header { padding: 1.25rem 1.5rem; }
+#workspace .space-y-6 > * + * { margin-top: 1.5rem; }
+#workspace table { width: 100%; border-collapse: collapse; }
+#workspace th { white-space: nowrap; padding: .75rem 1rem; font-size: .72rem; letter-spacing: .04em; }
+#workspace td { padding: .8rem 1rem; vertical-align: middle; }
+#workspace th:not(.text-right):not(.text-center) { text-align: left; }
+#workspace th:first-child, #workspace td:first-child { padding-left: 1.5rem; }
+#workspace th:last-child, #workspace td:last-child { padding-right: 1.5rem; }
+#workspace .overflow-x-auto, #workspace [class*="overflow-x"] { max-width: 100%; }
+
+/* Station cards: tidy actions row so buttons wrap instead of crowding */
+#stations-grid, #stations-grid > div { min-width: 0; }
+#stations-grid .flex.items-center.space-x-2 { flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+#stations-grid .flex.items-center.space-x-2 > * { margin: 0 !important; }
+#stations-grid button { white-space: nowrap; }
+
+/* Database usage panel: compact */
+#usage-totals .premium-card, #usage-totals > div { min-width: 0; }
+#usage-totals progress, #usage-modules progress { width: 100%; height: .5rem; }
+@media (max-width: 700px) {
+  #workspace { padding-top: 1rem; }
+  #workspace .management-header { padding: 1rem; }
+  .manager-nav > div { gap: 1.1rem; }
+}
+
+/* Tables: keep badges, prices and stock on one line; let the product name/description column flex */
+#workspace td span.rounded-full, #workspace td span.rounded { white-space: nowrap; }
+#workspace td.font-mono { white-space: nowrap; }
+#workspace td.font-mono .block + span { display: block; margin-top: .1rem; }
+
+/* Station cards: stack status above actions on narrow screens */
+#stations-grid .border-t { flex-wrap: wrap; gap: .75rem 1rem; }
+#stations-grid .border-t > div:first-child { min-width: 7rem; }
+#stations-grid .border-t > div:first-child span { white-space: nowrap; }
+
+/* Action cells never wrap their buttons onto separate lines */
+#workspace td:last-child { white-space: nowrap; }
+#workspace td:last-child > button + button { margin-left: .4rem; }
+
+/* Product modal + tax editor: selects match the other form controls */
+#product-tax, #tax-edit-id { border-color: #cbd5e1; border-radius: .75rem; padding: .6rem .75rem; font-size: .8rem; background: white; }
+#product-modal select, #product-modal input:not([type=file]):not([type=checkbox]):not([type=radio]) { min-height: 2.5rem; }

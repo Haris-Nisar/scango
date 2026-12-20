@@ -281,7 +281,8 @@
 #gate-sync-error { color: #a72828; text-align: center; }
 
 /* Cashier daily log + hold, guard exit audit log */
-.cashier-log, .gate-exit-log { margin: 1rem 0; padding: .6rem .9rem; border: 1px solid #2b4162; border-radius: .6rem; }
+.cashier-log { margin: 1.25rem 0 0; padding: .7rem 1rem; border: 1px solid #2b4162; border-radius: 15px; }
+.gate-exit-log { width: var(--gate-content); margin: 1.25rem auto 2.5rem; padding: .7rem 1rem; border: 2px solid var(--gate-navy); border-radius: 9px; background: white; }
 .cashier-log summary, .gate-exit-log summary { cursor: pointer; font-weight: 600; }
 .cashier-log ul, .gate-exit-log ul { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 14rem; overflow: auto; }
 .cashier-log li, .gate-exit-log li { padding: .3rem 0; border-top: 1px solid #e2e8f0; font-size: .9rem; }
