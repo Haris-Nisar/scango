@@ -1,4 +1,5 @@
 // Happy Mart Unified Web API Client for Staff Terminals
+import { toastSuccess, toastError } from './toast.js';
 export const StaffRoles = {
   CASHIER: 'CASHIER',
   GATE_GUARD: 'GATE_GUARD',
@@ -89,7 +90,44 @@ export const AuthApi = {
 
 export let usageTier = 'normal';
 
+// Every create/update/delete shows a success or failure popup. Reads stay silent.
+const SILENT = [/^\/auth\//, /^\/receipts\/generate/, /^\/gate\/verify-receipt/, /\/qr\b/];
+const SUBJECTS = [
+  [/^\/cashier\/verify-payment/, 'Payment', 'confirmed'],
+  [/^\/cashier\/flag-session/, 'Session hold', 'placed'],
+  [/^\/cashier\/release-hold/, 'Session hold', 'released'],
+  [/^\/gate\/clear-exit/, 'Exit', 'cleared'],
+  [/^\/products/, 'Product'],
+  [/^\/tax-rates/, 'Tax rate'],
+  [/^\/manager\/staff/, 'Staff account'],
+  [/^\/manager\/stations/, 'Station'],
+];
+function describe(endpoint, method) {
+  const path = endpoint.split('?')[0];
+  for (const [pattern, subject, verb] of SUBJECTS) {
+    if (!pattern.test(path)) continue;
+    const done = verb || ({ POST: 'added', DELETE: 'removed' }[method] || 'updated');
+    return { subject, done, text: `${subject} ${done} successfully` };
+  }
+  const done = { POST: 'added', DELETE: 'removed' }[method] || 'updated';
+  return { subject: 'Request', done, text: `Item ${done} successfully` };
+}
+
 export async function apiRequest(endpoint, method = 'GET', body = null) {
+  const verb = method.toUpperCase();
+  if (verb === 'GET' || SILENT.some(pattern => pattern.test(endpoint))) return rawApiRequest(endpoint, method, body);
+  const { subject, done, text } = describe(endpoint, verb);
+  try {
+    const result = await rawApiRequest(endpoint, method, body);
+    toastSuccess(text);
+    return result;
+  } catch (error) {
+    toastError(`${subject === 'Request' ? 'Action' : subject} could not be ${done}: ${error.message || 'Something went wrong.'}`);
+    throw error;
+  }
+}
+
+async function rawApiRequest(endpoint, method = 'GET', body = null) {
   const defaultBase = import.meta.env.PROD ? 'https://scango-api-gateway.onrender.com/api/v1' : '/api/v1';
   const base = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultBase).replace(/\/$/, '');
   const response = await fetch(base + endpoint, {
