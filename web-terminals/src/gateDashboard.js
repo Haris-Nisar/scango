@@ -5,10 +5,7 @@ const el = id => document.getElementById(id);
 const money = n => 'Rs.' + Number(n ?? 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
 const isPaid = s => ['PAID', 'EXIT_CLEARED'].includes(s.status);
 const isPending = s => s.status === 'PENDING_PAYMENT' || s.status === 'ACTIVE';
-const shortId = id => {
-  const m = /^SE-(\d+)-AU$/i.exec(String(id || ''));
-  return m ? `${m[1]}-SE` : String(id || '----------');
-};
+const shortId = id => String(id || '----------');
 const formatTime = value => value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
 const formatDate = value => value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
