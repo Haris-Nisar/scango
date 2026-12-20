@@ -304,3 +304,9 @@ main input, main select { min-width: 0; }
 .resolve-alert-btn:hover { background: #fee2e2; }
 .resolve-alert-btn:disabled { opacity: .5; }
 @media (max-width: 700px) { .chart-stats { grid-template-columns: 1fr; gap: .6rem; } .rev-chart { height: 14rem; } .rev-labels span { font-size: .6rem; } }
+
+.period-date { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; font-size: .8rem; font-weight: 700; color: #475569; }
+.period-date input { padding: .4rem .6rem; border: 1px solid #cfd9e6; border-radius: .6rem; background: #fff; font: inherit; font-weight: 600; color: #1e293b; }
+.period-date button { padding: .35rem .75rem; border-radius: .6rem; background: #e8eef6; color: var(--brand); font-weight: 700; }
+.period-date button.hidden { display: none; }
+@media (max-width: 640px) { .period-date { margin-left: 0; width: 100%; } }

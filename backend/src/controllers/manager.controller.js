@@ -24,6 +24,7 @@ class ManagerController {
         managerUid,
         managerRole,
         period,
+        date: req.query.date,
       });
 
       return successResponse(res, metrics, 200);

@@ -24,11 +24,12 @@ class ManagerService {
    */
   getMetrics(options = {}) {
     const period = options.period === 'weekly' ? 'weekly' : 'daily';
-    const key = JSON.stringify([options.storeId, options.managerRole, new Date().toDateString(), period]);
-    return cache.read('analytics', () => this.computeMetrics({ ...options, period }), key);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(options.date || '') ? options.date : null;
+    const key = JSON.stringify([options.storeId, options.managerRole, new Date().toDateString(), period, date]);
+    return cache.read('analytics', () => this.computeMetrics({ ...options, period, date }), key);
   }
 
-  async computeMetrics({ storeId = 'STORE-ISB-01', managerUid, managerRole = 'ADMIN', period = 'daily' }) {
+  async computeMetrics({ storeId = 'STORE-ISB-01', managerUid, managerRole = 'ADMIN', period = 'daily', date = null }) {
     logger.info(`[ManagerService] Compiling real-time floor metrics for store [${storeId}] by manager [${managerUid}].`);
 
     const now = new Date();
@@ -37,7 +38,13 @@ class ManagerService {
       ? Number(process.env.STORE_UTC_OFFSET_MINUTES) : 300;
     const DAY_MS = 24 * 60 * 60 * 1000;
     // Store-local day boundaries: "daily" = today, "weekly" = today and the 6 days before it.
-    const todayStartMs = new Date(storeDayStartIso(now)).getTime();
+    // `date` (YYYY-MM-DD, store-local) selects another day; weekly then shows the 7 days ending on it. Future dates fall back to today.
+    let todayStartMs = new Date(storeDayStartIso(now)).getTime();
+    if (date) {
+      const [y, m, d] = date.split('-').map(Number);
+      const picked = Date.UTC(y, m - 1, d) - offsetMin * 60 * 1000;
+      if (Number.isFinite(picked) && picked <= todayStartMs) todayStartMs = picked;
+    }
     const rangeStartMs = todayStartMs - (weekly ? 6 : 0) * DAY_MS;
     const stamp = (s) => s.paid_at || s.cleared_at || s.updated_at || s.created_at || s.start_time;
     const inRange = (s, value = stamp(s)) => {
@@ -287,6 +294,7 @@ class ManagerService {
 
     return {
       period,
+      date: new Date(todayStartMs + offsetMin * 60 * 1000).toISOString().slice(0, 10),
       chart_mode: weekly ? 'daily' : 'hourly',
       store_id: storeId,
       store_name: 'Happy Mart - F-6 Super Market Islamabad',

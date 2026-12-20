@@ -96,6 +96,10 @@ function formatPkr(val) {
 
 let nextOverview = 0;
 let period = 'daily';
+let pickedDate = ''; // '' = today (store-local); otherwise YYYY-MM-DD
+const dateInput = document.getElementById('period-date');
+const todayButton = document.getElementById('period-today');
+const dayLabel = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 const shortPkr = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
 
@@ -131,19 +135,39 @@ function renderRevenueChart(points, byDay) {
     </div>`;
 }
 
+function refreshPeriodText() {
+  const weekly = period === 'weekly';
+  const when = pickedDate ? dayLabel(pickedDate) : 'today';
+  document.querySelectorAll('[data-period]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.period === period)));
+  document.getElementById('period-caption').textContent = weekly
+    ? (pickedDate ? `Showing the 7 days ending ${when}` : 'Showing the last 7 days')
+    : `Showing ${when}`;
+  document.querySelectorAll('[data-period-text]').forEach(node => {
+    node.textContent = node.dataset.periodText + (weekly ? (pickedDate ? ' in this week' : ' in the last 7 days') : (pickedDate ? ' on this day' : ' today'));
+  });
+  todayButton.classList.toggle('hidden', !pickedDate);
+}
 function setPeriod(next) {
   period = next;
-  const weekly = next === 'weekly';
-  document.querySelectorAll('[data-period]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.period === next)));
-  document.getElementById('period-caption').textContent = weekly ? 'Showing the last 7 days' : 'Showing today';
-  document.querySelectorAll('[data-period-text]').forEach(node => { node.textContent = node.dataset.periodText + (weekly ? ' in the last 7 days' : ' today'); });
+  refreshPeriodText();
   loadAnalytics();
 }
 document.querySelectorAll('[data-period]').forEach(btn => btn.addEventListener('click', () => setPeriod(btn.dataset.period)));
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+dateInput.max = localToday();
+dateInput.addEventListener('change', () => {
+  pickedDate = dateInput.value && dateInput.value !== localToday() ? dateInput.value : '';
+  refreshPeriodText();
+  loadAnalytics();
+});
+todayButton.addEventListener('click', () => { dateInput.value = ''; pickedDate = ''; refreshPeriodText(); loadAnalytics(); });
 async function loadAnalytics() {
   nextOverview = Date.now() + 60000;
   try {
-    const res = await ManagerApi.getMetrics('STORE-ISB-01', period);
+    const res = await ManagerApi.getMetrics('STORE-ISB-01', period, pickedDate);
     const data = res.data;
     document.getElementById('analytics-status').classList.add('hidden');
 

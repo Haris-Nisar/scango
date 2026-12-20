@@ -28,6 +28,14 @@ const managerService = require('../src/services/manager.service');
   check(weekly.chart_mode === 'daily' && weekly.hourly_revenue_curve.length === 7, 'weekly chart has 7 daily bars');
   check(weekly.recent_sessions.every(s => s.session_id !== 'P-10D'), 'old sessions are excluded from the list');
 
+  const localDay = (ageDays) => new Date(Date.now() - ageDays * day + 300 * 60000).toISOString().slice(0, 10);
+  const past = await managerService.getMetrics({ period: 'daily', managerUid: 'a', date: localDay(3) });
+  check(past.date === localDay(3) && past.kpis.total_revenue_today === 200 && past.kpis.completed_today === 1, 'a picked past day shows only that day');
+  const pastWeek = await managerService.getMetrics({ period: 'weekly', managerUid: 'a', date: localDay(4) });
+  check(pastWeek.kpis.total_revenue_today === 400, 'weekly ending on a picked day covers the 7 days up to it (10d old in, 3d old out)');
+  const future = await managerService.getMetrics({ period: 'daily', managerUid: 'a', date: localDay(-5) });
+  check(future.date === localDay(0) && future.kpis.total_revenue_today === 100, 'a future date falls back to today');
+
   check(daily.recent_security_alerts.some(a => a.alert_id === 'AUD-TEST-1'), 'alert is listed before resolving');
   await managerService.resolveAlert('AUD-TEST-1', { notes: 'checked', actorUid: 'a' });
   const after = await managerService.getMetrics({ period: 'daily', managerUid: 'a' });

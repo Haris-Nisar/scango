@@ -242,8 +242,8 @@ export const GuardApi = {
 
 // Admin (store manager) Service Calls
 export const ManagerApi = {
-  async getMetrics(storeId = 'STORE-ISB-01', period = 'daily') {
-    return apiRequest(`/manager/metrics?store_id=${encodeURIComponent(storeId)}&period=${encodeURIComponent(period)}`);
+  async getMetrics(storeId = 'STORE-ISB-01', period = 'daily', date = '') {
+    return apiRequest(`/manager/metrics?store_id=${encodeURIComponent(storeId)}&period=${encodeURIComponent(period)}${date ? `&date=${encodeURIComponent(date)}` : ''}`);
   },
   resolveAlert(id) {
     return apiRequest(`/manager/alerts/${encodeURIComponent(id)}/resolve`, 'POST', {});
