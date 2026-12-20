@@ -305,8 +305,6 @@ export function initGateDashboard(stopCamera) {
       el('gate-sync-error').hidden = !historyError;
       el('gate-status').classList.add('sr-only');
       el('gate-status').textContent = '';
-      el('refresh-gate').classList.remove('offline');
-      el('refresh-gate').lastChild.textContent = historyError ? ' Retry' : ' Streaming';
       renderList();
 
       // Only consume an arrival when its receipt is actually opened.
@@ -327,8 +325,6 @@ export function initGateDashboard(stopCamera) {
     } catch (error) {
       if (full) historyError = 'Session history unavailable. Select Retry to refresh.';
       el('gate-status').classList.remove('sr-only');
-      el('refresh-gate').classList.add('offline');
-      el('refresh-gate').lastChild.textContent = ' Retry';
       el('gate-status').textContent = 'Could not refresh sessions. ' + error.message;
       el('gate-sync-error').textContent = 'Waiting for the gate connection. Retrying...';
       el('gate-sync-error').hidden = false;
@@ -377,7 +373,6 @@ export function initGateDashboard(stopCamera) {
       renderList();
     };
   }
-  el('refresh-gate').onclick = () => { refresh(true); refreshStats(); if (el('exit-log').open) loadExitLog(); };
   refresh();
   refreshStats();
   let lastStats = Date.now();
