@@ -17,6 +17,7 @@ const managerService = require('../src/services/manager.service');
   await mk('P-10D', 10, 400);
   await db.collection('shopping_sessions').doc('P-ACTIVE').set({ session_id: 'P-ACTIVE', status: 'ACTIVE', total_amount: 50, items: [], updated_at: new Date().toISOString() });
   await db.collection('shopping_sessions').doc('P-PAID').set({ session_id: 'P-PAID', status: 'PAID', payment_method: 'CASH', total_amount: 70, items: [], paid_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+  await db.collection('shopping_sessions').doc('P-ABAN').set({ session_id: 'P-ABAN', status: 'ABANDONED', total_amount: 0, items: [], updated_at: new Date().toISOString() });
   await db.collection('shopping_sessions').doc('P-CANC').set({ session_id: 'P-CANC', status: 'CANCELLED', total_amount: 0, items: [], updated_at: new Date().toISOString() });
   await db.collection('audit_logs').doc('AUD-TEST-1').set({
     log_id: 'AUD-TEST-1', event_type: 'SECURITY_ALERT', action: 'EXIT_ATTEMPT_UNPAID_CART',
@@ -30,7 +31,7 @@ const managerService = require('../src/services/manager.service');
   check(daily.chart_mode === 'hourly' && daily.hourly_revenue_curve.length === 13, 'daily chart has 13 hourly bars');
   check(weekly.chart_mode === 'daily' && weekly.hourly_revenue_curve.length === 7, 'weekly chart has 7 daily bars');
   const logged = daily.recent_sessions.map(x => x.status);
-  check(logged.every(x => ['EXIT_CLEARED', 'PAID', 'CANCELLED'].includes(x)) && logged.includes('PAID') && logged.includes('CANCELLED'), 'activity log lists only EXIT_CLEARED, PAID and CANCELLED sessions');
+  check(logged.every(x => ['EXIT_CLEARED', 'PAID', 'CANCELLED'].includes(x)) && logged.includes('PAID') && logged.includes('CANCELLED') && !logged.includes('ABANDONED'), 'activity log lists only EXIT_CLEARED, PAID and CANCELLED (no ABANDONED)');
   check(weekly.recent_sessions.every(s => s.session_id !== 'P-10D'), 'old sessions are excluded from the list');
 
   const localDay = (ageDays) => new Date(Date.now() - ageDays * day + 300 * 60000).toISOString().slice(0, 10);

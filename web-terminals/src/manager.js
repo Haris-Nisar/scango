@@ -289,7 +289,7 @@ async function loadAnalytics() {
             ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
             : s.status === 'PAID'
               ? 'bg-sky-100 text-sky-800 border-sky-200'
-              : 'bg-slate-100 text-slate-600 border-slate-200';
+              : 'bg-red-100 text-red-700 border-red-200';
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 font-mono font-bold text-slate-900">${escapeHtml(s.session_id)}</td>
