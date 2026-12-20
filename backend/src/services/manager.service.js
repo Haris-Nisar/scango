@@ -244,7 +244,11 @@ class ManagerService {
     const cashierPerformance = Object.values(cashierMetricsMap);
 
     // Recent sessions with cashier, counter, and full cart details
+    // Activity log lists finished sessions only: EXIT_CLEARED (paid and verified at the gate),
+    // PAID (paid at the cashier, not through the gate yet) and CANCELLED.
+    const LOGGED_STATUSES = [SESSION_STATUS.EXIT_CLEARED, SESSION_STATUS.PAID, SESSION_STATUS.CANCELLED];
     const recentSessions = storeSessions
+      .filter((s) => LOGGED_STATUSES.includes(s.status))
       .filter((s) => inRange(s, s.updated_at || s.start_time || s.created_at))
       .sort((a, b) => new Date(b.updated_at || b.start_time || b.created_at || 0) - new Date(a.updated_at || a.start_time || a.created_at || 0))
       .slice(0, 50)

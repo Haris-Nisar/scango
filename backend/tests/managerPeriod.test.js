@@ -15,6 +15,9 @@ const managerService = require('../src/services/manager.service');
   await mk('P-TODAY', 0, 100);
   await mk('P-3D', 3, 200);
   await mk('P-10D', 10, 400);
+  await db.collection('shopping_sessions').doc('P-ACTIVE').set({ session_id: 'P-ACTIVE', status: 'ACTIVE', total_amount: 50, items: [], updated_at: new Date().toISOString() });
+  await db.collection('shopping_sessions').doc('P-PAID').set({ session_id: 'P-PAID', status: 'PAID', payment_method: 'CASH', total_amount: 70, items: [], paid_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+  await db.collection('shopping_sessions').doc('P-CANC').set({ session_id: 'P-CANC', status: 'CANCELLED', total_amount: 0, items: [], updated_at: new Date().toISOString() });
   await db.collection('audit_logs').doc('AUD-TEST-1').set({
     log_id: 'AUD-TEST-1', event_type: 'SECURITY_ALERT', action: 'EXIT_ATTEMPT_UNPAID_CART',
     timestamp: new Date().toISOString(), details: {},
@@ -22,10 +25,12 @@ const managerService = require('../src/services/manager.service');
 
   const daily = await managerService.getMetrics({ period: 'daily', managerUid: 'a' });
   const weekly = await managerService.getMetrics({ period: 'weekly', managerUid: 'a' });
-  check(daily.kpis.total_revenue_today === 100 && daily.kpis.completed_today === 1, 'daily counts only today');
-  check(weekly.kpis.total_revenue_today === 300 && weekly.kpis.completed_today === 2, 'weekly counts the last 7 days, not older');
+  check(daily.kpis.total_revenue_today === 170 && daily.kpis.completed_today === 2, 'daily counts only today');
+  check(weekly.kpis.total_revenue_today === 370 && weekly.kpis.completed_today === 3, 'weekly counts the last 7 days, not older');
   check(daily.chart_mode === 'hourly' && daily.hourly_revenue_curve.length === 13, 'daily chart has 13 hourly bars');
   check(weekly.chart_mode === 'daily' && weekly.hourly_revenue_curve.length === 7, 'weekly chart has 7 daily bars');
+  const logged = daily.recent_sessions.map(x => x.status);
+  check(logged.every(x => ['EXIT_CLEARED', 'PAID', 'CANCELLED'].includes(x)) && logged.includes('PAID') && logged.includes('CANCELLED'), 'activity log lists only EXIT_CLEARED, PAID and CANCELLED sessions');
   check(weekly.recent_sessions.every(s => s.session_id !== 'P-10D'), 'old sessions are excluded from the list');
 
   const localDay = (ageDays) => new Date(Date.now() - ageDays * day + 300 * 60000).toISOString().slice(0, 10);
@@ -34,7 +39,7 @@ const managerService = require('../src/services/manager.service');
   const pastWeek = await managerService.getMetrics({ period: 'weekly', managerUid: 'a', date: localDay(4) });
   check(pastWeek.kpis.total_revenue_today === 400, 'weekly ending on a picked day covers the 7 days up to it (10d old in, 3d old out)');
   const future = await managerService.getMetrics({ period: 'daily', managerUid: 'a', date: localDay(-5) });
-  check(future.date === localDay(0) && future.kpis.total_revenue_today === 100, 'a future date falls back to today');
+  check(future.date === localDay(0) && future.kpis.total_revenue_today === 170, 'a future date falls back to today');
 
   check(daily.recent_security_alerts.some(a => a.alert_id === 'AUD-TEST-1'), 'alert is listed before resolving');
   await managerService.resolveAlert('AUD-TEST-1', { notes: 'checked', actorUid: 'a' });
