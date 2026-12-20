@@ -163,6 +163,7 @@ dateInput.addEventListener('change', () => {
   refreshPeriodText();
   loadAnalytics();
 });
+document.getElementById('period-cal').addEventListener('click', () => { try { dateInput.showPicker(); } catch { dateInput.focus(); } });
 todayButton.addEventListener('click', () => { dateInput.value = ''; pickedDate = ''; refreshPeriodText(); loadAnalytics(); });
 async function loadAnalytics() {
   nextOverview = Date.now() + 60000;
