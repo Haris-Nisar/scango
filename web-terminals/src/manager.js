@@ -96,6 +96,12 @@ function formatPkr(val) {
 
 let nextOverview = 0;
 let period = 'daily';
+// Show the counter, and the cashier only when we have a real name (never a raw user id or email).
+function handledBy(s) {
+  const name = String(s.cashier_name || '');
+  const real = name && name !== '\u2014' && !name.includes('@') && !/^[A-Za-z0-9_-]{20,}$/.test(name);
+  return { counter: s.counter_number || '\u2014', cashier: real ? name : '' };
+}
 let pickedDate = ''; // '' = today (store-local); otherwise YYYY-MM-DD
 const dateInput = document.getElementById('period-date');
 const todayButton = document.getElementById('period-today');
@@ -289,8 +295,9 @@ async function loadAnalytics() {
               <td class="py-3 px-4 font-mono font-bold text-slate-900">${escapeHtml(s.session_id)}</td>
               <td class="py-3 px-4 text-slate-700">${escapeHtml(s.customer_name)}</td>
               <td class="py-3 px-4">
-                <div class="font-semibold text-slate-900">${escapeHtml(s.cashier_name)}</div>
-                <div class="text-[11px] text-slate-500 font-mono">${escapeHtml(s.counter_number)}</div>
+                ${handledBy(s).counter === '\u2014'
+                  ? '<span class="text-slate-400">\u2014</span>'
+                  : `<div class="font-semibold text-slate-900">${escapeHtml(handledBy(s).counter)}</div>${handledBy(s).cashier ? `<div class="text-[11px] text-slate-500">${escapeHtml(handledBy(s).cashier)}</div>` : ''}`}
               </td>
               <td class="py-3 px-4 font-mono text-slate-700">${escapeHtml(s.payment_method)}</td>
               <td class="py-3 px-4 font-mono font-bold text-slate-900">${formatPkr(s.total_amount)}</td>
@@ -309,7 +316,7 @@ async function loadAnalytics() {
             const s = recentSessions[Number(btn.getAttribute('data-session-idx'))];
             if (!s || !sessionCartModal) return;
             cartModalTitle.textContent = `Session ${s.session_id} — Cart Details`;
-            cartModalSubtitle.textContent = `Customer: ${s.customer_name} • Cashier: ${s.cashier_name} (${s.counter_number}) • Status: ${s.status}`;
+            cartModalSubtitle.textContent = `Customer: ${s.customer_name} • Handled at: ${handledBy(s).counter}${handledBy(s).cashier ? ` (${handledBy(s).cashier})` : ''} • Status: ${s.status}`;
             const rows = (s.items || []).map(it => `
               <tr class="border-b border-slate-100">
                 <td class="py-2 pr-3 font-medium text-slate-900">${escapeHtml(it.name)}<div class="text-[10px] font-mono text-slate-400">${escapeHtml(it.barcode)}</div></td>
