@@ -210,7 +210,9 @@ export function initGateDashboard(stopCamera) {
     const visible = sessions.filter(s => {
       const idMatch = s.session_id.toLowerCase().includes(query) || shortId(s.session_id).toLowerCase().includes(query);
       if (!idMatch) return false;
-      return filter === 'paid' ? isPaid(s) : isPending(s);
+      if (filter === 'paid') return s.status === 'PAID';
+      if (filter === 'cleared') return s.status === 'EXIT_CLEARED';
+      return isPending(s);
     });
 
     // Prioritize customers checked in at the Gate Counter QR
