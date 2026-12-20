@@ -1,3 +1,4 @@
+import '../../../../core/utils/image_url.dart';
 import 'package:equatable/equatable.dart';
 
 /// Single scanned item in shopping cart session
@@ -41,7 +42,7 @@ class SessionItemModel extends Equatable {
       unitPrice: unitPrice,
       quantity: quantity,
       totalPrice: totalPrice,
-      imageUrl: json['image_url'] as String?,
+      imageUrl: secureImageUrl(json['image_url'] as String?),
       category: json['category'] as String?,
       notes: json['notes'] as String?,
       taxRate: (json['tax_rate'] as num?)?.toDouble() ?? 0.0,

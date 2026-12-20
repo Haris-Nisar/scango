@@ -11,6 +11,9 @@ const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
+// Behind Render/other proxies: use X-Forwarded-Proto so generated URLs are https
+app.set('trust proxy', 1);
+
 // Ensure upload directory exists
 const uploadDir = path.join(__dirname, '../public/uploads/products');
 if (!fs.existsSync(uploadDir)) {
@@ -24,6 +27,23 @@ app.use(helmet({
 
 // Serve static uploaded product images
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
+
+// Product images are also stored in Firestore because the host disk is ephemeral
+// (files vanish on every redeploy/restart). Serve them from there when not on disk.
+app.get('/uploads/products/:file', async (req, res) => {
+  try {
+    const { db } = require('./config/firebase');
+    const doc = await db.collection('product_images').doc(req.params.file).get();
+    if (!doc.exists) return res.status(404).end();
+    const { content_type, data } = doc.data();
+    res.set('Content-Type', content_type || 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(Buffer.from(data, 'base64'));
+  } catch (error) {
+    logger.error('Serving product image failed: ' + error.message);
+    return res.status(404).end();
+  }
+});
 
 // Enable CORS (allowlist from CORS_ORIGINS; see config/cors.js)
 app.use(cors(corsOptions));

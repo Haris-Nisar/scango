@@ -217,7 +217,7 @@ export function initGateDashboard(stopCamera) {
       );
 
       button.append(left, right);
-      button.onclick = () => openItemsView(s);
+      button.onclick = () => showSlip(s);
       return button;
     });
 
@@ -296,7 +296,7 @@ export function initGateDashboard(stopCamera) {
       waiting.sort((a, b) => Date.parse(b.gate_checked_in_at) - Date.parse(a.gate_checked_in_at));
       const next = waiting.find(s => !seenAtGate.has(arrivalKey(s)));
       if (next) {
-        openItemsView(next);
+        showSlip(next);
         seenAtGate.add(arrivalKey(next));
       }
     } catch (error) {
@@ -337,8 +337,9 @@ export function initGateDashboard(stopCamera) {
     if (selectedSession) showSlip(selectedSession);
   };
   el('close-slip').onclick = () => {
-    if (selectedSession) openItemsView(selectedSession);
-    else show('list');
+    selectedSession = null;
+    show('list');
+    refresh();
   };
   el('print-slip').onclick = () => window.print();
   el('gate-search').oninput = renderList;

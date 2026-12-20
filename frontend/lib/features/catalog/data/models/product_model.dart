@@ -1,3 +1,4 @@
+import '../../../../core/utils/image_url.dart';
 import 'package:equatable/equatable.dart';
 
 /// Product Entity Model representing a grocery item in Scan&Go catalog
@@ -57,7 +58,7 @@ class ProductModel extends Equatable {
       taxRate: parsedTax,
       stockQuantity: parsedStock,
       unit: json['unit']?.toString() ?? 'piece',
-      imageUrl: json['image_url']?.toString() ?? '',
+      imageUrl: secureImageUrl(json['image_url']?.toString()),
       isActive: json['is_active'] != false,
     );
   }

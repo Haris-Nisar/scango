@@ -234,11 +234,26 @@ class ProductController {
       const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext.toLowerCase()) ? ext.toLowerCase() : 'png';
       const safeFilename = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${safeExt}`;
 
-      const uploadPath = path.join(__dirname, '../../public/uploads/products', safeFilename);
-      fs.writeFileSync(uploadPath, buffer);
+      if (buffer.length > 900 * 1024) {
+        return errorResponse(res, 'Image is too large. Please use an image under 900 KB.', 413, 'VALIDATION_FAILED');
+      }
 
-      const protocol = req.protocol || 'http';
+      // Persist in Firestore (host disk is ephemeral); keep a disk copy as a cache.
+      const { db } = require('../config/firebase');
+      await db.collection('product_images').doc(safeFilename).set({
+        content_type: 'image/' + (safeExt === 'jpg' ? 'jpeg' : safeExt),
+        data: buffer.toString('base64'),
+        created_at: new Date().toISOString(),
+      });
+      try {
+        fs.writeFileSync(path.join(__dirname, '../../public/uploads/products', safeFilename), buffer);
+      } catch (diskError) {
+        logger.warn('Product image disk cache skipped: ' + diskError.message);
+      }
+
       const host = req.get('host') || 'localhost:5000';
+      const isLocal = /^(localhost|127\.0\.0\.1)(:|$)/.test(host);
+      const protocol = isLocal ? (req.protocol || 'http') : 'https';
       const imageUrl = `${protocol}://${host}/uploads/products/${safeFilename}`;
 
       logger.info(`Product image uploaded successfully: ${safeFilename} (${buffer.length} bytes)`);

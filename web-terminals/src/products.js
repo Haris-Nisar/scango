@@ -100,6 +100,26 @@ function showToast(message, isSuccess = true) {
 // ==========================================
 // Image Upload & Drag-and-Drop Handling
 // ==========================================
+// Shrink to max 900px JPEG so uploads stay small and load fast on phones.
+function downscaleImage(dataUrl, maxSide = 900, quality = 0.82) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 function processSelectedFile(file) {
   if (!file) return;
 
@@ -114,11 +134,11 @@ function processSelectedFile(file) {
   }
 
   const reader = new FileReader();
-  reader.onload = (e) => {
-    currentImageBase64 = e.target.result;
+  reader.onload = async (e) => {
+    currentImageBase64 = await downscaleImage(e.target.result);
     previewThumbnail.src = currentImageBase64;
     previewFilename.textContent = file.name;
-    previewFilesize.textContent = `${(file.size / 1024).toFixed(1)} KB (Local upload ready)`;
+    previewFilesize.textContent = `${(currentImageBase64.length * 0.75 / 1024).toFixed(1)} KB (Resized, ready to upload)`;
 
     dropzoneContent.classList.add('hidden');
     imagePreviewBox.classList.remove('hidden');
