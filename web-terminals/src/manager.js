@@ -200,22 +200,33 @@ async function loadAnalytics() {
     if (mCashBar) mCashBar.style.width = `${Math.round(((cash.amount || 0) / grand) * 100)}%`;
 
     // 4. Cashier Performance Roster
-    const cashiers = data.cashier_performance || [];
+    // One row per counter (several cashiers can share it); show the counter, not a raw user id.
+    const looksLikeId = value => /^[A-Za-z0-9_-]{20,}$/.test(String(value || ''));
+    const byCounter = new Map();
+    for (const c of data.cashier_performance || []) {
+      const counter = c.counter_number || 'Counter 01';
+      const row = byCounter.get(counter) || { counter, cashiers: new Set(), count: 0, total: 0 };
+      if (c.name && !looksLikeId(c.name) && !c.name.includes('@')) row.cashiers.add(c.name);
+      row.count += c.transactions_count || 0;
+      row.total += c.cash_collected || c.total_cash_collected || 0;
+      byCounter.set(counter, row);
+    }
+    const cashiers = [...byCounter.values()].sort((x, y) => x.counter.localeCompare(y.counter, undefined, { numeric: true }));
 
     if (cashierRosterContainer) {
       cashierRosterContainer.innerHTML = cashiers.map(c => `
         <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
           <div class="flex items-center space-x-3">
             <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand border border-brand-200 flex items-center justify-center font-bold">
-              ${c.name ? (c.name.split('#')[1] || '01') : '01'}
+              ${escapeHtml((c.counter.match(/\d+/) || ['\u2022'])[0])}
             </div>
             <div>
-              <h4 class="font-bold text-slate-900">${c.name || c.cashier_uid}</h4>
-              <p class="text-slate-500 font-mono text-[11px]">${escapeHtml(c.counter_number || 'Counter 01')} &bull; ${c.transactions_count || 0} cash settlements</p>
+              <h4 class="font-bold text-slate-900">${escapeHtml(c.counter)}</h4>
+              <p class="text-slate-500 font-mono text-[11px]">${c.cashiers.size ? escapeHtml([...c.cashiers].join(', ')) + ' &bull; ' : ''}${c.count} cash settlement${c.count === 1 ? '' : 's'}</p>
             </div>
           </div>
           <div class="text-right">
-            <span class="font-mono text-emerald-700 font-bold block text-sm">${formatPkr(c.cash_collected || c.total_cash_collected || 0)}</span>
+            <span class="font-mono text-emerald-700 font-bold block text-sm">${formatPkr(c.total)}</span>
             <span class="text-[10px] text-slate-400 font-medium">Total Tender</span>
           </div>
         </div>
