@@ -289,3 +289,7 @@
 .exit-log-alert b { color: #b91c1c; }
 .exit-log-ok b { color: #15803d; }
 #hold-note { color: #b91c1c; margin: 0; }
+
+/* Receipt slip: fixed 40-column thermal layout, card sized to the text */
+.gate-thermal-card { width: fit-content; max-width: 100%; margin-inline: auto; overflow-x: auto; font-size: clamp(.62rem, 2.9vw, .8rem); padding: 1rem 1.1rem; }
+.gate-thermal-card pre { font-family: inherit; white-space: pre; margin: 0; }

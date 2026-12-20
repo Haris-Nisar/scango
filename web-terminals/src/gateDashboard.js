@@ -108,29 +108,50 @@ export function initGateDashboard(stopCamera) {
     const body = el('slip-body');
     body.classList.toggle('unpaid', !paid);
 
+    const W = 40;
+    const rule = '-'.repeat(W);
+    const bar = '='.repeat(W);
+    const center = t => ' '.repeat(Math.max(0, Math.floor((W - t.length) / 2))) + t;
+    const pair = (left, right) => left + ' '.repeat(Math.max(1, W - left.length - right.length)) + right;
+    const wrap = (text, width) => {
+      const out = [];
+      let line = '';
+      for (const word of String(text || '').split(/\s+/).filter(Boolean)) {
+        let w = word;
+        while (w.length > width) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, width)); w = w.slice(width); }
+        if (!line) line = w;
+        else if ((line + ' ' + w).length <= width) line += ' ' + w;
+        else { out.push(line); line = w; }
+      }
+      if (line) out.push(line);
+      return out.length ? out : [''];
+    };
+    const NAME = 23, QTY = 4, PRICE = W - NAME - QTY;
+    const itemLines = (s.items || []).flatMap(it => {
+      const parts = wrap(it.name, NAME);
+      const qty = String(it.quantity).padStart(2, '0').padStart(QTY - 1).padEnd(QTY);
+      const first = parts[0].padEnd(NAME) + qty + money(it.total_price).padStart(PRICE);
+      return [first, ...parts.slice(1)];
+    });
     const lines = [
-      '========================================',
-      '               HAPPY MART               ',
-      '========================================',
+      bar,
+      center('HAPPY MART'),
+      bar,
       `Receipt No: ${s.receipt_no || shortId(s.session_id)}`,
       `Date: ${formatDate(s.paid_at || s.start_time)}`,
-      '----------------------------------------',
-      'Product                    Qty     Price',
-      '----------------------------------------',
-      ...(s.items || []).map(it => {
-        const name = String(it.name || '').slice(0, 24).padEnd(25, ' ');
-        const qty = String(it.quantity).padStart(2, '0').padEnd(5, ' ');
-        const price = money(it.total_price).padStart(8, ' ');
-        return `${name}${qty}${price}`;
-      }),
-      '----------------------------------------',
-      ...(Number(s.tax_amount) > 0 ? [`Subtotal:     ${money(s.subtotal)}`, `Tax:          ${money(s.tax_amount)}`] : []),
-      `Total Amount: ${money(s.total_amount)}`,
-      '----------------------------------------',
-      '       Thank You For Shopping!          ',
-      '              Visit Again               ',
+      rule,
+      'Product'.padEnd(NAME) + ' Qty'.padEnd(QTY) + 'Price'.padStart(PRICE),
+      rule,
+      ...itemLines,
+      rule,
+      ...(Number(s.tax_amount) > 0 ? [pair('Subtotal:', money(s.subtotal)), pair('Tax (included):', money(s.tax_amount))] : []),
+      pair('Total Amount:', money(s.total_amount)),
+      rule,
+      center('Thank You For Shopping!'),
+      center('Visit Again'),
+      bar,
     ];
-    body.replaceChildren(element('pre', lines.join('\n'), 'whitespace-pre-wrap leading-relaxed m-0'));
+    body.replaceChildren(element('pre', lines.join('\n'), 'leading-relaxed m-0'));
 
     const method = (s.payment_method || '').toLowerCase();
     const statusText = paid
