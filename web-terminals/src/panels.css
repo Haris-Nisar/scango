@@ -237,7 +237,16 @@
 .gate-print-btn.unpaid { background: #ef4444; }
 
 @media(max-width:650px){ .panel-columns{grid-template-columns:1fr;gap:0} }
-@media print { .gate-page header,.gate-top-bar,.gate-sub-banner,.gate-page .skip-link,.gate-page #gate-dashboard,.gate-page #print-gate-qr-btn,.gate-page #gate-items-view,.gate-no-print {display:none!important} }
+@media print {
+  @page { size: 80mm auto; margin: 4mm; }
+  html, body { background: #fff !important; height: auto !important; min-height: 0 !important; }
+  body.gate-page:has(#gate-slip:not([hidden])) * { visibility: hidden !important; }
+  body.gate-page:has(#gate-slip:not([hidden])) #gate-slip, body.gate-page #gate-slip #slip-body, body.gate-page #gate-slip #slip-body * { visibility: visible !important; }
+  body.gate-page #gate-slip { position: absolute; left: 0; top: 0; width: 100%; padding: 0; margin: 0; display: block; }
+  body.gate-page #gate-slip .gate-slip-wrap { max-width: none; width: 100%; padding: 0; margin: 0; }
+  body.gate-page #slip-body { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; width: 100% !important; font-size: 9.5pt !important; overflow: visible !important; color: #000 !important; }
+  .gate-no-print { display: none !important; }
+}
 
 /* Customer-facing gate display */
 .gate-scan-mode { --gate-code: clamp(198px, min(65vw, 46vh), 462px); }

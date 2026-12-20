@@ -118,7 +118,12 @@ export function initGateDashboard(stopCamera) {
       let line = '';
       for (const word of String(text || '').split(/\s+/).filter(Boolean)) {
         let w = word;
-        while (w.length > width) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, width)); w = w.slice(width); }
+        while (w.length > width) {
+          if (line) { out.push(line); line = ''; }
+          const dash = w.lastIndexOf('-', width - 1);
+          const cut = dash > 3 ? dash + 1 : width;
+          out.push(w.slice(0, cut)); w = w.slice(cut);
+        }
         if (!line) line = w;
         else if ((line + ' ' + w).length <= width) line += ' ' + w;
         else { out.push(line); line = w; }
