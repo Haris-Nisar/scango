@@ -223,7 +223,7 @@ class ManagerController {
   }
 
   /**
-   * DELETE /api/v1/manager/stations/:id (ADMIN only)
+   * DELETE /api/v1/manager/stations/:id (ADMIN or STORE_MANAGER)
    */
   async deleteStation(req, res, next) {
     try {

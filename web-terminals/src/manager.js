@@ -613,7 +613,7 @@ async function loadStations() {
                 ${isEnabled ? 'Disable Screen' : 'Enable Screen'}
               </button>
 
-              ${currentUser?.role === 'ADMIN' ? `
+              ${['ADMIN', 'STORE_MANAGER'].includes(currentUser?.role) ? `
                 <button
                   type="button"
                   data-station-id="${escapeStationText(st.id)}"
