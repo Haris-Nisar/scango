@@ -105,9 +105,9 @@ class DefaultManagerRepository implements ManagerRepository {
       staffRoster: [
         const StaffRosterMember(
           uid: 'mgr_01',
-          name: 'Zahid Khan (Store Manager)',
+          name: 'Zahid Khan (Admin)',
           email: 'manager@scango.pk',
-          role: 'STORE_MANAGER',
+          role: 'ADMIN',
           status: 'ON_DUTY',
         ),
         const StaffRosterMember(

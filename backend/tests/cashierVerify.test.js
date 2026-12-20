@@ -105,7 +105,7 @@ async function runTests() {
       password: 'Password123!',
       displayName: 'Store Manager',
     });
-    await auth.setCustomUserClaims(managerUser.uid, { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims(managerUser.uid, { role: 'ADMIN' });
     const tokenManager = managerUser.uid;
 
     // Helper to seed sessions
@@ -493,7 +493,7 @@ async function runTests() {
     );
 
     // =========================================================================
-    // SECTION 8: STORE_MANAGER IS REJECTED ON CASHIER ROUTES
+    // SECTION 8: ADMIN IS REJECTED ON CASHIER ROUTES
     // =========================================================================
     console.log('\n--- SECTION 8: Store Manager Supervisor Verification ---');
 
@@ -521,7 +521,7 @@ async function runTests() {
       },
       { Authorization: `Bearer ${tokenManager}` }
     );
-    assert(resManager.status === 403, 'STORE_MANAGER role cannot verify cash payment (cashier-only, FR06-01)');
+    assert(resManager.status === 403, 'ADMIN role cannot verify cash payment (cashier-only, FR06-01)');
 
     // =================================================================
     // SECTION 6: Cashier Session Lookup API (SG-038)

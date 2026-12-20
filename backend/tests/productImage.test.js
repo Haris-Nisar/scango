@@ -22,7 +22,7 @@ const { auth } = require('../src/config/firebase');
     req.on('error', reject); if (data) req.write(data); req.end();
   });
   const u = await auth.createUser({ email: `mgr_${Date.now()}@scango.pk` });
-  await auth.setCustomUserClaims(u.uid, { role: 'STORE_MANAGER' });
+  await auth.setCustomUserClaims(u.uid, { role: 'ADMIN' });
 
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   const up = await call('POST', '/api/v1/products/upload-image', u.uid, { image_base64: png },

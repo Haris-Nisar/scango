@@ -18,19 +18,19 @@ router.get('/categories', (req, res, next) => productController.getCategories(re
 
 // Management & Admin endpoints (Upload, edit, delete products)
 // POST /api/v1/products/upload-image - Upload product image file
-router.post('/upload-image', verifyAuth, requireRole(['STORE_MANAGER', 'ADMIN']), (req, res, next) => productController.uploadImage(req, res, next));
+router.post('/upload-image', verifyAuth, requireRole(['ADMIN']), (req, res, next) => productController.uploadImage(req, res, next));
 
 // GET /api/v1/products/:barcode - Barcode Lookup
 router.get('/:barcode', (req, res, next) => productController.lookupBarcode(req, res, next));
 
 // Management & Admin endpoints (Upload, edit, delete products)
 // POST /api/v1/products - Upload new product
-router.post('/', verifyAuth, requireRole(['STORE_MANAGER', 'ADMIN']), (req, res, next) => productController.create(req, res, next));
+router.post('/', verifyAuth, requireRole(['ADMIN']), (req, res, next) => productController.create(req, res, next));
 
 // PUT /api/v1/products/:barcode - Update product
-router.put('/:barcode', verifyAuth, requireRole(['STORE_MANAGER', 'ADMIN']), (req, res, next) => productController.update(req, res, next));
+router.put('/:barcode', verifyAuth, requireRole(['ADMIN']), (req, res, next) => productController.update(req, res, next));
 
 // DELETE /api/v1/products/:barcode - Delete product
-router.delete('/:barcode', verifyAuth, requireRole(['STORE_MANAGER', 'ADMIN']), (req, res, next) => productController.delete(req, res, next));
+router.delete('/:barcode', verifyAuth, requireRole(['ADMIN']), (req, res, next) => productController.delete(req, res, next));
 
 module.exports = router;

@@ -250,7 +250,7 @@ class AnomalyService {
     const updateData = {
       is_resolved: true,
       resolved_at: now,
-      resolved_by: managerUid || 'STORE_MANAGER',
+      resolved_by: managerUid || 'ADMIN',
       resolution_notes: resolutionNotes || 'Resolved by Store Manager',
     };
 

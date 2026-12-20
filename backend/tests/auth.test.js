@@ -79,8 +79,8 @@ async function runAuthTests() {
     }
     console.log('✅ Test 1 PASSED: 400 VALIDATION_FAILED on invalid input');
 
-    // Test 2: Role escalation prevention (attempting to register as STORE_MANAGER)
-    console.log('[TEST] Test 2: POST /api/v1/auth/register-profile with unauthorized role STORE_MANAGER');
+    // Test 2: Role escalation prevention (attempting to register as ADMIN)
+    console.log('[TEST] Test 2: POST /api/v1/auth/register-profile with unauthorized role ADMIN');
     const roleEscalationRes = await makeRequest({
       path: '/api/v1/auth/register-profile',
       method: 'POST',
@@ -88,7 +88,7 @@ async function runAuthTests() {
         uid: 'test_usr_salman_101',
         full_name: 'Attacker',
         email: 'attacker@example.com',
-        role: 'STORE_MANAGER',
+        role: 'ADMIN',
       },
     });
 

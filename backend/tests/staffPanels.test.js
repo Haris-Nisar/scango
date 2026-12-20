@@ -25,10 +25,10 @@ async function run() {
     assert.equal((await request('/manager/staff/'+staff.id+'/access','guard','PATCH',{role:'GATE_GUARD'})).status,403);
     assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{role:'GATE_GUARD'})).status,200);
     assert.equal((await auth.getUser(staff.id)).customClaims.role,'GATE_GUARD');
-    assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{role:'ADMIN'})).status,400);
+    assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{role:'SUPERUSER'})).status,400);
     assert.equal((await request('/manager/staff/'+staff.id+'/access','admin','PATCH',{password:'replacement-password'})).status,200);
 
-    await auth.setCustomUserClaims('manager', { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims('manager', { role: 'ADMIN' });
     const station = { name: 'West counter', location: 'West aisle', type: 'POS' };
     assert.equal((await request('/manager/usage','guard')).status,403);
     const usage = await (await request('/manager/usage','manager')).json();

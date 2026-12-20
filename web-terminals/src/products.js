@@ -4,7 +4,7 @@ import { initTaxEditor, productTaxFields, selectProductTax } from './productTaxe
 
 // Authenticate context as Manager / Admin
 const currentAdminUser = StaffAuth.getUser();
-if (!currentAdminUser || (currentAdminUser.role !== 'ADMIN' && currentAdminUser.role !== 'STORE_MANAGER')) {
+if (!currentAdminUser || currentAdminUser.role !== 'ADMIN') {
   window.location.replace('/index.html');
   throw new Error('Staff sign-in required');
 }

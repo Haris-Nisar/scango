@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scango/features/payment/data/models/cash_otp_model.dart';
+import 'package:scango/features/payment/data/models/payment_method_option.dart';
+import 'package:scango/features/payment/data/repositories/payment_repository.dart';
 import 'package:scango/features/payment/presentation/screens/payment_method_screen.dart';
 import 'package:scango/features/session/data/models/session_model.dart';
 import 'package:scango/features/session/presentation/screens/pre_payment_receipt_screen.dart';
@@ -67,18 +70,40 @@ void main() {
       expect(find.text('Activate & Pay'), findsOneWidget);
     });
 
-    testWidgets('selecting a method and tapping Activate & Pay shows coming soon dialog', (tester) async {
+    testWidgets('JazzCash and EasyPaisa carry a DEMO tag', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
+      expect(find.text('DEMO'), findsNWidgets(2));
+    });
+
+    testWidgets('paying with an online method settles via the gateway and shows success', (tester) async {
+      final repo = _FakePaymentRepository();
+      await tester.pumpWidget(MaterialApp(home: PaymentMethodScreen(session: testSession, paymentRepository: repo)));
       await tester.tap(find.text('0322****141'));
       await tester.pump();
       final pay = find.byKey(const Key('activate_and_pay_button'));
       await tester.ensureVisible(pay);
       await tester.tap(pay);
-      await tester.pumpAndSettle();
-      expect(find.text('Online payment will be available soon for now.'), findsOneWidget);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
+      expect(repo.channels, [PaymentChannel.savedJazzCash]);
+      expect(find.text('Payment successful'), findsOneWidget);
       expect(find.text('Online payment will be available soon for now.'), findsNothing);
+    });
+
+    testWidgets('a declined payment shows the reason and stays on the screen', (tester) async {
+      final repo = _FakePaymentRepository(fail: true);
+      await tester.pumpWidget(MaterialApp(home: PaymentMethodScreen(session: testSession, paymentRepository: repo)));
+      final option = find.text('Credit/Debit Card');
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pump();
+      final pay = find.byKey(const Key('activate_and_pay_button'));
+      await tester.ensureVisible(pay);
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Insufficient funds'), findsOneWidget);
+      expect(find.text('Activate & Pay'), findsOneWidget);
     });
 
     testWidgets('onPay callback receives selected method when tapped', (tester) async {
@@ -130,4 +155,23 @@ void main() {
       expect(find.byKey(const Key('activate_and_pay_button')), findsOneWidget);
     });
   });
+}
+
+class _FakePaymentRepository implements PaymentRepository {
+  final bool fail;
+  final channels = <PaymentChannel>[];
+  _FakePaymentRepository({this.fail = false});
+
+  @override
+  Future<Map<String, dynamic>> initiateOnlinePayment({required String sessionId, required PaymentChannel channel,
+      required String mobileNumber, String? cnicLast4}) async {
+    channels.add(channel);
+    return fail ? {'status': 'FAILED', 'error_message': 'Insufficient funds'} : {'status': 'SUCCESS'};
+  }
+
+  @override
+  Future<CashOtpModel> requestCashOtp(String sessionId, {double? totalPayable}) => throw UnimplementedError();
+
+  @override
+  Future<Map<String, dynamic>> getPaymentStatus(String transactionId) => throw UnimplementedError();
 }

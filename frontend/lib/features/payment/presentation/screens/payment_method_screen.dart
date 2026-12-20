@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/widgets/circular_back_button.dart';
 import '../../../../core/widgets/session_title.dart';
 import '../../../session/data/models/session_model.dart';
+import '../../../session/presentation/screens/payment_processing_waiting_screen.dart';
+import '../../data/models/payment_method_option.dart';
+import '../../data/repositories/payment_repository.dart';
+import 'cash_checkout_screen.dart';
 
 /// Screen: Select Payment Method (Matching Image 1 Panels 2 & 3)
 class PaymentMethodScreen extends StatefulWidget {
   final SessionModel session;
   final void Function(String method)? onPay;
   final VoidCallback? onBack;
+  final PaymentRepository? paymentRepository;
 
   static const Color brandNavy = Color(0xFF1A3D63);
 
@@ -16,6 +22,7 @@ class PaymentMethodScreen extends StatefulWidget {
     required this.session,
     this.onPay,
     this.onBack,
+    this.paymentRepository,
   });
 
   @override
@@ -24,6 +31,7 @@ class PaymentMethodScreen extends StatefulWidget {
 
 class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   String? _selectedMethod;
+  bool _paying = false;
 
   @override
   void dispose() {
@@ -31,6 +39,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   }
 
   Future<void> _pay() async {
+    if (_paying) return;
     if (_selectedMethod == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a payment method first.')),
@@ -41,23 +50,72 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       widget.onPay!(_selectedMethod!);
       return;
     }
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text(
-          'Online Payment',
-          style: TextStyle(color: brandNavy, fontWeight: FontWeight.bold),
+    final method = _selectedMethod!;
+    if (method == 'Cash') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CashCheckoutScreen(session: widget.session),
         ),
-        content: const Text('Online payment will be available soon for now.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK', style: TextStyle(color: brandNavy, fontWeight: FontWeight.bold)),
+      );
+      return;
+    }
+    await _payOnline(method);
+  }
+
+  // Demo gateway: every online method settles immediately in the sandbox.
+  static const _channels = {
+    'JazzCash': (PaymentChannel.savedJazzCash, '03221234141'),
+    'EasyPaisa': (PaymentChannel.easyPaisa, '03451234111'),
+    'Card': (PaymentChannel.creditDebitCard, ''),
+    'HBL': (PaymentChannel.hblBank, ''),
+  };
+
+  Future<void> _payOnline(String method) async {
+    final (channel, mobile) = _channels[method]!;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _paying = true);
+    try {
+      final repository = widget.paymentRepository ?? DefaultPaymentRepository();
+      final result = await repository.initiateOnlinePayment(
+        sessionId: widget.session.sessionId,
+        channel: channel,
+        mobileNumber: mobile,
+      );
+      if (!mounted) return;
+      if (result['status'] == 'FAILED') {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              (result['error_message'] ??
+                      'Payment was declined. Please try again.')
+                  .toString(),
+            ),
           ),
-        ],
-      ),
-    );
+        );
+        return;
+      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Payment successful')),
+      );
+      navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PaymentProcessingWaitingScreen(
+            sessionId: widget.session.sessionId,
+            initialSession: widget.session,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Payment could not be completed. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
   }
 
   static const Color brandNavy = Color(0xFF1A3D63);
@@ -114,6 +172,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                 title: '0322****141',
                 methodKey: 'JazzCash',
                 centerTitle: true,
+                demo: true,
                 customLeading: _buildJazzCashLogo(),
               ),
 
@@ -142,6 +201,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               _buildPaymentOptionCard(
                 title: 'EasyPaisa',
                 methodKey: 'EasyPaisa',
+                demo: true,
                 customLeading: _buildEasyPaisaLogo(),
               ),
               const SizedBox(height: 10),
@@ -248,14 +308,22 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                           ],
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          'Activate & Pay',
-                          style: TextStyle(
-                            color: brandNavy,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _paying
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                ),
+                              )
+                            : const Text(
+                                'Activate & Pay',
+                                style: TextStyle(
+                                  color: brandNavy,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -288,6 +356,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     required Widget customLeading,
     Widget? subtitleWidget,
     bool centerTitle = false,
+    bool demo = false,
   }) {
     final isSelected = _selectedMethod == methodKey;
 
@@ -317,23 +386,52 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 48,
-              child: Center(child: customLeading),
-            ),
+            SizedBox(width: 48, child: Center(child: customLeading)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                crossAxisAlignment: centerTitle
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: centerTitle ? 15 : 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (demo) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF3CD),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFE0A800)),
+                          ),
+                          child: const Text(
+                            'DEMO',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF7A5C00),
+                              letterSpacing: .6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: centerTitle ? 15 : 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (subtitleWidget != null) ...[
                     const SizedBox(height: 3),
@@ -347,10 +445,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFF1E88E5),
-                  width: 1.6,
-                ),
+                border: Border.all(color: const Color(0xFF1E88E5), width: 1.6),
               ),
               padding: const EdgeInsets.all(2.5),
               child: isSelected

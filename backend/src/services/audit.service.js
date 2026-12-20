@@ -15,7 +15,7 @@ class AuditService {
    * @param {Object} params
    * @param {string} [params.sessionId=null] - Shopping session ID if applicable
    * @param {string} [params.actorUid='SYSTEM'] - Auth UID of user or staff member performing action
-   * @param {string} [params.actorRole='SYSTEM'] - Role of actor ('CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER', 'SYSTEM')
+   * @param {string} [params.actorRole='SYSTEM'] - Role of actor ('CUSTOMER', 'CASHIER', 'GATE_GUARD', 'ADMIN', 'SYSTEM')
    * @param {string} [params.eventType=AUDIT_EVENT_TYPE.SYSTEM_EVENT] - High-level categorization
    * @param {string} params.action - Canonical action name
    * @param {Object} [params.details={}] - Contextual payload

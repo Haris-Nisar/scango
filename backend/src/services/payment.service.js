@@ -49,7 +49,7 @@ class PaymentService {
    * @param {Object} params
    * @param {string} params.sessionId
    * @param {string} params.customerUid
-   * @param {string} params.gateway 'JAZZCASH' | 'EASYPAISA' | 'CARD'
+   * @param {string} params.gateway 'JAZZCASH' | 'EASYPAISA' | 'CARD' | 'HBL'
    * @param {string} params.mobileNumber Customer wallet phone number
    * @param {string} [params.cnicLast4] Optional CNIC reference
    */
@@ -62,9 +62,17 @@ class PaymentService {
     }
 
     const normalizedGateway = gateway.toUpperCase();
-    if (!['JAZZCASH', 'EASYPAISA'].includes(normalizedGateway)) {
-      const err = new Error(`Unsupported payment gateway '${gateway}'. Choose JAZZCASH or EASYPAISA`);
+    if (!['JAZZCASH', 'EASYPAISA', 'CARD', 'HBL'].includes(normalizedGateway)) {
+      const err = new Error(`Unsupported payment gateway '${gateway}'. Choose JAZZCASH, EASYPAISA, CARD or HBL`);
       err.code = 'INVALID_GATEWAY';
+      err.statusCode = 400;
+      throw err;
+    }
+
+    // Card and bank transfers have no merchant integration yet: they are available in the simulated (sandbox) gateway only.
+    if (['CARD', 'HBL'].includes(normalizedGateway) && this.paymentMode() !== 'sandbox') {
+      const err = new Error('Card and bank payments are not enabled yet. Please use JazzCash, EasyPaisa or pay cash at the counter.');
+      err.code = 'GATEWAY_NOT_ENABLED';
       err.statusCode = 400;
       throw err;
     }
@@ -136,7 +144,7 @@ class PaymentService {
     }
 
     // 4. Generate unique transaction reference
-    const prefix = normalizedGateway === 'EASYPAISA' ? 'EP' : 'JC';
+    const prefix = { EASYPAISA: 'EP', CARD: 'CD', HBL: 'HB' }[normalizedGateway] || 'JC';
     const transactionId = generateTxnRef(prefix);
 
     // 5. Generate secure integrity hash signature

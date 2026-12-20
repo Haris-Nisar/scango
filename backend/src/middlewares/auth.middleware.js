@@ -6,6 +6,7 @@
  * and attaches authenticated `req.user` payload to the request context.
  */
 
+const { normalizeRole } = require('../utils/roles');
 const { auth } = require('../config/firebase');
 const { errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
@@ -44,8 +45,8 @@ const verifyAuth = async (req, res, next) => {
     req.user = {
       uid: decodedToken.uid || decodedToken.user_id,
       email: decodedToken.email,
-      role: decodedToken.role || 'CUSTOMER',
       ...decodedToken,
+      role: normalizeRole(decodedToken.role) || 'CUSTOMER',
     };
 
     logger.debug(`User authenticated via token: UID=${req.user.uid}, Role=${req.user.role}`);

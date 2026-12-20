@@ -19,7 +19,7 @@ async function runSessionLifecycleTests() {
   // Setup roles & tokens
   await auth.setCustomUserClaims('cust_ali_301', { role: 'CUSTOMER' });
   await auth.setCustomUserClaims('cust_fatima_302', { role: 'CUSTOMER' });
-  await auth.setCustomUserClaims('staff_mgr_lifecycle', { role: 'STORE_MANAGER' });
+  await auth.setCustomUserClaims('staff_mgr_lifecycle', { role: 'ADMIN' });
   await auth.setCustomUserClaims('staff_cashier_lifecycle', { role: 'CASHIER' });
 
   const tokenAli = 'Bearer cust_ali_301';

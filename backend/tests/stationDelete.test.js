@@ -25,7 +25,7 @@ const { auth } = require('../src/config/firebase');
     return u.uid;
   };
   try {
-    const admin = await user('ADMIN'), manager = await user('STORE_MANAGER'), cashier = await user('CASHIER');
+    const admin = await user('ADMIN'), manager = await user('ADMIN'), cashier = await user('CASHIER');
     const made = await call('POST', '/manager/stations', manager, { name: 'Test Gate', type: 'GATE', location: 'Front' });
     const id = made.body.data.id;
     assert(made.status === 201, 'Manager can add a station');

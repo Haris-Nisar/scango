@@ -22,7 +22,7 @@ router.get('/active', (req, res, next) => sessionController.getActiveSession(req
 // POST /api/v1/sessions/sweep-abandoned - Administrative sweeper for expired/abandoned sessions (>90 min)
 router.post(
   '/sweep-abandoned',
-  requireRole(['STORE_MANAGER']),
+  requireRole(['ADMIN']),
   (req, res, next) => sessionController.sweepAbandoned(req, res, next)
 );
 

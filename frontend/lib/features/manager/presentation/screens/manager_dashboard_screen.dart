@@ -6,7 +6,7 @@ import '../../../../core/widgets/status_badge.dart';
 import '../../data/models/manager_metrics_model.dart';
 import '../../data/repositories/manager_repository.dart';
 
-/// Store Manager Executive Dashboard (Screen MGR-01)
+/// Admin Executive Dashboard (Screen MGR-01)
 /// Reference: docs/FRONTEND_SPEC.md Screen MGR-01 & docs/TECHNICAL_ARCHITECTURE.md Section 13 & 20
 class ManagerDashboardScreen extends StatefulWidget {
   final ManagerRepository? repository;
@@ -18,7 +18,7 @@ class ManagerDashboardScreen extends StatefulWidget {
   const ManagerDashboardScreen({
     super.key,
     this.repository,
-    this.userRole = 'STORE_MANAGER',
+    this.userRole = 'ADMIN',
     this.storeId = 'STORE-ISB-01',
     this.onRefresh,
     this.onLogout,
@@ -43,7 +43,7 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
     _loadMetrics();
   }
 
-  bool get _isAuthorized => widget.userRole == 'STORE_MANAGER';
+  bool get _isAuthorized => widget.userRole == 'ADMIN';
 
   Future<void> _loadMetrics() async {
     if (!_isAuthorized) return;
@@ -87,7 +87,7 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
                 const Icon(Icons.gpp_bad_outlined, size: 72, color: AppColors.alertRed),
                 const SizedBox(height: 16),
                 const Text(
-                  'Store Manager Access Only',
+                  'Admin Access Only',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -928,7 +928,7 @@ class _ManagerDashboardScreenState extends State<ManagerDashboardScreen> {
               return Row(
                 children: [
                   Icon(
-                    member.role == 'STORE_MANAGER'
+                    member.role == 'ADMIN'
                         ? Icons.admin_panel_settings
                         : member.role == 'GATE_GUARD'
                             ? Icons.security

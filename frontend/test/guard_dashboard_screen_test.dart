@@ -301,9 +301,9 @@ void main() {
       expect(find.byKey(const Key('guard_search_input')), findsNothing);
     });
 
-    testWidgets('Locks the guard dashboard for STORE_MANAGER (FR08-01)',
+    testWidgets('Locks the guard dashboard for ADMIN (FR08-01)',
         (tester) async {
-      await tester.pumpWidget(createWidgetUnderTest(userRole: 'STORE_MANAGER'));
+      await tester.pumpWidget(createWidgetUnderTest(userRole: 'ADMIN'));
       await tester.pumpAndSettle();
 
       expect(find.text('Gate Guard Terminal Locked'), findsOneWidget);

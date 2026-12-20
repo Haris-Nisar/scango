@@ -120,6 +120,6 @@ for (const collection of ['shopping_sessions', 'sessions']) {
 }
 const policy = rules.split('function canReadSession() {')[1].split('}')[0];
 assert.equal(policy.replace(/\s+/g, ' ').trim(),
-  "return isOwner(resource.data.customer_uid) || hasRole('CASHIER') || hasRole('GATE_GUARD') || hasRole('STORE_MANAGER') || hasRole('ADMIN');");
+  "return isOwner(resource.data.customer_uid) || hasRole('CASHIER') || hasRole('GATE_GUARD') || hasRole('ADMIN');");
 assert.ok(!rules.includes('if true;'));
 console.log('Deployed session policy and backend copy verified');

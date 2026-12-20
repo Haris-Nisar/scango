@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Command Center | Happy Mart</title>
-  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/manager-Co9rOHet.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-BC00xZtb.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-_h8ClZ9R.css">
+  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
+  <script type="module" crossorigin src="/assets/manager-DykX665f.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-C92cTqvi.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-D91O9v6b.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Luxury Header -->
@@ -18,9 +18,9 @@
       </svg><span>Happy Mart</span></a>
     <div class="account-tools"><a href="/">Terminals</a><span id="admin-user-name"></span><button id="admin-logout-btn">Sign out</button></div>
   </div></header>
-  <div class="workspace-heading"><div><h1>Store manager</h1><p>Review store activity, staff access and stations.</p></div><button class="secondary-action" id="refresh-mgr-btn">Refresh data</button></div>
+  <div class="workspace-heading"><div><h1>Admin</h1><p>Review store activity, staff access and stations.</p></div><button class="secondary-action" id="refresh-mgr-btn">Refresh data</button></div>
 
-  <nav class="manager-nav" aria-label="Store manager sections">
+  <nav class="manager-nav" aria-label="Admin sections">
     <div>
       <a href="/manager.html#analytics" data-section="analytics" aria-current="page">Overview</a>
       <a href="/manager.html#staff" data-section="staff">Staff</a>
@@ -36,20 +36,14 @@
     <!-- TAB 1: ANALYTICS & OPERATIONS VIEW -->
     <!-- ========================================== -->
     <div id="view-analytics" class="space-y-6">
-      <section class="premium-card p-6" aria-labelledby="usage-title">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h2 class="text-lg font-bold" id="usage-title">Database usage today</h2>
-          <strong id="usage-tier" role="status"></strong>
-        </div>
-        <p id="usage-source" class="text-sm text-slate-600 mt-2">Checking usage…</p>
-        <div id="usage-totals" class="grid gap-4 sm:grid-cols-2 mt-4"></div>
-        <details class="mt-4">
-          <summary class="cursor-pointer font-semibold" id="usage-budget">Daily read targets</summary>
-          <p id="usage-scope" class="text-sm text-slate-600 mt-2"></p>
-          <div id="usage-modules" class="grid gap-4 sm:grid-cols-2 mt-4"></div>
-        </details>
-      </section>
       <p id="analytics-status" role="status" class="hidden form-error"></p>
+      <div class="period-bar">
+        <p class="period-label" id="period-caption">Showing today</p>
+        <div class="period-toggle" role="group" aria-label="Report period">
+          <button type="button" data-period="daily" aria-pressed="true">Daily</button>
+          <button type="button" data-period="weekly" aria-pressed="false">Weekly</button>
+        </div>
+      </div>
       <!-- 5 Top Executive KPI Cards -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
         <div class="premium-card p-5 shadow-sm">
@@ -60,12 +54,12 @@
         <div class="premium-card p-5 shadow-sm">
           <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Completed Sessions</span>
           <span class="text-3xl font-extrabold font-mono text-emerald-700 mt-2 block" id="m-completed-sessions">--</span>
-          <span class="text-xs text-slate-500 mt-1">Exited store today</span>
+          <span class="text-xs text-slate-500 mt-1" data-period-text="Exited store">Exited store today</span>
         </div>
         <div class="premium-card p-5 shadow-sm">
           <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Settled Revenue</span>
           <span class="text-2xl font-extrabold font-mono text-emerald-700 mt-2 block" id="m-settled-revenue">&mdash;</span>
-          <span class="text-xs text-slate-500 mt-1">Payments received today</span>
+          <span class="text-xs text-slate-500 mt-1" data-period-text="Payments received">Payments received today</span>
         </div>
         <div class="premium-card p-5 shadow-sm">
           <span class="text-xs text-slate-500 uppercase tracking-wider font-medium block">Security Alerts</span>
@@ -79,29 +73,27 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Hourly Curve (8 cols) -->
         <div class="lg:col-span-8 premium-card p-6 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
+          <div class="chart-head">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Hourly revenue</h2>
-              <p class="text-xs text-slate-500">Peak trading windows and volume distribution</p>
+              <h2 class="text-base font-bold text-slate-900" id="chart-title">Hourly revenue</h2>
+              <p class="text-xs text-slate-500" id="chart-subtitle">Peak trading windows and volume distribution</p>
             </div>
-            <span class="text-xs font-mono text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded font-medium">Today</span>
+            <span class="chart-chip" id="chart-chip">Today</span>
           </div>
-
-          <div class="h-64 flex items-end gap-2 pt-6 pb-2 border-b border-slate-100" id="hourly-bars-container">
-            <!-- Injected via manager.js -->
-          </div>
+          <dl class="chart-stats" id="chart-stats"></dl>
+          <div id="hourly-bars-container" class="rev-chart" role="img" aria-label="Revenue chart"></div>
         </div>
 
         <!-- Payment Breakdown (4 cols) -->
         <div class="lg:col-span-4 premium-card p-6 shadow-sm flex flex-col justify-between">
           <div>
             <h2 class="text-base font-bold text-slate-900 mb-1">Payment Distribution</h2>
-            <p class="text-xs text-slate-500 mb-4">Digital Wallets vs Cash-at-Counter</p>
+            <p class="text-xs text-slate-500 mb-4">Online payments vs Cash-at-Counter</p>
 
             <div class="space-y-4">
               <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                 <div class="flex justify-between text-xs mb-1">
-                  <span class="font-bold text-slate-900">JazzCash / EasyPaisa</span>
+                  <span class="font-bold text-slate-900">Online (wallet / card / bank)</span>
                   <span class="font-mono text-brand font-bold" id="m-digital-total">&mdash;</span>
                 </div>
                 <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden my-2">
@@ -323,8 +315,7 @@
           >
             <option value="CASHIER">CASHIER (Counter POS & Cash Settlements)</option>
             <option value="GATE_GUARD">GATE_GUARD (Turnstile QR Security Station)</option>
-            <option value="STORE_MANAGER">STORE_MANAGER (Operations & Floor Manager)</option>
-            <option value="ADMIN">ADMIN (Full Superuser Access)</option>
+            <option value="ADMIN">ADMIN (Store admin &amp; manager)</option>
           </select>
         </div>
 
@@ -350,6 +341,6 @@
 
   <!-- Footer -->
 
-
+
 </body>
 </html>

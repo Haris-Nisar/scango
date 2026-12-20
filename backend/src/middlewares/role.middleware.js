@@ -8,14 +8,15 @@
 
 const { errorResponse } = require('../utils/apiResponse');
 const logger = require('../config/logger');
+const { normalizeRole } = require('../utils/roles');
 
-const VALID_ROLES = ['CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER', 'ADMIN'];
+const VALID_ROLES = ['CUSTOMER', 'CASHIER', 'GATE_GUARD', 'ADMIN'];
 
 /**
  * Middleware factory enforcing permitted user roles
  * @param {string|string[]} allowedRoles - Single role string or array of permitted role strings
  */
-const requireRole = (allowedRoles) => {
+const requireRole = (allowedRoles, { strict = false } = {}) => {
   const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
 
   return (req, res, next) => {
@@ -30,10 +31,11 @@ const requireRole = (allowedRoles) => {
       );
     }
 
-    const userRole = req.user.role;
+    const userRole = normalizeRole(req.user.role);
 
     // 2. Check if user role matches one of the allowed roles (ADMIN has superuser access)
-    if (userRole !== 'ADMIN' && !roles.includes(userRole)) {
+    // strict: workstation endpoints (cashier, gate) are for that role only; ADMIN is not a superuser there.
+    if ((strict || userRole !== 'ADMIN') && !roles.includes(userRole)) {
       logger.warn(
         `Access denied for UID=${req.user.uid} with Role=${userRole}. Required one of: [${roles.join(', ')}]`
       );

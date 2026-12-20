@@ -182,3 +182,7 @@ This changed on 12 Dec 2026 (`GET /api/v1/gate/stats`); before that, the browser
 - A receipt QR is **Valid** until used or until 24 hours after payment (`RECEIPT_TTL_HOURS`); after that it is rejected as **Expired**. **Used** is enforced as before.
 - The hold is a flag on the session, not a separate Flagged status; mention that if the SDD data dictionary lists Flagged.
 
+## (q) One admin role, period filter, alert resolution, demo payments
+- **Store Manager = Admin.** There is a single `ADMIN` role everywhere (API, web terminals, app). Accounts that still carry the old `STORE_MANAGER` claim are treated as `ADMIN` automatically. Cashier and gate endpoints stay exclusive to their own roles.
+- **Admin overview:** the "Database usage" card is removed; sessions, revenue, payment mix and the chart can be viewed **Daily** or **Weekly**; each security alert has a **Resolve** action (stored in `alert_resolutions`, audit logs are never edited).
+- **Online payments (demo):** with `PAYMENT_MODE=sandbox` JazzCash, EasyPaisa, Card and HBL settle instantly through the simulated gateway and mark the session PAID. JazzCash and EasyPaisa carry a DEMO tag in the app.

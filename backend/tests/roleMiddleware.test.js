@@ -16,14 +16,14 @@ async function runRoleMiddlewareTests() {
   await auth.setCustomUserClaims('usr_customer_salman', { role: 'CUSTOMER' });
   await auth.setCustomUserClaims('usr_staff_cashier', { role: 'CASHIER' });
   await auth.setCustomUserClaims('usr_staff_guard', { role: 'GATE_GUARD' });
-  await auth.setCustomUserClaims('usr_staff_manager', { role: 'STORE_MANAGER' });
+  await auth.setCustomUserClaims('usr_staff_manager', { role: 'ADMIN' });
 
   // Create Express App
   const app = express();
   app.use(express.json());
 
   // 1. Unauthenticated invocation test route (missing verifyAuth)
-  app.get('/test/unauth-guard', requireRole('STORE_MANAGER'), (req, res) => {
+  app.get('/test/unauth-guard', requireRole('ADMIN'), (req, res) => {
     return successResponse(res, { ok: true });
   });
 
@@ -41,7 +41,7 @@ async function runRoleMiddlewareTests() {
   app.get(
     '/test/staff-restricted',
     verifyAuth,
-    requireRole(['CASHIER', 'STORE_MANAGER']),
+    requireRole(['CASHIER', 'ADMIN']),
     (req, res) => {
       return successResponse(res, { message: 'Station authorized', role: req.user.role });
     }
@@ -139,8 +139,8 @@ async function runRoleMiddlewareTests() {
     }
     console.log('✅ Test 4 PASSED: 200 OK for authorized Gate Guard role');
 
-    // Test 5: Multi-role allowance: [CASHIER, STORE_MANAGER]
-    console.log('[TEST] Test 5: Multi-role route [CASHIER, STORE_MANAGER]');
+    // Test 5: Multi-role allowance: [CASHIER, ADMIN]
+    console.log('[TEST] Test 5: Multi-role route [CASHIER, ADMIN]');
     // Customer should be blocked (403)
     const multiBlockedRes = await makeRequest({
       path: '/test/staff-restricted',

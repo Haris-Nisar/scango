@@ -24,7 +24,7 @@ class MockManagerRepository implements ManagerRepository {
 void main() {
   Widget createTestWidget({
     ManagerRepository? repository,
-    String userRole = 'STORE_MANAGER',
+    String userRole = 'ADMIN',
     String storeId = 'STORE-ISB-01',
     VoidCallback? onRefresh,
   }) {
@@ -39,7 +39,7 @@ void main() {
   }
 
   group('ManagerDashboardScreen (Screen MGR-01) Widget Tests', () {
-    testWidgets('1. Access Denied when role is not STORE_MANAGER', (tester) async {
+    testWidgets('1. Access Denied when role is not ADMIN', (tester) async {
       final mockRepo = MockManagerRepository();
 
       await tester.pumpWidget(createTestWidget(
@@ -49,17 +49,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Access Denied'), findsOneWidget);
-      expect(find.text('Store Manager Access Only'), findsOneWidget);
+      expect(find.text('Admin Access Only'), findsOneWidget);
       expect(find.textContaining('CASHIER'), findsOneWidget);
       expect(mockRepo.callCount, 0); // Repository not called if unauthorized
     });
 
-    testWidgets('2. Renders Dashboard Header, Live Sync badge, and Store ID for STORE_MANAGER', (tester) async {
+    testWidgets('2. Renders Dashboard Header, Live Sync badge, and Store ID for ADMIN', (tester) async {
       final mockRepo = MockManagerRepository();
 
       await tester.pumpWidget(createTestWidget(
         repository: mockRepo,
-        userRole: 'STORE_MANAGER',
+        userRole: 'ADMIN',
         storeId: 'STORE-ISB-01',
       ));
       await tester.pumpAndSettle();
@@ -155,7 +155,7 @@ void main() {
 
       // Floor Staff On-Duty Roster
       expect(find.text('Floor Staff On-Duty Roster'), findsOneWidget);
-      expect(find.text('Zahid Khan (Store Manager)'), findsOneWidget);
+      expect(find.text('Zahid Khan (Admin)'), findsOneWidget);
       expect(find.text('Tariq Mehmood (Exit Turnstile Guard)'), findsOneWidget);
       expect(find.text('ON_DUTY'), findsWidgets);
     });

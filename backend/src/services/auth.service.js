@@ -1,3 +1,4 @@
+const { normalizeRole } = require('../utils/roles');
 const crypto = require('crypto');
 const { db, auth } = require('../config/firebase');
 const logger = require('../config/logger');
@@ -109,8 +110,9 @@ class AuthService {
     }
     const { idToken } = await response.json();
     const identity = await auth.verifyIdToken(idToken, true);
-    const { role, uid } = identity;
-    if (!['ADMIN', 'STORE_MANAGER', 'CASHIER', 'GATE_GUARD'].includes(role) ||
+    const { uid } = identity;
+    const role = normalizeRole(identity.role);
+    if (!['ADMIN', 'CASHIER', 'GATE_GUARD'].includes(role) ||
         (requiredRole && requiredRole !== 'ALL' &&
         (role !== 'ADMIN' || ['CASHIER', 'GATE_GUARD'].includes(requiredRole)) && requiredRole !== role)) {
       throw Object.assign(new Error('This account cannot access this workstation'), { statusCode: 403, code: 'ROLE_MISMATCH' });

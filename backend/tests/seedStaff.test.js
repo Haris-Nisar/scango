@@ -33,10 +33,10 @@ async function runSeedStaffTests() {
     console.log('✅ Gate Guard profile verified in Firestore (Role: GATE_GUARD)');
 
     const managerDoc = await db.collection('users').doc('staff_manager_01').get();
-    if (!managerDoc.exists || managerDoc.data().role !== 'STORE_MANAGER') {
+    if (!managerDoc.exists || managerDoc.data().role !== 'ADMIN') {
       throw new Error('Store Manager document missing or invalid role in Firestore');
     }
-    console.log('✅ Store Manager profile verified in Firestore (Role: STORE_MANAGER)');
+    console.log('✅ Store Manager profile verified in Firestore (Role: ADMIN)');
 
     // 3. Verify Firebase Auth Custom Claims
     console.log('[TEST] Step 3: Verifying Auth Custom Claims...');
@@ -51,10 +51,10 @@ async function runSeedStaffTests() {
     }
 
     const managerAuth = await auth.getUser('staff_manager_01');
-    if (managerAuth.customClaims?.role !== 'STORE_MANAGER') {
-      throw new Error(`Expected STORE_MANAGER claim on manager user but got ${managerAuth.customClaims?.role}`);
+    if (managerAuth.customClaims?.role !== 'ADMIN') {
+      throw new Error(`Expected ADMIN claim on manager user but got ${managerAuth.customClaims?.role}`);
     }
-    console.log('✅ Step 3 PASSED: Custom user claims verified for all roles (CASHIER, GATE_GUARD, STORE_MANAGER)');
+    console.log('✅ Step 3 PASSED: Custom user claims verified for all roles (CASHIER, GATE_GUARD, ADMIN)');
 
     // 4. Test Idempotency (Re-run seeding)
     console.log('[TEST] Step 4: Testing idempotency (re-running seedStaffAccounts)...');

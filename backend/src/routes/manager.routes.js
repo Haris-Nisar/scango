@@ -9,9 +9,9 @@ const { requireRole } = require('../middlewares/role.middleware');
  * Reference: docs/TECHNICAL_ARCHITECTURE.md Section 13
  */
 
-// All manager routes require valid JWT and STORE_MANAGER or ADMIN role
+// All manager routes require valid JWT and ADMIN role
 router.use(verifyAuth);
-router.use(requireRole(['STORE_MANAGER', 'ADMIN']));
+router.use(requireRole(['ADMIN']));
 
 /**
  * GET /api/v1/manager/metrics
@@ -35,21 +35,21 @@ router.get('/usage', async (req, res, next) => {
  * DELETE /api/v1/manager/staff/:id
  */
 router.get('/staff', managerController.getStaffList);
-router.post('/staff', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.createStaff);
-router.patch('/staff/:id/access', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.updateStaffAccess);
-router.patch('/staff/:id/toggle', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.toggleStaffStatus);
-router.delete('/staff/:id', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.deleteStaff);
+router.post('/staff', requireRole(['ADMIN']), managerController.createStaff);
+router.patch('/staff/:id/access', requireRole(['ADMIN']), managerController.updateStaffAccess);
+router.patch('/staff/:id/toggle', requireRole(['ADMIN']), managerController.toggleStaffStatus);
+router.delete('/staff/:id', requireRole(['ADMIN']), managerController.deleteStaff);
 
 /**
  * Gate Screens & Station Turnstile Control
  * GET /api/v1/manager/stations
  * POST /api/v1/manager/stations/toggle
- * DELETE /api/v1/manager/stations/:id (ADMIN or STORE_MANAGER)
+ * DELETE /api/v1/manager/stations/:id (ADMIN)
  */
 router.post('/stations', managerController.createStation);
 router.get('/stations', managerController.getStations);
 router.post('/stations/toggle', managerController.toggleStation);
-router.delete('/stations/:id', requireRole(['ADMIN', 'STORE_MANAGER']), managerController.deleteStation);
+router.delete('/stations/:id', requireRole(['ADMIN']), managerController.deleteStation);
 
 /**
  * Audit Log Endpoints (EPIC-17 / SG-049)
@@ -65,6 +65,7 @@ router.get('/audit-logs/:id', managerController.getAuditLogById);
  * GET /api/v1/manager/security-alerts/summary
  * PATCH /api/v1/manager/security-alerts/:id/resolve
  */
+router.post('/alerts/:id/resolve', managerController.resolveOverviewAlert);
 router.get('/security-alerts', managerController.getSecurityAlerts);
 router.get('/security-alerts/summary', managerController.getSecurityAlertsSummary);
 router.patch('/security-alerts/:id/resolve', managerController.resolveSecurityAlert);

@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { ManagerApi, StaffAuth } from './api.js';
 
-if (!['ADMIN', 'STORE_MANAGER'].includes(StaffAuth.getUser()?.role)) {
+if (StaffAuth.getUser()?.role !== 'ADMIN') {
   window.location.replace('/');
   throw new Error('Administrator access required');
 }

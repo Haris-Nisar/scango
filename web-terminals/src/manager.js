@@ -1,9 +1,8 @@
-import { loadUsage } from './usage.js';
 import { ManagerApi, StaffAuth, StaffRoles, AuthApi } from './api.js';
 
 // Auth Validation
 const currentUser = StaffAuth.getUser();
-if (!currentUser || (currentUser.role !== 'ADMIN' && currentUser.role !== 'STORE_MANAGER')) {
+if (!currentUser || currentUser.role !== 'ADMIN') {
   window.location.replace('/index.html');
   throw new Error('Staff sign-in required');
 }
@@ -96,17 +95,55 @@ function formatPkr(val) {
 }
 
 let nextOverview = 0;
-async function loadAnalytics() {
-  const tier = await loadUsage();
-  nextOverview = Date.now() + (tier === 'normal' ? 60000 : 300000);
-  if (['restricted', 'critical', 'exhausted'].includes(tier)) {
-    const status = document.getElementById('analytics-status');
-    status.textContent = 'Overview paused to conserve quota. Previous figures may be out of date.';
-    status.classList.remove('hidden');
+let period = 'daily';
+
+const shortPkr = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
+
+function renderRevenueChart(points, byDay) {
+  const root = hourlyBarsContainer;
+  if (!root) return;
+  document.getElementById('chart-title').textContent = byDay ? 'Daily revenue' : 'Hourly revenue';
+  document.getElementById('chart-subtitle').textContent = byDay ? 'Revenue for each of the last 7 days' : 'Peak trading windows and volume distribution';
+  document.getElementById('chart-chip').textContent = byDay ? 'Last 7 days' : 'Today';
+  const total = points.reduce((s, p) => s + p.revenue, 0);
+  const peak = points.reduce((best, p) => (p.revenue > (best?.revenue ?? 0) ? p : best), null);
+  document.getElementById('chart-stats').innerHTML = `
+    <div><dt>Total</dt><dd>${formatPkr(total)}</dd></div>
+    <div><dt>Peak ${byDay ? 'day' : 'hour'}</dt><dd>${peak ? escapeHtml(peak.hour) : '\u2014'}</dd></div>
+    <div><dt>Average per ${byDay ? 'day' : 'hour'}</dt><dd>${formatPkr(points.length ? total / points.length : 0)}</dd></div>`;
+  if (!points.length || total === 0) {
+    root.innerHTML = '<div class="rev-empty">No revenue recorded for this period yet.</div>';
     return;
   }
+  const niceMax = (() => { const m = Math.max(...points.map(p => p.revenue)); const mag = 10 ** Math.floor(Math.log10(m)); return Math.ceil(m / mag) * mag; })();
+  root.innerHTML = `
+    <div class="rev-axis"><span>${shortPkr(niceMax)}</span><span>${shortPkr(niceMax / 2)}</span><span>0</span></div>
+    <div class="rev-plot">
+      <div class="rev-grid"><i></i><i></i><i></i></div>
+      <div class="rev-bars">${points.map(p => {
+        const pct = Math.max(p.revenue ? 3 : 0, Math.round((p.revenue / niceMax) * 100));
+        return `<div class="rev-col${peak && p.hour === peak.hour ? ' peak' : ''}" title="${escapeHtml(p.hour)}: ${formatPkr(p.revenue)}">
+          <span class="rev-val">${p.revenue ? shortPkr(p.revenue) : ''}</span>
+          <div class="rev-bar" style="height:${pct}%"></div>
+        </div>`;
+      }).join('')}</div>
+      <div class="rev-labels">${points.map(p => `<span>${escapeHtml(byDay ? p.hour : p.hour.replace(':00', ''))}</span>`).join('')}</div>
+    </div>`;
+}
+
+function setPeriod(next) {
+  period = next;
+  const weekly = next === 'weekly';
+  document.querySelectorAll('[data-period]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.period === next)));
+  document.getElementById('period-caption').textContent = weekly ? 'Showing the last 7 days' : 'Showing today';
+  document.querySelectorAll('[data-period-text]').forEach(node => { node.textContent = node.dataset.periodText + (weekly ? ' in the last 7 days' : ' today'); });
+  loadAnalytics();
+}
+document.querySelectorAll('[data-period]').forEach(btn => btn.addEventListener('click', () => setPeriod(btn.dataset.period)));
+async function loadAnalytics() {
+  nextOverview = Date.now() + 60000;
   try {
-    const res = await ManagerApi.getMetrics('STORE-ISB-01');
+    const res = await ManagerApi.getMetrics('STORE-ISB-01', period);
     const data = res.data;
     document.getElementById('analytics-status').classList.add('hidden');
 
@@ -116,30 +153,15 @@ async function loadAnalytics() {
     if (mSettledRevenue) mSettledRevenue.textContent = formatPkr(data.kpis?.total_revenue_today ?? data.summary?.total_revenue_settled ?? 0);
     if (mSecurityAlerts) mSecurityAlerts.textContent = data.kpis?.fraud_alerts_count ?? data.summary?.security_incidents ?? 0;
 
-    // 2. Hourly Sales Velocity Bars
-    const hours = data.hourly_revenue_curve || [];
-
-    const maxRev = Math.max(...hours.map(h => h.revenue), 1);
-    if (hourlyBarsContainer) {
-      hourlyBarsContainer.innerHTML = hours.map(h => {
-        const heightPercent = Math.round((h.revenue / maxRev) * 100);
-        return `
-          <div class="flex-1 flex flex-col items-center justify-end h-full group">
-            <div class="text-[10px] font-mono text-slate-600 opacity-0 group-hover:opacity-100 transition mb-1 font-semibold">${formatPkr(h.revenue)}</div>
-            <div class="w-full bg-brand-100 group-hover:bg-brand rounded-t-lg transition-all duration-300" style="height: ${heightPercent}%;"></div>
-            <div class="text-[11px] font-mono text-slate-500 mt-2 font-medium">${h.hour}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    if (!hours.length) hourlyBarsContainer.textContent = 'No hourly revenue recorded.';
+    // 2. Revenue chart (hourly for daily, per-day for weekly)
+    renderRevenueChart(data.hourly_revenue_curve || [], data.chart_mode === 'daily');
 
     // 3. Payment Distribution
     const distribution = data.payment_distribution || {};
+    const online = ['jazzcash', 'easypaisa', 'card', 'other'];
     const digital = {
-      amount: (distribution.jazzcash?.amount || 0) + (distribution.easypaisa?.amount || 0),
-      count: (distribution.jazzcash?.count || 0) + (distribution.easypaisa?.count || 0),
+      amount: online.reduce((sum, key) => sum + (distribution[key]?.amount || 0), 0),
+      count: online.reduce((sum, key) => sum + (distribution[key]?.count || 0), 0),
     };
     const cash = distribution.cash || { amount: 0, count: 0 };
     const grand = (digital.amount || 0) + (cash.amount || 0) || 1;
@@ -193,11 +215,23 @@ async function loadAnalytics() {
               <span class="font-bold text-red-900 block">${escapeHtml(a.title || a.anomaly_type || a.action || a.event_type || 'Security Alert')}</span>
               <p class="text-red-700 text-[11px] mt-0.5">${escapeHtml(formatAlertDetails(a))}</p>
             </div>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-200 text-red-800 shrink-0">
-              ${escapeHtml(a.severity || 'HIGH')}
-            </span>
+            <div class="alert-actions">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-200 text-red-800 shrink-0">
+                ${escapeHtml(a.severity || 'HIGH')}
+              </span>
+              <button type="button" class="resolve-alert-btn" data-alert-id="${escapeHtml(a.alert_id || '')}">Resolve</button>
+            </div>
           </div>
         `).join('');
+        securityAlertsContainer.querySelectorAll('.resolve-alert-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+              await ManagerApi.resolveAlert(btn.dataset.alertId);
+              await loadAnalytics();
+            } catch (_) { btn.disabled = false; }
+          });
+        });
       }
     }
 
@@ -623,7 +657,7 @@ async function loadStations() {
                 ${isEnabled ? 'Disable Screen' : 'Enable Screen'}
               </button>
 
-              ${['ADMIN', 'STORE_MANAGER'].includes(currentUser?.role) ? `
+              ${currentUser?.role === 'ADMIN' ? `
                 <button
                   type="button"
                   data-station-id="${escapeStationText(st.id)}"

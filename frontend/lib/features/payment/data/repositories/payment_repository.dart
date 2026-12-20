@@ -33,10 +33,12 @@ class DefaultPaymentRepository implements PaymentRepository {
     final gateway = switch (channel) {
       PaymentChannel.savedJazzCash => 'JAZZCASH',
       PaymentChannel.easyPaisa => 'EASYPAISA',
+      PaymentChannel.creditDebitCard => 'CARD',
+      PaymentChannel.hblBank => 'HBL',
       _ => throw UnsupportedError('Payment method unavailable'),
     };
     return _api.request('POST', '/payments/online/initiate', data: {
-      'session_id': sessionId, 'gateway': gateway, 'mobile_number': mobileNumber,
+      'session_id': sessionId, 'gateway': gateway, if (mobileNumber.isNotEmpty) 'mobile_number': mobileNumber,
       'cnic_last4': ?cnicLast4,
     });
   }

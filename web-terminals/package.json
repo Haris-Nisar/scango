@@ -1,7 +1,7 @@
 {
   "name": "scango-web-terminals",
   "version": "1.0.0",
-  "description": "Scan&Go - Dedicated Web Terminals for Cashier, Gate Guard & Store Manager",
+  "description": "Scan&Go - Dedicated Web Terminals for Cashier, Gate Guard & Admin",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

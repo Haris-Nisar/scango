@@ -77,7 +77,7 @@ async function runTests() {
 
     // Setup Test Users with Roles
     const managerUser = await auth.createUser({ email: `mgr_audit_${timestamp}@scango.pk` });
-    await auth.setCustomUserClaims(managerUser.uid, { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims(managerUser.uid, { role: 'ADMIN' });
     const managerToken = managerUser.uid;
 
     const cashierUser = await auth.createUser({ email: `cashier_audit_${timestamp}@scango.pk` });
@@ -166,7 +166,7 @@ async function runTests() {
     const managerRes = await makeRequest('GET', '/manager/audit-logs', null, {
       Authorization: `Bearer ${managerToken}`,
     });
-    assert(managerRes.status === 200, 'Authorizes STORE_MANAGER with 200 OK');
+    assert(managerRes.status === 200, 'Authorizes ADMIN with 200 OK');
     assert(managerRes.body.success === true, 'Returns standard success response');
     assert(Array.isArray(managerRes.body.data.logs), 'Returns logs array');
     assert(typeof managerRes.body.data.total === 'number', 'Returns total count');

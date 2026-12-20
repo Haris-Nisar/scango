@@ -240,7 +240,7 @@ class SessionService {
       throw err;
     }
 
-    // Role check: Customer can only cancel their OWN session; STORE_MANAGER can override
+    // Role check: Customer can only cancel their OWN session; ADMIN can override
     if (role === 'CUSTOMER' && session.customer_uid !== customerUid) {
       const err = new Error("Access forbidden: You cannot cancel another customer's session.");
       err.code = 'FORBIDDEN';
@@ -271,7 +271,7 @@ class SessionService {
     }
 
     const now = new Date().toISOString();
-    const cancelReason = reason || (role === 'STORE_MANAGER' ? 'MANAGER_OVERRIDE_CANCEL' : 'USER_CANCELLED');
+    const cancelReason = reason || (role === 'ADMIN' ? 'MANAGER_OVERRIDE_CANCEL' : 'USER_CANCELLED');
 
     // Security check: High value cart cancellation anomaly alert (BR / SECURITY_AND_ACCESS >= Rs. 10,000)
     if (session.total_amount && session.total_amount >= 10000) {

@@ -4,7 +4,7 @@ const { requireRole } = require('../middlewares/role.middleware');
 const { successResponse } = require('../utils/apiResponse');
 const taxes = require('../services/tax.service');
 
-router.use(verifyAuth, requireRole(['STORE_MANAGER', 'ADMIN']));
+router.use(verifyAuth, requireRole(['ADMIN']));
 router.get('/', async (req, res, next) => {
   try { return successResponse(res, { rates: await taxes.listRates() }); }
   catch (error) { next(error); }

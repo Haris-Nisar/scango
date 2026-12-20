@@ -1,1 +1,0 @@
-import{S as o}from"./api-BC00xZtb.js";import{P as r,c}from"./portals-CA1bIEON.js";const t=o.getUser();for(const a of document.querySelectorAll("[data-portal]")){const e=r[a.dataset.portal];t&&c(t.role,e)&&(a.href=e.path,a.querySelector("[data-cta]").textContent="Open as "+(t.name||t.email))}

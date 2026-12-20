@@ -47,9 +47,9 @@ const DEFAULT_STAFF_ACCOUNTS = [
   {
     uid: 'staff_manager_01',
     email: 'manager@scango.pk',
-    full_name: 'Hafiz Anas (Store Manager)',
+    full_name: 'Hafiz Anas (Admin)',
     phone: '03001234567',
-    role: 'STORE_MANAGER',
+    role: 'ADMIN',
     assigned_station: 'STORE-ISB-01',
   },
 ];

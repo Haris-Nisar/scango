@@ -27,10 +27,12 @@ service cloud.firestore {
 
     /**
      * Checks if the authenticated user possesses the specified custom claim role.
-     * Roles: 'CUSTOMER', 'CASHIER', 'GATE_GUARD', 'STORE_MANAGER'
+     * Roles: 'CUSTOMER', 'CASHIER', 'GATE_GUARD', 'ADMIN'
      */
     function hasRole(role) {
-      return isAuthenticated() && request.auth.token.role == role;
+      // STORE_MANAGER is the legacy name of ADMIN (one role).
+      return isAuthenticated() && (request.auth.token.role == role
+        || (role == 'ADMIN' && request.auth.token.role == 'STORE_MANAGER'));
     }
 
     /**
@@ -49,12 +51,12 @@ service cloud.firestore {
     // - Update: Owner (strictly prohibited from modifying 'role' claim/field) or Store Manager
     // - Delete: Forbidden (accounts cannot be deleted directly from client SDKs)
     match /users/{userId} {
-      allow read: if isOwner(userId) || hasRole('STORE_MANAGER');
+      allow read: if isOwner(userId) || hasRole('ADMIN');
 
       allow create: if isOwner(userId) && request.resource.data.role == 'CUSTOMER';
 
       allow update: if (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
-                    || hasRole('STORE_MANAGER');
+                    || hasRole('ADMIN');
 
       allow delete: if false;
     }
@@ -68,7 +70,7 @@ service cloud.firestore {
     match /products/{barcode} {
       allow read: if isAuthenticated();
 
-      allow write: if hasRole('STORE_MANAGER');
+      allow write: if hasRole('ADMIN');
     }
 
     // =========================================================================
@@ -77,7 +79,7 @@ service cloud.firestore {
     // Document ID: Session ID (e.g. 'SE-233689-AU')
     function canReadSession() {
       return isOwner(resource.data.customer_uid) || hasRole('CASHIER') ||
-        hasRole('GATE_GUARD') || hasRole('STORE_MANAGER') || hasRole('ADMIN');
+        hasRole('GATE_GUARD') || hasRole('ADMIN');
     }
 
     match /shopping_sessions/{sessionId} {
@@ -99,7 +101,7 @@ service cloud.firestore {
     // - Update: Forbidden (logs are strictly immutable)
     // - Delete: Forbidden (tampering/erasure prevention)
     match /audit_logs/{logId} {
-      allow read: if hasRole('STORE_MANAGER');
+      allow read: if hasRole('ADMIN');
 
       allow create: if false;
 

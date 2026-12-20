@@ -13,7 +13,7 @@ async function runSessionStartTests() {
   console.log('================================================================\n');
 
   // Setup staff custom claims
-  await auth.setCustomUserClaims('staff_mgr_01', { role: 'STORE_MANAGER' });
+  await auth.setCustomUserClaims('staff_mgr_01', { role: 'ADMIN' });
   await auth.setCustomUserClaims('staff_cashier_01', { role: 'CASHIER' });
   await auth.setCustomUserClaims('cust_salman_101', { role: 'CUSTOMER' });
   await auth.setCustomUserClaims('cust_other_202', { role: 'CUSTOMER' });
@@ -212,7 +212,7 @@ async function runSessionStartTests() {
     console.log('✅ Test 7 PASSED: 403 FORBIDDEN enforced on cross-customer session access.');
 
     // -------------------------------------------------------------
-    // Test 8: Staff (CASHIER & STORE_MANAGER) can view any customer's session
+    // Test 8: Staff (CASHIER & ADMIN) can view any customer's session
     // -------------------------------------------------------------
     console.log(`[TEST] Test 8: Staff Cashier accesses customer session`);
     const resCashier = await makeRequest({

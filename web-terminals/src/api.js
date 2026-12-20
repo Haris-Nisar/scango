@@ -3,7 +3,6 @@ import { toastSuccess, toastError } from './toast.js';
 export const StaffRoles = {
   CASHIER: 'CASHIER',
   GATE_GUARD: 'GATE_GUARD',
-  STORE_MANAGER: 'STORE_MANAGER',
   ADMIN: 'ADMIN'
 };
 
@@ -50,7 +49,7 @@ export const StaffAuth = {
   getUser() {
     if (!this.isAuthenticated()) return null;
     return {
-      role: localStorage.getItem('scango_staff_role'),
+      role: localStorage.getItem('scango_staff_role') === 'STORE_MANAGER' ? 'ADMIN' : localStorage.getItem('scango_staff_role'),
       uid: localStorage.getItem('scango_staff_uid'),
       email: localStorage.getItem('scango_staff_email'),
       name: localStorage.getItem('scango_staff_name') || 'Staff User'
@@ -99,6 +98,7 @@ const SUBJECTS = [
   [/^\/gate\/clear-exit/, 'Exit', 'cleared'],
   [/^\/products/, 'Product'],
   [/^\/tax-rates/, 'Tax rate'],
+  [/^\/manager\/alerts\/[^/]+\/resolve/, 'Security alert', 'resolved'],
   [/^\/manager\/staff/, 'Staff account'],
   [/^\/manager\/stations/, 'Station'],
 ];
@@ -240,11 +240,13 @@ export const GuardApi = {
   }
 };
 
-// Store Manager Service Calls
+// Admin (store manager) Service Calls
 export const ManagerApi = {
-  getUsage() { return apiRequest('/manager/usage'); },
-  async getMetrics(storeId = 'STORE-ISB-01') {
-    return apiRequest(`/manager/metrics?store_id=${encodeURIComponent(storeId)}`);
+  async getMetrics(storeId = 'STORE-ISB-01', period = 'daily') {
+    return apiRequest(`/manager/metrics?store_id=${encodeURIComponent(storeId)}&period=${encodeURIComponent(period)}`);
+  },
+  resolveAlert(id) {
+    return apiRequest(`/manager/alerts/${encodeURIComponent(id)}/resolve`, 'POST', {});
   },
 
   async getAuditLogs(limit = 50, action = null) {
@@ -255,12 +257,6 @@ export const ManagerApi = {
 
   async getSecurityAlerts() {
     return apiRequest('/manager/security-alerts');
-  },
-
-  async resolveAlert(alertId, resolutionNotes) {
-    return apiRequest(`/manager/security-alerts/${alertId}/resolve`, 'PATCH', {
-      resolution_notes: resolutionNotes
-    });
   },
 
   // Staff & Access Credentials Management (Admin Full Access)

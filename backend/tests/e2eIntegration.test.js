@@ -185,7 +185,7 @@ async function runE2ETests() {
   const MANAGER = {
     uid: 'e2e_manager_staff_301',
     email: 'manager.e2e@mart.pk',
-    role: 'STORE_MANAGER',
+    role: 'ADMIN',
   };
 
   let passedTests = 0;
@@ -208,7 +208,7 @@ async function runE2ETests() {
     await auth.setCustomUserClaims(CUSTOMER_CASH.uid, { role: 'CUSTOMER' });
     await auth.setCustomUserClaims(CASHIER.uid, { role: 'CASHIER' });
     await auth.setCustomUserClaims(GUARD.uid, { role: 'GATE_GUARD' });
-    await auth.setCustomUserClaims(MANAGER.uid, { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims(MANAGER.uid, { role: 'ADMIN' });
 
     const rate = { name: 'Standard', rate: 0.1, enabled: true };
     const denied = await makeRequest('POST', '/tax-rates', rate, authHeaders(CASHIER));

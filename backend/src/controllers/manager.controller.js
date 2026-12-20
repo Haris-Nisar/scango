@@ -17,11 +17,13 @@ class ManagerController {
       const storeId = req.query.store_id || 'STORE-ISB-01';
       const managerUid = req.user.uid;
       const managerRole = req.user.role;
+      const period = req.query.period === 'weekly' ? 'weekly' : 'daily';
 
       const metrics = await managerService.getMetrics({
         storeId,
         managerUid,
         managerRole,
+        period,
       });
 
       return successResponse(res, metrics, 200);
@@ -105,6 +107,23 @@ class ManagerController {
   }
 
   /**
+   * POST /api/v1/manager/alerts/:id/resolve
+   * Resolves an overview security alert (audit-log based)
+   */
+  async resolveOverviewAlert(req, res, next) {
+    try {
+      const result = await managerService.resolveAlert(req.params.id, {
+        notes: (req.body || {}).notes,
+        actorUid: req.user.uid,
+        actorRole: req.user.role,
+      });
+      return successResponse(res, result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * PATCH /api/v1/manager/security-alerts/:id/resolve
    * Resolves or acknowledges a security anomaly alert
    */
@@ -147,7 +166,7 @@ class ManagerController {
    */
   async updateStaffAccess(req, res, next) {
     try {
-      return successResponse(res, await managerService.updateStaffAccess(req.params.id, req.body || {}));
+      return successResponse(res, await managerService.updateStaffAccess(req.params.id, req.body || {}, req.user?.uid));
     } catch (error) {
       next(error);
     }
@@ -178,7 +197,7 @@ class ManagerController {
   async toggleStaffStatus(req, res, next) {
     try {
       const staffId = req.params.id;
-      const updated = await managerService.toggleStaffStatus(staffId);
+      const updated = await managerService.toggleStaffStatus(staffId, req.user?.uid);
       return successResponse(res, updated, 200);
     } catch (error) {
       if (error.statusCode) {
@@ -194,7 +213,7 @@ class ManagerController {
   async deleteStaff(req, res, next) {
     try {
       const staffId = req.params.id;
-      const result = await managerService.deleteStaff(staffId);
+      const result = await managerService.deleteStaff(staffId, req.user?.uid);
       return successResponse(res, result, 200);
     } catch (error) {
       next(error);
@@ -223,7 +242,7 @@ class ManagerController {
   }
 
   /**
-   * DELETE /api/v1/manager/stations/:id (ADMIN or STORE_MANAGER)
+   * DELETE /api/v1/manager/stations/:id (ADMIN)
    */
   async deleteStation(req, res, next) {
     try {

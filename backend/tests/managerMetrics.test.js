@@ -82,7 +82,7 @@ async function runTests() {
 
     // 1. Create Staff & Customer Accounts
     const managerUser = await auth.createUser({ email: `mgr_${timestamp}@scango.pk` });
-    await auth.setCustomUserClaims(managerUser.uid, { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims(managerUser.uid, { role: 'ADMIN' });
     const managerToken = managerUser.uid;
 
     const cashierUser = await auth.createUser({ email: `cashier_${timestamp}@scango.pk` });
@@ -102,7 +102,7 @@ async function runTests() {
       uid: managerUser.uid,
       name: 'Zahid Khan (Store Manager)',
       email: managerUser.email,
-      role: 'STORE_MANAGER',
+      role: 'ADMIN',
       is_active: true,
       created_at: new Date().toISOString(),
     });
@@ -155,7 +155,7 @@ async function runTests() {
       null,
       { Authorization: `Bearer ${managerToken}` }
     );
-    assert(authRes.status === 200, 'STORE_MANAGER authorized with 200 OK');
+    assert(authRes.status === 200, 'ADMIN authorized with 200 OK');
     assert(authRes.body.success === true, 'Returns success: true');
 
     console.log('\n--- SECTION 2: Real-Time Floor Metrics Aggregation ---');

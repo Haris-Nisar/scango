@@ -46,7 +46,7 @@ async function run() {
     assert(lookup8.status === 400 && lookup8.body.error?.code === 'VALIDATION_FAILED', 'Lookup of an 8-digit code returns 400');
 
     const mgr = await auth.createUser({ email: `ean_mgr_${Date.now()}@scango.pk` });
-    await auth.setCustomUserClaims(mgr.uid, { role: 'STORE_MANAGER' });
+    await auth.setCustomUserClaims(mgr.uid, { role: 'ADMIN' });
     const product = { name: 'EAN Test Product', category: 'Grocery', unit_price: 100 };
 
     const badCreate = await request('POST', '/products', { ...product, barcode: '8964009999998' }, mgr.uid);

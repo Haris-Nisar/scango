@@ -24,7 +24,9 @@ class UserModel extends Equatable {
   bool get isCustomer => role == 'CUSTOMER';
   bool get isCashier => role == 'CASHIER';
   bool get isGateGuard => role == 'GATE_GUARD';
-  bool get isStoreManager => role == 'STORE_MANAGER';
+  bool get isAdmin => role == 'ADMIN';
+
+  static String _normalizeRole(String role) => role == 'STORE_MANAGER' ? 'ADMIN' : role;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -32,7 +34,8 @@ class UserModel extends Equatable {
       fullName: (json['full_name'] ?? json['fullName'] ?? '') as String,
       email: (json['email'] ?? '') as String,
       phone: json['phone'] as String?,
-      role: (json['role'] ?? 'CUSTOMER') as String,
+      // Store Manager and Admin are one role; STORE_MANAGER is the legacy name.
+      role: _normalizeRole((json['role'] ?? 'CUSTOMER') as String),
       isActive: (json['is_active'] ?? json['isActive'] ?? true) as bool,
       token: json['token'] as String?,
     );
