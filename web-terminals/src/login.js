@@ -1,32 +1,31 @@
 import { AuthApi, StaffAuth } from './api.js';
+import { PORTALS, canOpen } from './portals.js';
 
-const stations = [
-  { name: 'Cashier', path: '/cashier.html', role: 'CASHIER' },
-  { name: 'Gate dashboard', path: '/guard.html', role: 'GATE_GUARD' },
-  { name: 'Store overview', path: '/manager.html', role: 'STORE_MANAGER' },
-  { name: 'Product catalog', path: '/products.html', role: 'STORE_MANAGER' },
-];
+const key = new URLSearchParams(location.search).get('portal');
+const portal = PORTALS[key];
+if (!portal) location.replace('/');
+
 const form = document.getElementById('login-form');
 const errorMessage = document.getElementById('login-error');
 const submit = document.getElementById('login-submit-btn');
 
+document.title = portal.title + ' sign-in | Happy Mart';
+document.getElementById('directory-title').textContent = portal.title;
+document.getElementById('portal-intro').textContent = portal.intro;
+document.getElementById('portal-note').textContent = portal.note;
+document.getElementById('login-title').textContent = portal.title + ' sign-in';
+
 function renderAccount() {
   const user = StaffAuth.getUser();
-  document.getElementById('login-card').classList.toggle('hidden', Boolean(user));
-  document.getElementById('logged-in-card').classList.toggle('hidden', !user);
-  document.querySelector('.directory-intro').textContent = user
-    ? 'Choose a terminal to continue.'
-    : 'Sign in to open your assigned terminal.';
-  if (!user) return;
+  const allowed = user && canOpen(user.role, portal);
+  document.getElementById('login-card').classList.toggle('hidden', Boolean(allowed));
+  document.getElementById('logged-in-card').classList.toggle('hidden', !allowed);
+  if (!allowed) return;
   document.getElementById('user-display-name').textContent = user.name || user.email;
-  const managesStore = ['ADMIN', 'STORE_MANAGER'].includes(user.role);
-  const links = stations.filter(station => station.role === user.role || (managesStore && station.role === 'STORE_MANAGER')).map(station => {
-    const link = document.createElement('a');
-    link.href = station.path;
-    link.textContent = station.name;
-    return link;
-  });
-  document.getElementById('station-links').replaceChildren(...links);
+  const link = document.createElement('a');
+  link.href = portal.path;
+  link.textContent = 'Open ' + portal.title;
+  document.getElementById('station-links').replaceChildren(link);
 }
 
 form.addEventListener('submit', async event => {
@@ -35,9 +34,12 @@ form.addEventListener('submit', async event => {
   submit.disabled = true;
   submit.textContent = 'Signing in...';
   try {
-    const { user } = await AuthApi.login(form.elements['login-email'].value.trim(), form.elements['login-password'].value);
-    const primary = stations.find(station => station.role === user.role);
-    window.location.assign(primary?.path || '/manager.html');
+    const { user } = await AuthApi.login(form.elements['login-email'].value.trim(), form.elements['login-password'].value, portal.request);
+    if (!canOpen(user.role, portal)) {
+      StaffAuth.clearCredentials();
+      throw new Error('This account cannot access the ' + portal.title + '.');
+    }
+    window.location.assign(portal.path);
   } catch (error) {
     errorMessage.textContent = error.message || 'Sign-in failed. Please try again.';
     errorMessage.classList.remove('hidden');
@@ -50,7 +52,6 @@ form.addEventListener('submit', async event => {
 document.getElementById('logout-btn').addEventListener('click', () => {
   StaffAuth.clearCredentials();
   form.reset();
-  errorMessage.classList.add('hidden');
   renderAccount();
   form.elements['login-email'].focus();
 });

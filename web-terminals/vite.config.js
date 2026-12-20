@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         admin: resolve(__dirname, 'admin.html'),
         main: resolve(__dirname, 'index.html'),
+        login: resolve(__dirname, 'login.html'),
         cashier: resolve(__dirname, 'cashier.html'),
         guard: resolve(__dirname, 'guard.html'),
         manager: resolve(__dirname, 'manager.html'),

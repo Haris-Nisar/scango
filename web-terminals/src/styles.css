@@ -248,3 +248,27 @@ main input, main select { min-width: 0; }
 .tax-status:empty { display: none; }
 #usage-totals, #usage-modules { gap: 1.5rem; }
 #workspace .p-5.border-b { padding: 1.25rem 1.5rem; }
+
+/* Landing page: three portals */
+.landing { width: min(100%, 68rem); margin: auto; padding: clamp(2.5rem, 8vh, 5.5rem) 2rem 3rem; }
+.landing-intro h1 { font-size: clamp(2.4rem, 5vw, 3.75rem); }
+.landing-intro p { color: var(--muted); margin-top: .75rem; max-width: 38rem; line-height: 1.55; }
+.portal-grid { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.portal-card { display: flex; flex-direction: column; height: 100%; padding: 1.75rem; background: white; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: .9rem; box-shadow: 0 8px 30px #2b416209; transition: transform .15s, box-shadow .15s; color: inherit; }
+.portal-card:hover, .portal-card:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 34px #2b416222; }
+.portal-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: .8rem; background: #eef3fa; color: var(--brand); }
+.portal-icon svg { width: 1.7rem; height: 1.7rem; }
+.portal-card h2 { font-size: 1.35rem; margin-top: 1.25rem; }
+.portal-card p { color: var(--muted); margin-top: .5rem; line-height: 1.5; font-size: .92rem; flex: 1; }
+.portal-cta { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.5rem; font-weight: 700; color: var(--brand); font-size: .92rem; }
+.portal-cta::after { content: '\2192'; }
+.landing-foot { margin-top: 2rem; color: var(--muted); font-size: .88rem; }
+.back-link { display: inline-block; margin-bottom: 1.25rem; color: var(--muted); font-size: .9rem; font-weight: 600; }
+.portal-note { margin-top: 1.5rem; padding: .8rem 1rem; background: #eef3fa; border-radius: .6rem; color: var(--brand); font-size: .88rem; max-width: 26rem; }
+.masthead-location { color: #fff; font-size: .9rem; }
+.header-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+@media (max-width: 860px) { .portal-grid { grid-template-columns: 1fr; } .landing { padding: 1.75rem 1rem 2rem; } }
+.landing-intro h1 { font-weight: 800; letter-spacing: -.02em; }
+.portal-card h2 { font-weight: 700; }
+.landing-intro h1, .portal-card h2 { color: var(--brand); font-weight: 720; letter-spacing: -.04em; line-height: 1.12; }
+.portal-card h2 { font-size: 1.45rem; letter-spacing: -.02em; }

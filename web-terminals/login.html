@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal sign-in | Happy Mart</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body class="portal">
+  <a class="skip-link" href="#main">Skip to sign in</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/" class="wordmark"><svg width="48" height="27" viewBox="0 0 48 27" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M2 26a22 22 0 0 1 44 0M10 16q14 16 28 0M15 11q2-2 4 0m10 0q2-2 4 0"/>
+      </svg><span>Happy Mart</span></a>
+    <a class="masthead-location" href="/">All portals</a>
+  </div></header>
+  <main id="main" class="portal-layout">
+    <section class="directory" aria-labelledby="directory-title">
+      <a class="back-link" href="/">&larr; All portals</a>
+      <h1 id="directory-title">Portal</h1>
+      <p class="directory-intro" id="portal-intro"></p>
+      <p class="portal-note" id="portal-note"></p>
+    </section>
+    <section class="account-panel" aria-label="Staff account">
+      <div id="login-card">
+        <h2 id="login-title">Sign in</h2>
+        <form id="login-form">
+          <label for="login-email">Username or work email</label>
+          <input id="login-email" type="text" autocomplete="username" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+          <p id="login-error" class="form-error hidden" role="alert"></p>
+          <button id="login-submit-btn" class="primary-action" type="submit">Sign in</button>
+        </form>
+      </div>
+      <div id="logged-in-card" class="hidden">
+        <h2>Signed in</h2>
+        <p class="account-identity" id="user-display-name"></p>
+        <nav id="station-links" aria-label="Open portal"></nav>
+        <button id="logout-btn" class="quiet-action" type="button">Sign out</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/login.js"></script>
+</body>
+</html>

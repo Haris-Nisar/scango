@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Command Center | Happy Mart</title>
-  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/manager-DArE3QhU.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/api-CPyeCC40.js">
-  <link rel="stylesheet" crossorigin href="/assets/api-e26VwFvd.css">
+  <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
+  <script type="module" crossorigin src="/assets/manager-Y9teETO5.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/api-DyHiFCZj.js">
+  <link rel="stylesheet" crossorigin href="/assets/api-Dbd8PT-d.css">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
   <!-- Top Luxury Header -->
@@ -199,8 +199,8 @@
 
       <!-- Top Action Bar -->
       <section class="management-header premium-card">
-        <div><h2>Staff access</h2><p>Manage sign-in and terminal access for store staff.</p></div>
-        <button type="button" class="primary-action" id="open-add-staff-modal-btn"><span aria-hidden="true">+</span>Add staff</button>
+        <div><h2>Staff access</h2><p>Create sign-ins for cashiers and gate dashboard staff.</p></div>
+        <div class="header-actions"><button type="button" class="secondary-action" id="open-add-gate-btn">+ Add gate login</button><button type="button" class="primary-action" id="open-add-staff-modal-btn"><span aria-hidden="true">+</span>Add staff</button></div>
       </section>
 
       <!-- Staff Members Table -->
@@ -271,7 +271,7 @@
       <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div>
           <h3 class="text-base font-bold text-slate-900">Grant Staff Access</h3>
-          <p class="text-xs text-slate-500">Provide login email and password for cashier/guard</p>
+          <p class="text-xs text-slate-500">Provide a login email and password for the cashier or gate dashboard</p>
         </div>
         <button type="button" id="close-add-staff-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -312,7 +312,7 @@
             placeholder="e.g. Cashier@2026"
             class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
           >
-          <p class="text-[11px] text-slate-400 mt-1">The cashier will use this exact password to sign in.</p>
+          <p class="text-[11px] text-slate-400 mt-1">The staff member will use this exact password to sign in.</p>
         </div>
 
         <div>
@@ -350,6 +350,6 @@
 
   <!-- Footer -->
 
-
+
 </body>
 </html>

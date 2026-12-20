@@ -453,6 +453,16 @@ if (openAddStaffModalBtn) {
   });
 }
 
+const openAddGateBtn = document.getElementById('open-add-gate-btn');
+if (openAddGateBtn) {
+  openAddGateBtn.addEventListener('click', () => {
+    addStaffError.classList.add('hidden');
+    addStaffModal.classList.remove('hidden');
+    newStaffRole.value = 'GATE_GUARD';
+    newStaffName.focus();
+  });
+}
+
 function closeAddStaffModal() {
   if (addStaffModal) addStaffModal.classList.add('hidden');
   if (addStaffForm) addStaffForm.reset();
