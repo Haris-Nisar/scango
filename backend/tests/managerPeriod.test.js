@@ -28,7 +28,11 @@ const managerService = require('../src/services/manager.service');
   const weekly = await managerService.getMetrics({ period: 'weekly', managerUid: 'a' });
   check(daily.kpis.total_revenue_today === 170 && daily.kpis.completed_today === 2, 'daily counts only today');
   check(weekly.kpis.total_revenue_today === 370 && weekly.kpis.completed_today === 3, 'weekly counts the last 7 days, not older');
-  check(daily.chart_mode === 'hourly' && daily.hourly_revenue_curve.length === 13, 'daily chart has 13 hourly bars');
+  // 09:00-21:00 are always shown; a sale outside opening hours adds its own bar so no revenue is hidden.
+  const bars = daily.hourly_revenue_curve;
+  const barSum = bars.reduce((sum, b) => sum + (b.revenue ?? b.amount ?? b.value ?? 0), 0);
+  check(daily.chart_mode === 'hourly' && bars.length >= 13, 'daily chart has the 13 opening-hour bars (plus any out-of-hours sale)');
+  check(Math.round(barSum) === Math.round(daily.kpis.total_revenue_today), 'daily chart bars add up to the day total');
   check(weekly.chart_mode === 'daily' && weekly.hourly_revenue_curve.length === 7, 'weekly chart has 7 daily bars');
   const logged = daily.recent_sessions.map(x => x.status);
   check(logged.every(x => ['EXIT_CLEARED', 'PAID', 'CANCELLED'].includes(x)) && logged.includes('PAID') && logged.includes('CANCELLED') && !logged.includes('ABANDONED'), 'activity log lists only EXIT_CLEARED, PAID and CANCELLED (no ABANDONED)');
