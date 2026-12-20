@@ -7,6 +7,6 @@ export const PORTALS = {
     note: 'Cashier accounts are created by the admin.' },
   gate: { title: 'Gate dashboard', path: '/guard.html', roles: ['GATE_GUARD'], request: 'GATE_GUARD',
     intro: 'Scan receipts and verify exits at the gate.',
-    note: 'Gate accounts are created by the admin under Staff access \u2192 Add gate login.' },
+    note: 'Gate accounts are created by the admin under Staff access \u2192 Add staff (role Gate Guard).' },
 };
 export const canOpen = (role, portal) => portal.roles.includes(role);
