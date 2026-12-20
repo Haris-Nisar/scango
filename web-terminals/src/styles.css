@@ -228,3 +228,23 @@ main input, main select { min-width: 0; }
 /* Product modal + tax editor: selects match the other form controls */
 #product-tax, #tax-edit-id { border-color: #cbd5e1; border-radius: .75rem; padding: .6rem .75rem; font-size: .8rem; background: white; }
 #product-modal select, #product-modal input:not([type=file]):not([type=checkbox]):not([type=radio]) { min-height: 2.5rem; }
+
+/* Tax rate editor */
+.tax-panel { padding: 1.1rem 1.5rem; }
+.tax-panel > summary { cursor: pointer; font-weight: 700; font-size: 1rem; color: #1e293b; }
+.tax-help { margin: .6rem 0 1.1rem; font-size: .85rem; color: #64748b; max-width: 60rem; }
+.tax-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 1rem; align-items: end; }
+.tax-form label { display: flex; flex-direction: column; gap: .35rem; font-size: .75rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .03em; min-width: 0; }
+.tax-form select, .tax-form input:not([type=checkbox]) { width: 100%; min-height: 2.6rem; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: .75rem; background: #fff; font-size: .875rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: #0f172a; }
+.tax-form .tax-enabled { flex-direction: row; align-items: center; gap: .5rem; min-height: 2.6rem; text-transform: none; letter-spacing: 0; font-size: .875rem; font-weight: 600; }
+.tax-form .primary-action { min-height: 2.6rem; white-space: nowrap; }
+.tax-status { margin-top: .75rem; font-size: .85rem; min-height: 1.2em; }
+@media (max-width: 900px) { .tax-form { grid-template-columns: 1fr 1fr; } .tax-form .primary-action { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .tax-form { grid-template-columns: 1fr; } }
+
+/* Portal (sign-in / terminal hub): header shares the content column */
+.portal .masthead-inner { width: min(100%, 68rem); padding-inline: 2rem; }
+@media (max-width: 760px) { .portal .masthead-inner { padding-inline: 1rem; } }
+.tax-status:empty { display: none; }
+#usage-totals, #usage-modules { gap: 1.5rem; }
+#workspace .p-5.border-b { padding: 1.25rem 1.5rem; }
