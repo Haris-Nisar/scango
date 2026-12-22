@@ -302,3 +302,15 @@
 /* Receipt slip: fixed 40-column thermal layout, card sized to the text */
 .gate-thermal-card { width: fit-content; max-width: 100%; margin-inline: auto; overflow-x: auto; font-size: clamp(.62rem, 2.9vw, .8rem); padding: 1rem 1.1rem; }
 .gate-thermal-card pre { font-family: inherit; white-space: pre; margin: 0; }
+
+@media screen {
+  #gate-slip { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap-reverse; gap: 1rem 3rem; padding: 1.25rem 1rem; }
+  #gate-slip .gate-slip-wrap { width: min(100%, 28rem); margin: 0; min-width: 0; }
+  #gate-next-code { position: sticky; top: 1rem; text-align: center; color: var(--gate-navy); }
+  #gate-next-qr { width: min(72vw, 17rem); background: white; display: block; }
+  #gate-waiting, #resume-queue { margin: 1rem auto .25rem; background: var(--gate-navy); color: white; border-radius: .5rem; padding: .65rem 1rem; font-weight: 600; }
+  #gate-up-next { font-size: .875rem; }
+  @media (max-width: 810px) {
+    #gate-next-code { position: static; }
+  }
+}

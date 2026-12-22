@@ -46,11 +46,15 @@
       </details>
     </div>
   </header>
+  <div class="gate-no-print text-center">
+    <p id="gate-sync-error" role="alert" hidden></p>
+    <button id="resume-queue" type="button" hidden></button>
+  </div>
 
   <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
     <svg id="gate-counter-qr-img" role="img" aria-label="Scan to check in at gate GATE-01" shape-rendering="crispEdges"></svg>
     <p>GATE-01</p>
-    <span id="gate-sync-error" role="alert" hidden></span>
+
     <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
   </section>
 
@@ -148,7 +152,13 @@
 
   <!-- Thermal Slip Details View (Images 6 & 8) -->
   <section id="gate-slip" hidden aria-labelledby="slip-title">
+    <aside id="gate-next-code" class="gate-no-print">
+      <strong>Scan here · GATE-01</strong>
+      <p id="gate-waiting" role="status"></p>
+      <p id="gate-up-next"></p>
+    </aside>
     <div class="gate-slip-wrap">
+      <p id="exit-error" role="alert" class="gate-no-print text-red-700" hidden></p>
       <h2 id="slip-title" class="sr-only">Receipt Details</h2>
       <div id="slip-body" class="gate-thermal-card"></div>
 

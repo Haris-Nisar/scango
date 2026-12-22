@@ -19,10 +19,20 @@ function element(tag, text, cls) {
 export function initGateDashboard(stopCamera) {
   let sessions = [];
   let filter = 'paid';
-  let loading = false;
+  let history = [];
+  let arrivals = [];
+  let polling = false;
+  let approving = false;
+  let returnView = 'list';
+  const cleared = new Set();
   let selectedSession = null;
   const gateId = 'GATE-01';
-  const seenAtGate = new Set();
+  const deferred = new Map();
+  const here = row => row.status === 'PAID' && row.gate_status === 'AT_GATE' &&
+    row.gate_id === gateId && row.session_id && row.receipt_no;
+  const byArrival = (a, b) =>
+    (Date.parse(a.gate_checked_in_at) || 0) - (Date.parse(b.gate_checked_in_at) || 0)
+    || a.session_id.localeCompare(b.session_id);
 
   const todayText = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   if (el('gate-date')) el('gate-date').textContent = todayText;
@@ -43,6 +53,9 @@ export function initGateDashboard(stopCamera) {
   pixels.setAttribute('d', cells.join(''));
   pixels.setAttribute('fill', 'black');
   qr.replaceChildren(pixels);
+  const scanNext = qr.cloneNode(true);
+  scanNext.id = 'gate-next-qr';
+  el('gate-next-code').prepend(scanNext);
 
   el('print-gate-qr-btn').onclick = () => window.print();
 
@@ -100,7 +113,9 @@ export function initGateDashboard(stopCamera) {
   }
 
   function showSlip(s) {
+    if (approving) return;
     selectedSession = s;
+    el('exit-error').hidden = true;
     const paid = isPaid(s);
     const body = el('slip-body');
     body.classList.toggle('unpaid', !paid);
@@ -141,6 +156,7 @@ export function initGateDashboard(stopCamera) {
       bar,
       `Receipt No: ${s.receipt_no || shortId(s.session_id)}`,
       `Date: ${formatDate(s.paid_at || s.start_time)}`,
+      'Session ID: ' + s.session_id,
       rule,
       'Product'.padEnd(NAME) + ' Qty'.padEnd(QTY) + 'Price'.padStart(PRICE),
       rule,
@@ -179,27 +195,79 @@ export function initGateDashboard(stopCamera) {
       approveSlipBtn.hidden = s.status !== 'PAID';
       approveSlipBtn.disabled = false;
       approveSlipBtn.textContent = 'Items Packed & Approve Exit';
-      approveSlipBtn.onclick = () => approveExit(s, approveSlipBtn);
+      approveSlipBtn.onclick = event => {
+        // A double-click must not approve the next customer as the slip changes.
+        if (event.detail <= 1) approveExit(s, approveSlipBtn);
+      };
     }
 
     show('slip');
+    window.scrollTo(0, 0);
+    updateQueue();
+  }
+
+  function updateQueue() {
+    const others = arrivals.filter(row => row.session_id !== selectedSession?.session_id);
+    const count = others.length + ' waiting';
+    if (el('gate-waiting').textContent !== count) el('gate-waiting').textContent = count;
+    const next = others.find(row => !deferred.has(row.session_id));
+    el('gate-up-next').textContent = next ? 'Next: ' + next.session_id : '';
+    el('resume-queue').hidden = !arrivals.length || !!selectedSession;
+    el('resume-queue').textContent = 'Review gate scans (' + arrivals.length + ')';
+  }
+
+  function advance() {
+    updateQueue();
+    if (approving || selectedSession) return;
+    const next = arrivals.find(row => !deferred.has(row.session_id));
+    if (next) showSlip(next);
+  }
+
+  function leaveReceipt(view, defer = true) {
+    if (approving) return;
+    if (defer && selectedSession && here(selectedSession)) {
+      deferred.set(selectedSession.session_id, selectedSession.gate_checked_in_at);
+    }
+    selectedSession = null;
+    returnView = view;
+    show(view);
+    advance();
   }
 
   async function approveExit(s, btn) {
+    if (approving || selectedSession?.session_id !== s.session_id) return;
+    approving = true;
     btn.disabled = true;
     btn.textContent = 'Approving...';
+    el('exit-error').hidden = true;
     try {
-      await GuardApi.clearExit(s.session_id);
-      selectedSession = null;
-      sessions = sessions.map(row => row.session_id === s.session_id
-        ? { ...row, status: 'EXIT_CLEARED', gate_status: 'CLEARED' } : row);
-      renderList();
-      show('list');
+      const { data } = await GuardApi.clearExit(s.session_id, gateId);
+      if (data?.session_id !== s.session_id || data.status !== 'EXIT_CLEARED') {
+        throw new Error('The server did not confirm this session.');
+      }
     } catch (err) {
+      approving = false;
       btn.disabled = false;
       btn.textContent = 'Items Packed & Approve Exit';
-      el('gate-status').textContent = 'Could not clear exit: ' + err.message;
+      el('exit-error').textContent = 'Could not clear exit: ' + err.message;
+      el('exit-error').hidden = false;
+      return;
     }
+    approving = false;
+    cleared.add(s.session_id);
+    arrivals = arrivals.filter(row => row.session_id !== s.session_id);
+    history = [s, ...history.filter(row => row.session_id !== s.session_id)].slice(0, 50);
+    mergeList();
+    leaveReceipt(returnView, false);
+    pollArrivals();
+  }
+
+  function mergeList() {
+    const ids = new Set(arrivals.map(row => row.session_id));
+    sessions = [...arrivals, ...history.filter(row => !ids.has(row.session_id))
+      .map(row => cleared.has(row.session_id)
+        ? { ...row, status: 'EXIT_CLEARED', gate_status: 'CLEARED' } : row)];
+    renderList();
   }
 
   function renderList() {
@@ -284,67 +352,79 @@ export function initGateDashboard(stopCamera) {
 
   const historyInterval = 5 * 60 * 1000;
   let nextHistory = 0;
-  let historyError = '';
-  async function refresh(forceHistory = false) {
-    if (loading) return;
-    loading = true;
-    const full = forceHistory || (Date.now() >= nextHistory && !['critical','exhausted'].includes(usageTier));
+  let loadingHistory = false;
+  async function refreshHistory() {
+    if (loadingHistory || Date.now() < nextHistory ||
+        ['critical', 'exhausted'].includes(usageTier)) return;
+    loadingHistory = true;
+    nextHistory = Date.now() + historyInterval;
     try {
-      if (full) nextHistory = Date.now() + historyInterval;
-      const result = full ? await GuardApi.getRecentSessions() : await GuardApi.getArrivals();
-      const rows = result.data || [];
-      if (full) {
-        sessions = rows;
-        historyError = '';
-      } else {
-        const active = new Set(rows.map(row => row.session_id));
-        sessions = [...rows, ...sessions.filter(row =>
-          !active.has(row.session_id) && row.gate_status !== 'AT_GATE')];
+      const { data } = await GuardApi.getRecentSessions();
+      // History can be cached. Only the live arrivals feed can open a receipt.
+      history = data.filter(row => row.gate_status !== 'AT_GATE');
+      for (const id of cleared) {
+        if (!history.some(row => row.session_id === id && row.status === 'PAID')) cleared.delete(id);
       }
-      el('gate-sync-error').textContent = historyError;
-      el('gate-sync-error').hidden = !historyError;
-      el('gate-status').classList.add('sr-only');
+      mergeList();
       el('gate-status').textContent = '';
-      renderList();
-
-      // Only consume an arrival when its receipt is actually opened.
-      const waiting = sessions.filter(s => s.status === 'PAID' &&
-        s.gate_status === 'AT_GATE' && s.gate_id === gateId);
-      const arrivalKey = s => s.session_id + '/' + s.gate_checked_in_at;
-      const currentKeys = new Set(waiting.map(arrivalKey));
-      for (const key of seenAtGate) {
-        if (!currentKeys.has(key)) seenAtGate.delete(key);
-      }
-      if (el('gate-qr-view').hidden && el('gate-dashboard').hidden) return;
-      waiting.sort((a, b) => Date.parse(b.gate_checked_in_at) - Date.parse(a.gate_checked_in_at));
-      const next = waiting.find(s => !seenAtGate.has(arrivalKey(s)));
-      if (next) {
-        showSlip(next);
-        seenAtGate.add(arrivalKey(next));
-      }
-    } catch (error) {
-      if (full) historyError = 'Session history unavailable. Select Retry to refresh.';
+      el('gate-status').classList.add('sr-only');
+    } catch {
       el('gate-status').classList.remove('sr-only');
-      el('gate-status').textContent = 'Could not refresh sessions. ' + error.message;
-      el('gate-sync-error').textContent = 'Waiting for the gate connection. Retrying...';
-      el('gate-sync-error').hidden = false;
+      el('gate-status').textContent = 'Session history unavailable. Retrying shortly.';
+      nextHistory = Date.now() + 60000;
     } finally {
-      loading = false;
+      loadingHistory = false;
     }
   }
 
-  el('dashboard-tab').onclick = async () => {
-    try { await stopCamera(); } catch (_) {}
-    selectedSession = null;
-    show('list');
-    refresh();
+  async function pollArrivals() {
+    if (polling || document.hidden) return;
+    polling = true;
+    try {
+      const { data } = await GuardApi.getArrivals();
+      const fresh = new Map(data.filter(row => here(row) && !cleared.has(row.session_id))
+        .map(row => [row.session_id, row]));
+      for (const [id, at] of deferred) {
+        if (!fresh.has(id) || fresh.get(id).gate_checked_in_at !== at) deferred.delete(id);
+      }
+      const next = [...fresh.values()].sort(byArrival);
+      const changed = JSON.stringify(next) !== JSON.stringify(arrivals);
+      if (changed) {
+        arrivals = next;
+        mergeList();
+      }
+      el('gate-sync-error').hidden = true;
+      if (!approving && selectedSession && here(selectedSession) && !fresh.has(selectedSession.session_id)) {
+        // Another guard cleared it or the customer switched gates.
+        leaveReceipt(returnView, false);
+      } else if (!approving && selectedSession && !here(selectedSession) && fresh.has(selectedSession.session_id)) {
+        showSlip(fresh.get(selectedSession.session_id));
+      } else {
+        if (!selectedSession) advance();
+        else if (changed) updateQueue();
+      }
+    } catch {
+      el('gate-sync-error').textContent = 'Gate connection interrupted. Retrying…';
+      el('gate-sync-error').hidden = false;
+    } finally {
+      polling = false;
+    }
+  }
+
+  el('resume-queue').onclick = () => {
+    deferred.clear();
+    pollArrivals();
   };
-  el('qr-tab').onclick = async () => {
-    try { await stopCamera(); } catch (_) {}
-    selectedSession = null;
-    show('qr');
-    refresh();
-  };
+  for (const [tab, view] of [['dashboard-tab', 'list'], ['qr-tab', 'qr']]) {
+    el(tab).onclick = async () => {
+      if (approving) return;
+      const previous = selectedSession;
+      try { await stopCamera(); } catch (_) {}
+      if (previous !== selectedSession) return;
+      leaveReceipt(view);
+      pollArrivals();
+    };
+  }
   if (el('details-tab')) {
     el('details-tab').onclick = () => {
       if (selectedSession) showSlip(selectedSession);
@@ -358,9 +438,8 @@ export function initGateDashboard(stopCamera) {
     if (selectedSession) showSlip(selectedSession);
   };
   el('close-slip').onclick = () => {
-    selectedSession = null;
-    show('list');
-    refresh();
+    leaveReceipt(returnView);
+    pollArrivals();
   };
   el('print-slip').onclick = () => window.print();
   el('gate-search').oninput = renderList;
@@ -373,7 +452,13 @@ export function initGateDashboard(stopCamera) {
       renderList();
     };
   }
+  function refresh() {
+    if (document.hidden) return;
+    pollArrivals();
+    refreshHistory();
+  }
   refresh();
+  document.addEventListener('visibilitychange', refresh);
   refreshStats();
   let lastStats = Date.now();
   setInterval(() => {
@@ -384,7 +469,5 @@ export function initGateDashboard(stopCamera) {
       refreshStats();
     }
   }, 15000);
-  setInterval(() => {
-    if (!document.hidden && (!el('gate-dashboard').hidden || !el('gate-qr-view').hidden)) refresh();
-  }, 3000);
+  setInterval(refresh, 1000);
 }

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gate Guard Dashboard | Happy Mart</title>
   <link rel="icon" type="image/jpeg" href="/app-icon-dark.jpeg">
-  <script type="module" crossorigin src="/assets/guard-296xBIiD.js"></script>
+  <script type="module" crossorigin src="/assets/guard-B0ZW3Soc.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/api-bx0oLgeF.js">
   <link rel="modulepreload" crossorigin href="/assets/browser-CjSdxGTc.js">
   <link rel="stylesheet" crossorigin href="/assets/api-R7fMyOCw.css">
-  <link rel="stylesheet" crossorigin href="/assets/guard-DDhJ5cNg.css">
+  <link rel="stylesheet" crossorigin href="/assets/guard-ChHZW_jN.css">
 </head>
 <body class="panel-page gate-page bg-white text-slate-800 min-h-screen">
   <a class="skip-link" href="#gate-dashboard">Skip to workspace</a>
@@ -49,11 +49,15 @@
       </details>
     </div>
   </header>
+  <div class="gate-no-print text-center">
+    <p id="gate-sync-error" role="alert" hidden></p>
+    <button id="resume-queue" type="button" hidden></button>
+  </div>
 
   <section id="gate-qr-view" hidden aria-label="Gate counter QR code">
     <svg id="gate-counter-qr-img" role="img" aria-label="Scan to check in at gate GATE-01" shape-rendering="crispEdges"></svg>
     <p>GATE-01</p>
-    <span id="gate-sync-error" role="alert" hidden></span>
+
     <button id="print-gate-qr-btn" type="button" title="Print gate QR code">Scan Me</button>
   </section>
 
@@ -151,7 +155,13 @@
 
   <!-- Thermal Slip Details View (Images 6 & 8) -->
   <section id="gate-slip" hidden aria-labelledby="slip-title">
+    <aside id="gate-next-code" class="gate-no-print">
+      <strong>Scan here � GATE-01</strong>
+      <p id="gate-waiting" role="status"></p>
+      <p id="gate-up-next"></p>
+    </aside>
     <div class="gate-slip-wrap">
+      <p id="exit-error" role="alert" class="gate-no-print text-red-700" hidden></p>
       <h2 id="slip-title" class="sr-only">Receipt Details</h2>
       <div id="slip-body" class="gate-thermal-card"></div>
 

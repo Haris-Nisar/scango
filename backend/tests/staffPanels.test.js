@@ -61,6 +61,40 @@ async function run() {
     const arrivals = (await (await request('/gate/arrivals','guard')).json()).data;
     assert.deepEqual(arrivals.map(s=>s.session_id),['s2']);
     assert.equal('receipt' in arrivals[0],false);
+    // Ten phones scan one shared station QR while the 50-session history is cached.
+    const shoppers = Array.from({ length: 10 }, (_, i) => ({
+      session_id: 'SE-' + (100000 + i) + '-AU', customer_uid: 'shopper-' + i,
+      status: 'PAID', total_amount: 120 + i, items: [{ name: 'Item ' + i, quantity: 1, line_total: 120 + i }],
+      receipt: { receipt_no: 'SLIP-' + i, receipt_token: 'private-' + i },
+    }));
+    const scan = (s, uid = s.customer_uid) => request('/gate/check-in', uid, 'POST',
+      { session_id: s.session_id, gate_qr: 'SCANGO_GATE:GATE-01' });
+    await Promise.all(shoppers.map(async s => {
+      await auth.setCustomUserClaims(s.customer_uid, { role: 'CUSTOMER' });
+      await sessions.doc(s.session_id).set(s);
+    }));
+    assert.equal((await scan(shoppers[0], shoppers[1].customer_uid)).status, 403);
+    await Promise.all(shoppers.map(async s => {
+      const res = await scan(s);
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).data.session_id, s.session_id);
+    }));
+    const queue = async () => (await (await request('/gate/arrivals', 'guard')).json()).data;
+    const waiting = await queue();
+    for (const s of shoppers) {
+      const matches = waiting.filter(row => row.session_id === s.session_id);
+      assert.equal(matches.length, 1);
+      const [row] = matches;
+      assert.equal(row.receipt_no, s.receipt.receipt_no);
+      assert.equal(row.total_amount, s.total_amount);
+      assert.equal(row.items[0].name, s.items[0].name);
+      assert.equal(row.gate_id, 'GATE-01');
+      assert.equal(row.gate_status, 'AT_GATE');
+    }
+    const cleared = await request('/gate/clear-exit', 'guard', 'POST', {session_id: shoppers[3].session_id});
+    assert.equal(cleared.status, 200);
+    assert.deepEqual((await queue()).map(r => r.session_id).sort(),
+      waiting.map(r => r.session_id).filter(id => id !== shoppers[3].session_id).sort());
     console.log('PASS: admin access changes, username resolution, and gate dashboard permissions and projection');
   } finally { await new Promise(resolve => server.close(resolve)); }
 }
