@@ -1,4 +1,4 @@
-import { AuthApi, StaffAuth } from './api.js';
+import { AuthApi, StaffAuth, warmServer } from './api.js';
 import { PORTALS, canOpen } from './portals.js';
 
 const key = new URLSearchParams(location.search).get('portal');
@@ -20,7 +20,10 @@ function renderAccount() {
   const allowed = user && canOpen(user.role, portal);
   document.getElementById('login-card').classList.toggle('hidden', Boolean(allowed));
   document.getElementById('logged-in-card').classList.toggle('hidden', !allowed);
-  if (!allowed) return;
+  if (!allowed) {
+    void warmServer();
+    return;
+  }
   document.getElementById('user-display-name').textContent = user.name || user.email;
   const link = document.createElement('a');
   link.href = portal.path;
@@ -30,11 +33,14 @@ function renderAccount() {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (submit.disabled) return;
   errorMessage.classList.add('hidden');
   submit.disabled = true;
-  submit.textContent = 'Signing in...';
+  const status = document.getElementById('login-status');
+  status.textContent = 'Connecting to the store server…';
+  submit.textContent = 'Signing in…';
   try {
-    const { user } = await AuthApi.login(form.elements['login-email'].value.trim(), form.elements['login-password'].value, portal.request);
+    const { user } = await AuthApi.login(form.elements['login-email'].value.trim(), form.elements['login-password'].value, portal.request, message => { status.textContent = message; });
     if (!canOpen(user.role, portal)) {
       StaffAuth.clearCredentials();
       throw new Error('This account cannot access the ' + portal.title + '.');
@@ -44,6 +50,7 @@ form.addEventListener('submit', async event => {
     errorMessage.textContent = error.message || 'Sign-in failed. Please try again.';
     errorMessage.classList.remove('hidden');
   } finally {
+    status.textContent = '';
     submit.disabled = false;
     submit.textContent = 'Sign in';
   }

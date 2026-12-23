@@ -8,7 +8,7 @@ const { cartTotals } = require('../utils/cartTotals');
 const { randomInt } = require('node:crypto');
 const { db } = require('../config/firebase');
 const logger = require('../config/logger');
-const { SESSION_STATUS, ACTIVE_STATUSES } = require('../constants/sessionStatus');
+const { SESSION_STATUS, ACTIVE_STATUSES, SESSION_IDLE_MINUTES } = require('../constants/sessionStatus');
 const productService = require('./product.service');
 const anomalyService = require('./anomaly.service');
 
@@ -346,7 +346,7 @@ class SessionService {
    * @param {number} [options.thresholdMinutes=90] - Minutes of inactivity before abandonment
    * @returns {Promise<Object>} Summary of swept sessions
    */
-  async sweepAbandonedSessions({ thresholdMinutes = 90 } = {}) {
+  async sweepAbandonedSessions({ thresholdMinutes = SESSION_IDLE_MINUTES } = {}) {
     try {
       const nowMs = Date.now();
       const cutoffMs = nowMs - thresholdMinutes * 60 * 1000;
@@ -421,7 +421,7 @@ class SessionService {
    * @param {number} [options.intervalMs] - Default 15 minutes
    * @param {number} [options.thresholdMinutes] - Default 90 minutes
    */
-  startSweeper({ intervalMs = 15 * 60 * 1000, thresholdMinutes = 90 } = {}) {
+  startSweeper({ intervalMs = 15 * 60 * 1000, thresholdMinutes = SESSION_IDLE_MINUTES } = {}) {
     if (this._sweeperInterval) {
       clearInterval(this._sweeperInterval);
     }

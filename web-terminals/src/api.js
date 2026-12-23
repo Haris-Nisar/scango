@@ -63,10 +63,47 @@ export const StaffAuth = {
   }
 };
 
+const defaultBase = import.meta.env.PROD ? 'https://scango-api-gateway.onrender.com/api/v1' : '/api/v1';
+const base = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultBase).replace(/\/$/, '');
+
+// Wake the host with a public GET. Never replay a payment or other store mutation.
+let healthRequest;
+export function warmServer() {
+  if (!healthRequest) {
+    healthRequest = fetch(base + '/health', { cache: 'no-store', signal: AbortSignal.timeout(12000) })
+      .then(async r => r.ok && (await r.json()).data?.status === 'healthy')
+      .catch(() => false)
+      .finally(() => { healthRequest = null; });
+  }
+  return healthRequest;
+}
+
+async function signIn(credentials, progress) {
+  const deadline = Date.now() + 90000;
+  let delay = 1000;
+  let attempts = 0;
+  while (Date.now() < deadline) {
+    if (await warmServer()) {
+      progress('Signing in…');
+      try {
+        return await rawApiRequest('/auth/login', 'POST', credentials, AbortSignal.timeout(20000));
+      } catch (error) {
+        // Invalid credentials, forbidden roles and rate limits are final.
+        if (error.status && ![502, 503, 504].includes(error.status)) throw error;
+        if (++attempts >= 2) break;
+      }
+    }
+    progress('Connecting to the store server… Retrying automatically.');
+    await new Promise(resolve => setTimeout(resolve, delay));
+    delay = Math.min(delay * 2, 5000);
+  }
+  throw new Error('The store server is unavailable. Check your connection and select Sign in again.');
+}
+
 // Staff & Admin Auth Calls
 export const AuthApi = {
-  async login(email, password, role = null) {
-    const res = await apiRequest('/auth/login', 'POST', { email, password, role });
+  async login(email, password, role = null, progress = () => {}) {
+    const res = await signIn({ email, password, role }, progress);
     if (res && res.data) {
       const { token, user } = res.data;
       StaffAuth.setCredentials({
@@ -138,17 +175,15 @@ export async function apiRequest(endpoint, method = 'GET', body = null) {
   }
 }
 
-async function rawApiRequest(endpoint, method = 'GET', body = null) {
-  const defaultBase = import.meta.env.PROD ? 'https://scango-api-gateway.onrender.com/api/v1' : '/api/v1';
-  const base = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultBase).replace(/\/$/, '');
+async function rawApiRequest(endpoint, method = 'GET', body = null, signal) {
   const response = await fetch(base + endpoint, {
-    method,
+    method, signal,
     headers: StaffAuth.getHeaders(),
     body: body == null ? undefined : JSON.stringify(body)
   });
   usageTier = response.headers.get('x-usage-tier') || 'normal';
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('The terminal could not reach the configured ScanGo API.');
+    throw Object.assign(new Error('The terminal could not reach the configured ScanGo API.'), { status: response.status });
   }
   const data = await response.json();
   if (!response.ok) {

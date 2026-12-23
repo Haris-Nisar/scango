@@ -4,7 +4,7 @@ const cache = require('../utils/readCache');
 const { db, auth } = require('../config/firebase');
 const dashboardSnapshot = require('../utils/dashboardSnapshot');
 const logger = require('../config/logger');
-const { SESSION_STATUS } = require('../constants/sessionStatus');
+const { SESSION_STATUS, ACTIVE_STATUSES, SESSION_IDLE_MINUTES } = require('../constants/sessionStatus');
 
 /**
  * Store Manager Real-Time Operations & Floor Analytics Service
@@ -22,14 +22,32 @@ class ManagerService {
    * @param {string} [params.managerRole='ADMIN']
    * @returns {Promise<Object>} Aggregated floor and financial analytics
    */
-  getMetrics(options = {}) {
+  async getMetrics(options = {}) {
+    const storeId = options.storeId || 'STORE-ISB-01';
+    // Reuse the shared Firestore listener on every refresh. Only sales/history are cached.
+    const snapshot = await dashboardSnapshot('overview', db.collection('shopping_sessions'), 330000);
+    const primary = ['STORE-ISB-01', 'store_isb_f7'];
+    const storeSessions = snapshot.docs.map(doc => doc.data()).filter(s =>
+      storeId === 'ALL' || s.store_id === storeId ||
+      (primary.includes(storeId) && (!s.store_id || primary.includes(s.store_id))));
+
     const period = options.period === 'weekly' ? 'weekly' : 'daily';
     const date = /^\d{4}-\d{2}-\d{2}$/.test(options.date || '') ? options.date : null;
     const key = JSON.stringify([options.storeId, options.managerRole, new Date().toDateString(), period, date]);
-    return cache.read('analytics', () => this.computeMetrics({ ...options, period, date }), key);
+    const metrics = await cache.read('analytics', () =>
+      this.computeMetrics({ ...options, storeId, period, date }, storeSessions), key);
+    const cutoff = Date.now() - SESSION_IDLE_MINUTES * 60000;
+    const active = storeSessions.filter(s => {
+      if (!ACTIVE_STATUSES.includes(s.status) || s.payment_status === 'PAID' || s.end_time) return false;
+      const last = s.updated_at || s.start_time || s.created_at;
+      return (last?.toMillis?.() ?? Date.parse(last)) >= cutoff;
+    });
+    const pending = active.filter(s => s.status === SESSION_STATUS.PENDING_PAYMENT).length;
+    return { ...metrics, kpis: { ...metrics.kpis, active_shoppers: active.length,
+      awaiting_payment: pending } };
   }
 
-  async computeMetrics({ storeId = 'STORE-ISB-01', managerUid, managerRole = 'ADMIN', period = 'daily', date = null }) {
+  async computeMetrics({ storeId, managerUid, period, date }, storeSessions) {
     logger.info(`[ManagerService] Compiling real-time floor metrics for store [${storeId}] by manager [${managerUid}].`);
 
     const now = new Date();
@@ -51,32 +69,6 @@ class ManagerService {
       const t = value ? new Date(value).getTime() : NaN;
       return Number.isFinite(t) && t >= rangeStartMs && t < todayStartMs + DAY_MS;
     };
-
-    // 1. Query Shopping Sessions
-    let sessions = [];
-    try {
-      const sessionsSnap = await dashboardSnapshot('overview', db.collection('shopping_sessions'), 330000);
-      if (!sessionsSnap.empty) {
-        sessionsSnap.forEach((doc) => {
-          sessions.push(doc.data());
-        });
-      }
-    } catch (e) {
-      logger.warn(`[ManagerService] Error reading shopping_sessions: ${e.message}`);
-      throw e;
-    }
-
-    // Filter sessions for store (treat default 'STORE-ISB-01' / 'store_isb_f7' / 'ALL' as the primary store)
-    const isDefaultStore = !storeId || storeId === 'ALL' || storeId === 'STORE-ISB-01' || storeId === 'store_isb_f7';
-    const storeSessions = isDefaultStore
-      ? sessions
-      : sessions.filter((s) => !s.store_id || s.store_id === storeId);
-
-    // 2. Active Shoppers (Currently on floor: ACTIVE, CART_LOCKED, PENDING_PAYMENT)
-    const activeSessions = storeSessions.filter((s) =>
-      [SESSION_STATUS.ACTIVE, SESSION_STATUS.CART_LOCKED, SESSION_STATUS.PENDING_PAYMENT].includes(s.status)
-    );
-    const activeShoppersCount = activeSessions.length;
 
     // 3. Completed Today (PAID, EXIT_CLEARED)
     const completedSessions = storeSessions.filter((s) =>
@@ -288,7 +280,7 @@ class ManagerService {
         };
       });
 
-    const exitDurations = sessions
+    const exitDurations = storeSessions
       .filter((s) => s.status === 'EXIT_CLEARED' && s.paid_at && s.cleared_at && inRange(s))
       .map((s) => (new Date(s.cleared_at).getTime() - new Date(s.paid_at).getTime()) / 1000)
       .filter((sec) => Number.isFinite(sec) && sec >= 0);
@@ -304,7 +296,6 @@ class ManagerService {
       store_name: 'Happy Mart - F-6 Super Market Islamabad',
       timestamp: now.toISOString(),
       kpis: {
-        active_shoppers: activeShoppersCount,
         completed_today: completedTodayCount,
         total_revenue_today: Number(totalRevenue.toFixed(2)),
         average_basket_size: averageBasketSize,

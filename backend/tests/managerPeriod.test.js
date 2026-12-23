@@ -52,6 +52,21 @@ const managerService = require('../src/services/manager.service');
   check(!after.recent_security_alerts.some(a => a.alert_id === 'AUD-TEST-1'), 'resolved alert disappears');
   check(after.kpis.fraud_alerts_count === daily.kpis.fraud_alerts_count - 1, 'alert count drops by one');
 
+  check(daily.kpis.active_shoppers === 1, 'active shopper counts before payment');
+  const sessions = db.collection('shopping_sessions');
+  await sessions.doc('P-ACTIVE').update({status: 'CANCELLED'});
+  for (const [id, fields] of Object.entries({
+    stale: {status:'PENDING_PAYMENT', updated_at:new Date(Date.now() - 91*60000).toISOString()},
+    missing: {}, paid: {status:'ACTIVE', payment_status:'PAID'},
+    other: {status:'ACTIVE', store_id:'OTHER'}, ended: {status:'ACTIVE', end_time:new Date().toISOString()},
+  })) await sessions.doc(id).set({updated_at:new Date().toISOString(), ...fields});
+  const refreshed = await managerService.getMetrics({period:'daily', managerUid:'a'});
+  check(refreshed.kpis.active_shoppers === 0, 'no stale, other-store, missing-status or closed sessions on a cache hit');
+  await sessions.doc('P-ACTIVE').update({status: 'PENDING_PAYMENT'});
+  const pending = await managerService.getMetrics({period:'daily', managerUid:'a'});
+  check(pending.kpis.active_shoppers === 1 && pending.kpis.awaiting_payment === 1, 'live pending count');
+  await sessions.doc('P-ACTIVE').update({status:'ACTIVE'});
+
   console.log(`\nmanagerPeriod: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

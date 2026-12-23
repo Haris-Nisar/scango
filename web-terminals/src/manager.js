@@ -171,15 +171,24 @@ dateInput.addEventListener('change', () => {
 });
 document.getElementById('period-cal').addEventListener('click', () => { try { dateInput.showPicker(); } catch { dateInput.focus(); } });
 todayButton.addEventListener('click', () => { dateInput.value = ''; pickedDate = ''; refreshPeriodText(); loadAnalytics(); });
+let overviewRequest = 0;
+const activeDetail = document.getElementById('m-active-detail');
 async function loadAnalytics() {
+  const request = ++overviewRequest;
   nextOverview = Date.now() + 60000;
   try {
     const res = await ManagerApi.getMetrics('STORE-ISB-01', period, pickedDate);
+    if (request !== overviewRequest) return;
     const data = res.data;
     document.getElementById('analytics-status').classList.add('hidden');
 
     // 1. Top KPIs
     if (mActiveShoppers) mActiveShoppers.textContent = data.kpis?.active_shoppers ?? data.summary?.active_shoppers ?? '\u2014';
+    const active = data.kpis?.active_shoppers;
+    const pending = data.kpis?.awaiting_payment;
+    activeDetail.textContent = active === 0 ? 'No open sessions now' :
+      Number.isInteger(pending) ? (active - pending) + ' shopping · ' + pending + ' awaiting payment' :
+      'Current shopping and checkout sessions';
     if (mCompletedSessions) mCompletedSessions.textContent = data.kpis?.completed_today ?? data.summary?.completed_sessions ?? '\u2014';
     if (mSettledRevenue) mSettledRevenue.textContent = formatPkr(data.kpis?.total_revenue_today ?? data.summary?.total_revenue_settled ?? 0);
     if (mSecurityAlerts) mSecurityAlerts.textContent = data.kpis?.fraud_alerts_count ?? data.summary?.security_incidents ?? 0;
@@ -281,7 +290,7 @@ async function loadAnalytics() {
     const recentSessions = data.recent_sessions || [];
     if (recentSessionsBody) {
       if (recentSessions.length === 0) {
-        recentSessionsBody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">No shopping sessions recorded yet.</td></tr>';
+        recentSessionsBody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">No paid, cleared or cancelled sessions in this period.</td></tr>';
       } else {
         recentSessionsBody.innerHTML = recentSessions.map((s, idx) => {
           const itemCount = (s.items || []).reduce((sum, it) => sum + (it.quantity || 1), 0);
@@ -351,6 +360,9 @@ async function loadAnalytics() {
     }
 
   } catch (err) {
+    if (request !== overviewRequest) return;
+    mActiveShoppers.textContent = '—';
+    activeDetail.textContent = 'Live count unavailable';
     const status = document.getElementById('analytics-status');
     status.textContent = 'Could not refresh the overview. Use Refresh data to retry.';
     status.classList.remove('hidden');
